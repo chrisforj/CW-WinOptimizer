@@ -1,3 +1,10 @@
+## v5.2 – Historial de desinstalaciones
+
+- Historial JSON local para desinstalaciones con código cero y entrada original ausente.
+- Ventana bilingüe con buscador y datos del programa.
+- Consulta exacta de paquetes WinGet para revisión; no instala automáticamente.
+- Pendiente: reinstalación directa, página oficial, temas y pruebas Windows.
+
 ## v5.1 – Leyenda bilingüe
 
 - Ejemplos de peso junto a los cinco indicadores.
