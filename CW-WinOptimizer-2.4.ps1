@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 7.2 | Indicador de errores
+#  Version 7.3 | Deteccion ampliada
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '7.2'
+$script:Version     = '7.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -84,7 +84,7 @@ if (-not (Test-Path $script:ConfigDir)) {
 # -----------------------------------------------------------------------------
 function Write-Log {
     param([string]$Message, [string]$Color = 'White')
-    if ($Color -eq 'Red') {
+    if ($Color -eq 'Red' -or ($Color -eq 'Yellow' -and $Message -match '^(?:No se pudo|No se pudieron|Aviso leyendo sensores|Aviso al consultar hardware|Error actualizando dashboard|History initialization:|History:|Inventory:|WARN: no se pudo)')) {
         $script:ActivityLastError = $Message
     }
     $line = "[$((Get-Date).ToString('HH:mm:ss'))] $Message"
@@ -1870,6 +1870,7 @@ function Build-GUI {
                                 try {
                                     $result = & $winget.Source install --id $id --exact --source winget 2>&1 | Out-String
                                     $exit = $LASTEXITCODE
+                                    if ($exit -ne 0) { Write-Log "WinGet ($name): exit code $exit" 'Red' }
                                     if ($exit -eq 0) {
                                         $historyPath = $script:ProgramHistoryPath
                                         $remaining = @(Get-Content -LiteralPath $historyPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object {
@@ -1883,7 +1884,7 @@ function Build-GUI {
                                         if ($historyWindow) { $historyWindow.Close() }
                                     }
                                     [void][System.Windows.MessageBox]::Show(("Exit code: $exit" + [Environment]::NewLine + $result),'WinGet')
-                                } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+                                } catch { Write-Log $_.Exception.Message 'Red'; [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
                                 return
                             }
                         }
@@ -2026,7 +2027,7 @@ function Build-GUI {
                                         }
                                     }
                                 }
-                            } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+                            } catch { Write-Log $_.Exception.Message 'Red'; [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
                         })
                         [void]$stack.Children.Add($btn)
                     }
@@ -2138,7 +2139,7 @@ function Build-GUI {
                         }
                     }
                 }
-            } catch { Write-Log "$($app.Name): $($_.Exception.Message)" 'Yellow' }
+            } catch { Write-Log "$($app.Name): $($_.Exception.Message)" 'Red' }
         }
         $script:MainWindow.FindName('BtnScanPrograms').RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
     })
@@ -2278,7 +2279,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 7.2: indicador de errores.' 'Gray'
+Write-Log 'Version 7.3: deteccion ampliada.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
