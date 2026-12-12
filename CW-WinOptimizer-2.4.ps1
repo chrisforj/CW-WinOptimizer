@@ -3,11 +3,11 @@
 #  Version 2.5 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
-#     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.5.ps1
+#     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
 #
 #  PARA EJECUTARLO CON UNA LINEA (estilo Chris Titus WinUtil):
 #     1) Sube este .ps1 a GitHub (raw) o a tu servidor web.
-#     2) En PowerShell:   irm https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.5.ps1 | iex
+#     2) En PowerShell:   irm https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1 | iex
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -19,7 +19,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     if ($PSCommandPath) {
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     } else {
-        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.5.ps1'
+        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1'
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -Command `"irm '$rawScript' | iex`""
     }
     Start-Process powershell.exe -ArgumentList $adminArgs -Verb RunAs
