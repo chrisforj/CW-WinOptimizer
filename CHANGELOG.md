@@ -245,6 +245,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e2d0e0e38f0d34338eae00540e3fe18949ed2f57 -->
+### **docs: record v7.8 diagnostics**
+
+- `~ CHANGELOG.md` (+7 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e2d0e0e38f0d34338eae00540e3fe18949ed2f57)
+
 <!-- commit:ffabb4909b67fbf8710f797411ace796aee4a582 -->
 ### **docs: record v7.7 removal of test button**
 
