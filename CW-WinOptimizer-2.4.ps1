@@ -4232,7 +4232,7 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <StackPanel>
 <Button x:Name="CloseLogin" Content="&#x2715;" HorizontalAlignment="Right" Width="28" Height="24" Margin="0,0,0,-24" BorderThickness="0" ToolTip="Cerrar / Close"/>
 <Grid Width="180" Height="140" HorizontalAlignment="Center" Margin="0,5,0,0">
-<Ellipse x:Name="CWLogoGlow" Width="76" Height="76" Stroke="#FFFFD75A" StrokeThickness="2" Opacity="0.8" IsHitTestVisible="False"><Ellipse.Effect><DropShadowEffect Color="#FFD700" BlurRadius="14" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect></Ellipse>
+<Rectangle x:Name="CWLogoGlow" Width="80" Height="80" IsHitTestVisible="False" Panel.ZIndex="2"/>
 <Image x:Name="CWLoginLogo" Width="80" Height="80" Stretch="Uniform" Panel.ZIndex="1"/>
 </Grid>
 <TextBlock Text="CW TECH" Foreground="#D4AF37" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
@@ -4297,14 +4297,34 @@ try {
             if ($cp -lt ($cwWidth*($cwHeight-1))) { $cwQueue.Enqueue($cp+$cwWidth) }
         }
         $cwLogo.Source = [Windows.Media.Imaging.BitmapSource]::Create($cwWidth,$cwHeight,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$cwPixels,$cwStride)
-        $cwPulse = [Windows.Media.Animation.DoubleAnimation]::new()
-        $cwPulse.From = 0.45
-        $cwPulse.To = 1.0
-        $cwPulse.Duration = [Windows.Duration]::new([TimeSpan]::FromSeconds(1.5))
-        $cwPulse.AutoReverse = $true
-        $cwPulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-        $w.Add_ContentRendered({ $cwGlow.BeginAnimation([Windows.UIElement]::OpacityProperty,$cwPulse) })
-        $w.Add_Closed({ $cwGlow.BeginAnimation([Windows.UIElement]::OpacityProperty,$null) })
+        # Mask the moving highlight to the gold pixels of the original logo.
+        $cwMaskPixels = New-Object byte[] ($cwStride*$cwHeight)
+        for ($m=0; $m -lt $cwPixels.Length; $m+=4) {
+            $b=[int]$cwPixels[$m]; $g=[int]$cwPixels[$m+1]; $r=[int]$cwPixels[$m+2]
+            if ($r -gt 85 -and $g -gt 45 -and $r -gt ($b+25) -and $g -gt ($b+10)) {
+                $cwMaskPixels[$m]=255; $cwMaskPixels[$m+1]=255; $cwMaskPixels[$m+2]=255
+                $cwMaskPixels[$m+3]=$cwPixels[$m+3]
+            }
+        }
+        $cwMaskBitmap=[Windows.Media.Imaging.BitmapSource]::Create($cwWidth,$cwHeight,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$cwMaskPixels,$cwStride)
+        $cwMask=[Windows.Media.ImageBrush]::new($cwMaskBitmap)
+        $cwMask.Stretch='Uniform'
+        $cwGlow.OpacityMask=$cwMask
+        $cwShine=[Windows.Media.LinearGradientBrush]::new()
+        $cwShine.StartPoint=[Windows.Point]::new(0,0.25)
+        $cwShine.EndPoint=[Windows.Point]::new(1,0.75)
+        $cwShine.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.Colors]::Transparent,0.32))
+        $cwShine.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.Color]::FromArgb(220,255,249,213),0.5))
+        $cwShine.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.Colors]::Transparent,0.68))
+        $cwShift=[Windows.Media.TranslateTransform]::new(-1.0,0)
+        $cwShine.RelativeTransform=$cwShift
+        $cwGlow.Fill=$cwShine
+        $cwSweep=[Windows.Media.Animation.DoubleAnimation]::new()
+        $cwSweep.From=-1.0; $cwSweep.To=1.0
+        $cwSweep.Duration=[Windows.Duration]::new([TimeSpan]::FromSeconds(2.8))
+        $cwSweep.RepeatBehavior=[Windows.Media.Animation.RepeatBehavior]::Forever
+        $w.Add_ContentRendered({ $cwShift.BeginAnimation([Windows.Media.TranslateTransform]::XProperty,$cwSweep) })
+        $w.Add_Closed({ $cwShift.BeginAnimation([Windows.Media.TranslateTransform]::XProperty,$null) })
     } else { $cwLogo.Parent.Visibility = 'Collapsed' }
 } catch { if ($cwLogo) { $cwLogo.Parent.Visibility = 'Collapsed' } }
 
