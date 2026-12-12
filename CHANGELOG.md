@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:3f10815745e41769e3003eb962840ba76ef63592 -->
+### **Keep language flag colors unchanged across themes**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+12 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/3f10815745e41769e3003eb962840ba76ef63592)
+
 <!-- commit:5304f1900b4d3040fa6d677f1df87f3b00ac2be5 -->
 ### **Add mini English flag shortcut**
 
