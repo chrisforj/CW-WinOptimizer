@@ -1,3 +1,8 @@
+## En desarrollo (v9.11) - Estado de Windows
+- Consulta de estado de licencia de Windows mediante CIM, sin modificar la activacion.
+- Informacion de producto y canal de licencia, con boton de consulta manual.
+- Commit: 9ba1d95ac1fe7e5f78195d24b767d5fa5bd23836.
+
 ## v9.11 - Control de altura de sensores
 - Deslizador Achicar/Agrandar vinculado a la altura del listado.
 - Altura inicial de 340 unidades WPF; rango de 100 a 650.
