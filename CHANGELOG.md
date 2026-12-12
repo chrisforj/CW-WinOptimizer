@@ -1,3 +1,8 @@
+## v9.13.3 - Cabecera SMART LIVE
+- Cabecera verde bilingue de monitoreo en tiempo real con indicador LIVE tras lectura y OFF ante error.
+- Conserva tarjetas y consultas existentes. Pendiente validacion visual Windows.
+- Commit: 119cd7781d1bd95879274abcb93241b22302343a.
+
 ## v9.13.3 - SMART LIVE sin recarga visual
 - Conserva tarjetas visibles y actualiza valores y etiquetas existentes; reconstruye solo al cambiar inventario.
 - Evita alternar estado de analisis durante consultas automaticas.
