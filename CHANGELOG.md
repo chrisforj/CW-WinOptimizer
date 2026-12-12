@@ -385,6 +385,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f76a4037fe8f125df21ad9e49211fc453824b13e -->
+### **docs: changelog v9.8**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f76a4037fe8f125df21ad9e49211fc453824b13e)
+
 <!-- commit:b41cf12d0683dfa6ba5ebe00c73c21abd85f077b -->
 ### **docs: changelog v9.7**
 
