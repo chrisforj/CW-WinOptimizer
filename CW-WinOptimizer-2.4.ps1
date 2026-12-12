@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.0 | Leyenda compacta
+#  Version 5.1 | Leyenda bilingue
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.0'
+$script:Version     = '5.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -909,6 +909,8 @@ function Set-CWLanguage {
     $script:Language = $Language
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
+        '● Muy liviano (16,9 MB)'='● Very light (16.9 MB)'; '● Liviano (250,3 MB)'='● Light (250.3 MB)'; '● Mediano (780,5 MB)'='● Medium (780.5 MB)'; '● Pesado (2,45 GB)'='● Heavy (2.45 GB)'; '● Sin datos (N/D)'='● Unknown (N/A)'
+
         'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
         'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
@@ -1527,11 +1529,11 @@ function Build-GUI {
               <TextBlock Text="Programas instalados" FontSize="24" FontWeight="Bold" Margin="0,0,0,6"/>
               <TextBlock Text="Revisa los programas registrados en Windows." Margin="0,0,0,12"/>
               <WrapPanel Margin="0,0,0,12">
-                <TextBlock Foreground="#22C55E" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Muy liviano"/>
-                <TextBlock Foreground="#84CC16" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Liviano"/>
-                <TextBlock Foreground="#EAB308" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Mediano"/>
-                <TextBlock Foreground="#EF4444" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Pesado"/>
-                <TextBlock Foreground="#999999" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Sin datos"/>
+                <TextBlock Foreground="#22C55E" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Muy liviano (16,9 MB)"/>
+                <TextBlock Foreground="#84CC16" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Liviano (250,3 MB)"/>
+                <TextBlock Foreground="#EAB308" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Mediano (780,5 MB)"/>
+                <TextBlock Foreground="#EF4444" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Pesado (2,45 GB)"/>
+                <TextBlock Foreground="#999999" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Sin datos (N/D)"/>
               </WrapPanel>
             </StackPanel>
             <DockPanel Grid.Row="1" Margin="0,0,0,10">
@@ -1912,7 +1914,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.0: leyenda compacta de peso.' 'Gray'
+Write-Log 'Version 5.1: ejemplos de peso y traduccion de leyenda.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
