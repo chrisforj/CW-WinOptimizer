@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 7.4 | Logo circular
+#  Version 7.5 | Prueba LED
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '7.4'
+$script:Version     = '7.5'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1413,7 +1413,9 @@ function Build-GUI {
             <Ellipse x:Name="ActivityLed" Width="11" Height="11" Fill="#22C55E" VerticalAlignment="Center" Margin="0,0,0,0" ToolTip="En funcionamiento / Running">
               <Ellipse.Effect><DropShadowEffect Color="#22C55E" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Ellipse.Effect>
             </Ellipse>
-            <TextBlock x:Name="ActivityStatus" Text="En funcionamiento" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/>
+            <TextBlock x:Name="ActivityStatus" Text="En funcionamiento" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/> 
+            <Button x:Name="BtnTestActivity" Content="Probar LED" FontSize="10" Padding="5,1" Margin="8,0,0,0" ToolTip="Simular error / Simulate error"/>
+
           </StackPanel>
         </StackPanel>
       </StackPanel>
@@ -2242,17 +2244,29 @@ function Build-GUI {
     $script:ActivityLed.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $pulse)
     $script:ActivityTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:ActivityTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ActivityTestButton = $window.FindName('BtnTestActivity')
+    $script:ActivityTestButton.Add_Click({
+        $script:ActivityTest = -not $script:ActivityTest
+        if ($script:ActivityTest) { Write-Log '[TEST] Error simulado / Simulated error' 'Gray' }
+        else { Write-Log '[TEST] Simulacion finalizada / Simulation ended' 'Gray' }
+    })
     $script:ActivityTimer.Add_Tick({
         $status = $script:MainWindow.FindName('ActivityStatus')
         if ($status) {
-            if ($script:ActivityLastError) {
+            $script:ActivityTestButton.Content = if ($script:ActivityTest) { if ($script:Language -eq 'en') { 'End test' } else { 'Finalizar prueba' } } else { if ($script:Language -eq 'en') { 'Test LED' } else { 'Probar LED' } }
+            if ($script:ActivityLastError -or $script:ActivityTest) {
+                $detail = if ($script:ActivityLastError) { $script:ActivityLastError } else { 'Error simulado / Simulated error' }
                 $status.Text = 'Error'
                 $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::DarkRed }
-                $status.ToolTip = $script:ActivityLastError
+                $status.ToolTip = $detail
                 $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::Red
                 $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::Red
-                $script:ActivityLed.ToolTip = $script:ActivityLastError
+                $script:ActivityLed.ToolTip = $detail
             } else {
+                $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::LimeGreen
+                $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::LimeGreen
+                $script:ActivityLed.ToolTip = 'En funcionamiento / Running'
+                $status.ToolTip = $null
                 $status.Text = if ($script:Language -eq 'en') { 'Running' } else { 'En funcionamiento' }
                 $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::LightGreen } else { [System.Windows.Media.Brushes]::ForestGreen }
             }
@@ -2281,7 +2295,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 7.4: logo circular.' 'Gray'
+Write-Log 'Version 7.5: prueba LED.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
