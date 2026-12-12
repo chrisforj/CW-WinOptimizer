@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.8 | Reproductor centrado
+#  Version 9.9 | Barra de acciones contextual
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.8'
+$script:Version     = '9.9'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1670,7 +1670,7 @@ function Build-GUI {
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
-      <WrapPanel Grid.Row="0" Margin="0,0,0,6">
+      <WrapPanel x:Name="ActionBar" Grid.Row="0" Margin="0,0,0,6" Visibility="Collapsed">
         <Button x:Name="BtnSelectAll" Content="Marcar todo" Width="130" Height="30" Margin="0,0,8,0" Background="#2D2F3A" Foreground="White" BorderBrush="#D4AF37"/>
         <Button x:Name="BtnUnselectAll" Content="Desmarcar todo" Width="130" Height="30" Margin="0,0,8,0" Background="#2D2F3A" Foreground="White" BorderBrush="#D4AF37"/>
         <Button x:Name="BtnApply" Content="APLICAR SELECCION" Width="170" Height="30" Margin="0,0,8,0" Background="#8A6A12" Foreground="White" FontWeight="Bold"/>
@@ -1708,6 +1708,14 @@ function Build-GUI {
 
     $script:LogBox = $window.FindName('LogBox')
     $script:MainWindow = $window
+    $script:ActionBar = $window.FindName('ActionBar')
+    $script:MainTabsControl = $window.FindName('MainTabs')
+    $script:MainTabsControl.Add_SelectionChanged({
+        param($sender,$e)
+        if ($e.Source -ne $sender) { return }
+        $script:ActionBar.Visibility = if ($sender.SelectedIndex -in 1,2,3,4) { 'Visible' } else { 'Collapsed' }
+    })
+    $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 1,2,3,4) { 'Visible' } else { 'Collapsed' }
     $script:Language = 'es'
     $btnSelectAll   = $window.FindName('BtnSelectAll')
     $btnUnselectAll = $window.FindName('BtnUnselectAll')
