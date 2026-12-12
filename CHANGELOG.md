@@ -458,6 +458,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:b75e35843a9adc3368589a580d4017c84a968f99 -->
+### **docs: record diagnostics fix v9.12.2**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/b75e35843a9adc3368589a580d4017c84a968f99)
+
 <!-- commit:8806a77a30f3c81e1cc3964acc3fe8124a9327fa -->
 ### **fix(debloat): direct WinGet installation without Store UI v9.12.1**
 
