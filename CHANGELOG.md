@@ -406,6 +406,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:4b2b537d74ef81dd76a128d92282df7f2a6ed190 -->
+### **docs: record Windows activation status feature**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/4b2b537d74ef81dd76a128d92282df7f2a6ed190)
+
 <!-- commit:63105845c3e2694fd611479adb80a078fe07aaac -->
 ### **docs: changelog v9.11**
 
