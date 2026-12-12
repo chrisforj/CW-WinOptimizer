@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.9 | Estado de actividad
+#  Version 7.0 | Animacion LED
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.9'
+$script:Version     = '7.0'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2225,20 +2225,26 @@ function Build-GUI {
     $script:ClockTimer.Add_Tick({ Update-CWClock })
     $script:ClockTimer.Start()
     $script:ActivityLed = $window.FindName('ActivityLed')
+    $pulse = New-Object System.Windows.Media.Animation.DoubleAnimation
+    $pulse.From = 0.35
+    $pulse.To = 1.0
+    $pulse.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(850))
+    $pulse.AutoReverse = $true
+    $pulse.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+    $pulse.EasingFunction = New-Object System.Windows.Media.Animation.SineEase
+    $pulse.EasingFunction.EasingMode = 'EaseInOut'
+    $script:ActivityLed.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $pulse)
     $script:ActivityTimer = New-Object System.Windows.Threading.DispatcherTimer
-    $script:ActivityTimer.Interval = [TimeSpan]::FromMilliseconds(750)
+    $script:ActivityTimer.Interval = [TimeSpan]::FromSeconds(1)
     $script:ActivityTimer.Add_Tick({
         $status = $script:MainWindow.FindName('ActivityStatus')
         if ($status) {
             $status.Text = if ($script:Language -eq 'en') { 'Running' } else { 'En funcionamiento' }
-            $status.Foreground = [System.Windows.Media.Brushes]::ForestGreen
-            if ($script:IsDarkTheme) { $status.Foreground = [System.Windows.Media.Brushes]::LightGreen }
-        }
-        if ($script:ActivityLed) {
-            $script:ActivityLed.Opacity = if ($script:ActivityLed.Opacity -gt 0.5) { 0.25 } else { 1.0 }
+            $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::LightGreen } else { [System.Windows.Media.Brushes]::ForestGreen }
         }
     })
     $script:ActivityTimer.Start()
+
 
 
     $window.Add_Closed({
@@ -2260,7 +2266,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.9: estado de actividad.' 'Gray'
+Write-Log 'Version 7.0: animacion LED.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
