@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ab88c3221bfba6e0c47a1b156e1fb85c48250229 -->
+### **Add README highlighting Spanish and English language support**
+
+- `+ README.md` (+30 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ab88c3221bfba6e0c47a1b156e1fb85c48250229)
+
 <!-- commit:382c1a54885720fc220121b0bafe761c1a4e7972 -->
 ### **Add bilingual hint explaining language flag switch**
 
