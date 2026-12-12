@@ -18,7 +18,12 @@ jobs:
           $tokens = $null
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'CW-WinOptimizer-2.4.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count) { throw ($errors | Out-String) }
+          if ($errors.Count) {
+            foreach ($err in $errors) {
+              Write-Host ("Line {0}, column {1}: {2} [{3}]" -f $err.Extent.StartLineNumber, $err.Extent.StartColumnNumber, $err.Message, $err.Extent.Text)
+            }
+            throw 'PowerShell syntax validation failed'
+          }
       - name: Compile
         shell: powershell
         run: |
