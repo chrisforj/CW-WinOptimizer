@@ -1813,6 +1813,56 @@ public static class CWDisplayMode {
             else { "$($name): N/D" }
         }
     }
+    function script:Get-CWHagsStatus {
+        try {
+            if (-not ('CWHagsNative' -as [type])) {
+                Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class CWHagsNative {
+ [StructLayout(LayoutKind.Sequential)]
+ struct Luid { public uint Low; public int High; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct Adapter { public uint Handle; public Luid Id; public uint Sources; public uint Precise; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct EnumArgs { public uint Count; public IntPtr Adapters; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct Query { public uint Handle; public uint Type; public IntPtr Data; public uint Size; }
+ [DllImport("gdi32.dll")] static extern int D3DKMTEnumAdapters2(ref EnumArgs args);
+ [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref Query args);
+ [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref uint handle);
+ public static string Read() {
+  EnumArgs e = new EnumArgs();
+  D3DKMTEnumAdapters2(ref e);
+  if(e.Count==0 || e.Count>256) return "Unknown";
+  int stride=Marshal.SizeOf(typeof(Adapter)); uint capacity=e.Count;
+  e.Adapters=Marshal.AllocHGlobal(stride*(int)capacity);
+  IntPtr data=IntPtr.Zero;
+  try {
+   data=Marshal.AllocHGlobal(4);
+   if(D3DKMTEnumAdapters2(ref e)!=0 || e.Count>capacity) return "Unknown";
+   bool enabled=false,supported=false,failed=false,seen=false;
+   for(int i=0;i<(int)e.Count;i++) {
+    Adapter a=(Adapter)Marshal.PtrToStructure(IntPtr.Add(e.Adapters,i*stride),typeof(Adapter));
+    try {
+     Marshal.WriteInt32(data,0);
+     Query q=new Query {Handle=a.Handle,Type=70,Data=data,Size=4};
+     if(D3DKMTQueryAdapterInfo(ref q)!=0) {failed=true;continue;}
+     seen=true; int flags=Marshal.ReadInt32(data);
+     enabled |= (flags&2)!=0; supported |= (flags&1)!=0;
+    } finally {D3DKMTCloseAdapter(ref a.Handle);}
+   }
+   if(enabled) return "Enabled";
+   if(failed || !seen) return "Unknown";
+   return supported ? "Disabled" : "Unsupported";
+  } finally {if(data!=IntPtr.Zero) Marshal.FreeHGlobal(data); Marshal.FreeHGlobal(e.Adapters);}
+ }
+}
+'@ -ErrorAction Stop
+            }
+            return [CWHagsNative]::Read()
+        } catch { return 'Unknown' }
+    }
     function script:Update-CWDiagnostics {
         $unknown = 'N/D'
         $biosCim = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -1823,7 +1873,10 @@ public static class CWDisplayMode {
         $virt = if ($null -eq $cpu.VirtualizationFirmwareEnabled) { $unknown } else { [string]$cpu.VirtualizationFirmwareEnabled }
         $script:DiagControls[0].Text = "BIOS: $(if ($biosCim.SMBIOSBIOSVersion) { $biosCim.SMBIOSBIOSVersion } elseif ($bios.BIOSVersion) { $bios.BIOSVersion } else { 'N/D' })`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
         $hags = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).HwSchMode
-        $hs = switch ($hags) { 2 {'Enabled (configured)'} 1 {'Disabled (configured)'} default {'Default / N/D'} }
+        $hs = Get-CWHagsStatus
+        if ($hs -eq 'Unknown') {
+            $hs = switch ($hags) { 2 {'Unknown (configured: on)'} 1 {'Unknown (configured: off)'} default {'Unknown'} }
+        }
         $gm = (Get-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -ErrorAction SilentlyContinue).AutoGameModeEnabled
         $gs = switch ($gm) { 1 {'Enabled (configured)'} 0 {'Disabled (configured)'} default {'Default / N/D'} }
         $script:DiagControls[1].Text = "Hardware-accelerated GPU scheduling: $hs`nWindows Game Mode: $gs"
@@ -1854,7 +1907,7 @@ public static class CWDisplayMode {
         try { $tpm = Get-CimInstance -Namespace root/cimv2/Security/MicrosoftTpm -ClassName Win32_Tpm -ErrorAction Stop } catch {}
         $script:DiagControls[2].Text += "`nTPM: $(if ($tpm.SpecVersion) { ($tpm.SpecVersion -split ',')[0] } else { 'N/D' })"
         if ($script:Language -eq 'es') {
-            $dict = [ordered]@{'Hardware-accelerated GPU scheduling'='Programacion GPU por hardware';'Windows Game Mode'='Modo Juego de Windows';'Virtualization-based security'='Seguridad basada en virtualizacion';'Memory integrity'='Integridad de memoria';'Virtualization firmware'='Virtualizacion de firmware';'BIOS Mode'='Modo BIOS';'Secure Boot'='Arranque seguro';'Test signing'='Firma de prueba';'PCIe large memory'='Memoria PCIe ampliada';'Display ' = 'Pantalla ';'Partial'='Parcial';'driver confirmation required'='requiere confirmacion del controlador';'Detected (ReBAR not confirmed)'='Detectada (ReBAR no confirmado)';'Not explicitly configured'='Sin configuracion explicita';'Enabled, not running'='Activado, no ejecutandose';'Configured, not running'='Configurado, no ejecutandose';'Not running'='No ejecutandose';'Enabled (configured)'='Activado (configurado)';'Disabled (configured)'='Desactivado (configurado)';'Default / N/D'='Predeterminado / N/D';'Enabled'='Activado';'Disabled'='Desactivado';'Running'='En ejecucion';'True'='Si';'False'='No'}
+            $dict = [ordered]@{'Hardware-accelerated GPU scheduling'='Programacion GPU por hardware';'Windows Game Mode'='Modo Juego de Windows';'Virtualization-based security'='Seguridad basada en virtualizacion';'Memory integrity'='Integridad de memoria';'Virtualization firmware'='Virtualizacion de firmware';'BIOS Mode'='Modo BIOS';'Secure Boot'='Arranque seguro';'Test signing'='Firma de prueba';'PCIe large memory'='Memoria PCIe ampliada';'Display ' = 'Pantalla ';'Unknown (configured: on)'='No detectado (configurado: si)';'Unknown (configured: off)'='No detectado (configurado: no)';'Unknown'='No detectado';'Unsupported'='No compatible';'Partial'='Parcial';'driver confirmation required'='requiere confirmacion del controlador';'Detected (ReBAR not confirmed)'='Detectada (ReBAR no confirmado)';'Not explicitly configured'='Sin configuracion explicita';'Enabled, not running'='Activado, no ejecutandose';'Configured, not running'='Configurado, no ejecutandose';'Not running'='No ejecutandose';'Enabled (configured)'='Activado (configurado)';'Disabled (configured)'='Desactivado (configurado)';'Default / N/D'='Predeterminado / N/D';'Enabled'='Activado';'Disabled'='Desactivado';'Running'='En ejecucion';'True'='Si';'False'='No'}
             foreach ($control in $script:DiagControls) { foreach ($key in $dict.Keys) { $control.Text = $control.Text.Replace($key,$dict[$key]) } }
         }
         for ($i = 0; $i -lt 3; $i++) {
@@ -1868,7 +1921,7 @@ public static class CWDisplayMode {
                 $value = New-Object Windows.Controls.TextBlock
                 $value.Text = $parts[1]
                 $value.FontWeight = 'SemiBold'
-                $value.Foreground = if ($parts[0] -like 'Monitor *' -and $parts[1] -match ' Hz$') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match 'N/D|Partial|Parcial|Default|not running|not explicitly|Predeterminado|no ejecutandose|Sin configuracion') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match '^(Enabled|Running|True|Activado|En ejecucion|Si)$') { [Windows.Media.Brushes]::SeaGreen } elseif ($parts[1] -match '^(Disabled|Desactivado)$') { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::Gray }
+                $value.Foreground = if ($parts[0] -like 'Monitor *' -and $parts[1] -match ' Hz$') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match 'N/D|Unknown|No detectado|Partial|Parcial|Default|not running|not explicitly|Predeterminado|no ejecutandose|Sin configuracion') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match '^(Enabled|Running|True|Activado|En ejecucion|Si)$') { [Windows.Media.Brushes]::SeaGreen } elseif ($parts[1] -match '^(Disabled|Desactivado)$') { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::Gray }
                 [Windows.Controls.DockPanel]::SetDock($value,'Right')
                 [void]$row.Children.Add($value)
                 $label = New-Object Windows.Controls.TextBlock
