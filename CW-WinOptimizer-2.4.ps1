@@ -4064,6 +4064,7 @@ public static class CWNativeAudio {
         Set-CWNativeVolume
         if ((Invoke-CWAudioCommand 'play cwmusic from 0') -eq 0) {
             $script:MusicPlaying = $true
+            if ($script:CWAudioMuted) { [void](Invoke-CWAudioCommand 'pause cwmusic') }
             $script:MusicPlay.Content = 'Pause'
             $script:MusicTitle.Text = $script:MusicName
         } else { Stop-CWNativeAudio; $script:MusicTitle.Text = 'Audio unavailable' }
@@ -4071,7 +4072,7 @@ public static class CWNativeAudio {
     $script:CWAudioTimer = New-Object Windows.Threading.DispatcherTimer
     $script:CWAudioTimer.Interval = [TimeSpan]::FromMilliseconds(500)
     $script:CWAudioTimer.Add_Tick({
-        if ($script:MusicPlaying -and $script:CWAudioOpen) {
+        if ($script:MusicPlaying -and $script:CWAudioOpen -and -not $script:CWAudioMuted) {
             $result = New-Object Text.StringBuilder 64
             if ([CWNativeAudio]::mciSendString('status cwmusic mode',$result,64,[IntPtr]::Zero) -eq 0 -and $result.ToString() -eq 'stopped') {
                 if ((Invoke-CWAudioCommand 'play cwmusic from 0') -ne 0) { Stop-CWNativeAudio; $script:MusicPlay.Content = 'Play' }
@@ -4082,12 +4083,15 @@ public static class CWNativeAudio {
     $script:MusicPlay.Add_Click({
         if ($script:MusicPlaying) { [void](Invoke-CWAudioCommand 'pause cwmusic'); $script:MusicPlaying = $false; $script:MusicPlay.Content = 'Play' }
         elseif ($script:CWAudioOpen) {
-            if ((Invoke-CWAudioCommand 'play cwmusic') -eq 0) { $script:MusicPlaying = $true; $script:MusicPlay.Content = 'Pause' }
+            if ((Invoke-CWAudioCommand 'play cwmusic') -eq 0) { $script:MusicPlaying = $true; if ($script:CWAudioMuted) { [void](Invoke-CWAudioCommand 'pause cwmusic') }; $script:MusicPlay.Content = 'Pause' }
         } else { & $script:SelectBuiltInMusic $script:CurrentTrack }
     })
     $script:MusicMute.Add_Click({
         $script:CWAudioMuted = -not $script:CWAudioMuted
-        Set-CWNativeVolume
+        if ($script:CWAudioOpen -and $script:MusicPlaying) {
+            if ($script:CWAudioMuted) { [void](Invoke-CWAudioCommand 'pause cwmusic') }
+            else { [void](Invoke-CWAudioCommand 'play cwmusic') }
+        }
         $script:MusicMute.Content = if ($script:CWAudioMuted) { 'Unmute' } else { 'Mute' }
     })
     $window.FindName('MusicVolume').Add_ValueChanged({
