@@ -1254,7 +1254,8 @@ function Build-GUI {
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-        <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="Idioma actual: Español. Click para cambiar a English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,8,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
+        <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="CAMBIAR IDIOMA / SWITCH LANGUAGE - Pulsa esta bandera para cambiar entre Español e English / Click this flag to switch between Spanish and English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,8,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
       </StackPanel>
     </Grid>
