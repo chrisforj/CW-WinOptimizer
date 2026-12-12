@@ -1026,7 +1026,7 @@ function Set-CWLanguage {
         if ($null -eq $control) { continue }
         # El boton de idioma se gestiona aparte: nunca traducir ni sobrescribir su Content.
         if ($script:LanguageToggle -and [object]::ReferenceEquals($control, $script:LanguageToggle)) { continue }
-        if ($control -is [Windows.FrameworkElement] -and $control.Tag -eq 'CWDebloatDynamic') { continue }
+        if ($control -is [Windows.FrameworkElement] -and ($control.Tag -eq 'CWDebloatDynamic' -or ($control.Tag -and $control.Tag.PSObject.Properties['Package'] -and $control.Tag.PSObject.Properties['Button']))) { continue }
         $controlId = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($control)
         foreach ($property in @('Text','Content','Header','ToolTip')) {
             try {
@@ -1790,6 +1790,14 @@ function Build-GUI {
             </StackPanel>
           </Grid>
         </TabItem>
+        <TabItem Header="Discos / Drives" Tag="&#xE7F1;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
+            <TextBlock Text="SSD / HDD - SMART" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
+            <Button x:Name="BtnCWScanDisks" Content="ACTUALIZAR / REFRESH" HorizontalAlignment="Left" Padding="12,8" Margin="0,12,0,12"/>
+            <TextBlock x:Name="CWDisksStatus" TextWrapping="Wrap"/>
+            <StackPanel x:Name="CWDisksCards"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
         <TabItem Header="Info" Tag="&#xE946;">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="12">
@@ -2410,6 +2418,52 @@ Get-CWDiagnosticData'
     $btnUndoAll     = $window.FindName('BtnUndoAll')
     $btnBloatAll    = $window.FindName('BtnBloatAll')
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
+    $script:CWDisksCards = $window.FindName('CWDisksCards')
+    $script:CWDisksStatus = $window.FindName('CWDisksStatus')
+    $script:CWDisksButton = $window.FindName('BtnCWScanDisks')
+    $script:CWDisksButton.Add_Click({
+        if ($script:CWDisksWorker) { return }
+        $script:CWDisksButton.IsEnabled = $false
+        $script:CWDisksStatus.Text = 'Analizando / Scanning...'
+        $script:CWDisksWorker = [PowerShell]::Create()
+        [void]$script:CWDisksWorker.AddScript({
+            foreach ($disk in @(Get-PhysicalDisk -ErrorAction Stop)) {
+                $smart = $null
+                try { $smart = Get-StorageReliabilityCounter -PhysicalDisk $disk -ErrorAction Stop } catch {}
+                [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$disk.HealthStatus; Temperature=$smart.Temperature; Wear=$smart.Wear; Hours=$smart.PowerOnHours}
+            }
+        })
+        $script:CWDisksAsync = $script:CWDisksWorker.BeginInvoke()
+        $script:CWDisksTimer.Start()
+    })
+    $script:CWDisksTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:CWDisksTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CWDisksTimer.Add_Tick({
+        if (-not $script:CWDisksAsync.IsCompleted) { return }
+        $script:CWDisksTimer.Stop()
+        try {
+            $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync))
+            $script:CWDisksCards.Children.Clear()
+            foreach ($disk in $rows) {
+                $card = New-Object Windows.Controls.Border
+                $card.CornerRadius='12'; $card.BorderThickness='1'; $card.BorderBrush=[Windows.Media.Brushes]::Goldenrod; $card.Padding='14'; $card.Margin='0,0,0,10'
+                $stack = New-Object Windows.Controls.StackPanel
+                $title = New-Object Windows.Controls.TextBlock
+                $title.Text = "$($disk.Name) - $($disk.Media) / $($disk.Bus) - $($disk.Size) GB"
+                $title.FontWeight='Bold'; $title.Foreground=[Windows.Media.Brushes]::Goldenrod
+                [void]$stack.Children.Add($title)
+                $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0) {"$($disk.Temperature) C"} else {'N/D'}
+                $wear = if ($null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 100) {"$($disk.Wear)%"} else {'N/D'}
+                $hours = if ($null -ne $disk.Hours) {"$($disk.Hours) h"} else {'N/D'}
+                $label = New-Object Windows.Controls.TextBlock
+                $label.Text = "SMART / Health: $($disk.Health)`nTemperatura / Temperature: $temp`nDesgaste / Wear: $wear`nHoras / Power-on hours: $hours"
+                $label.Margin='0,8,0,0'; $label.TextWrapping='Wrap'
+                [void]$stack.Children.Add($label); $card.Child=$stack; [void]$script:CWDisksCards.Children.Add($card)
+            }
+            $script:CWDisksStatus.Text = "$($rows.Count) SSD / HDD"
+        } catch { $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
+        finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
+    })
     $copySystemInfo = $window.FindName('BtnCopySystemInfo')
     $copySystemInfo.Add_Click({
         try {
@@ -2623,7 +2677,26 @@ Get-CWDiagnosticData'
                 })
                 $toolbar.Children.Add($button) | Out-Null
             }
+            $queueButton = New-Object Windows.Controls.Button
+            $queueButton.Content = 'Instalar seleccionadas / Install selected'
+            $queueButton.Padding='12,8'; $queueButton.Margin='4'
+            $script:CWQueueStatus = New-Object Windows.Controls.TextBlock
+            $script:CWQueueStatus.Margin='8,4,8,8'
+            $script:CWQueueStatus.Tag='CWDebloatDynamic'
+            $script:CWQueue = New-Object System.Collections.Queue
+            $queueButton.Add_Click({
+                if ($script:CWQueue.Count -or @($script:CWDebloatRows | Where-Object Busy).Count) { return }
+                Update-CWDebloatRows
+                $selected = @($script:CWDebloatRows | Where-Object { -not $_.Installed -and $_.Mode -eq 'install' -and $script:CheckBoxes["Appx:$($_.Package)"].IsChecked })
+                if (-not $selected.Count) { return }
+                if ([Windows.MessageBox]::Show("Instalar / Install $($selected.Count) apps?",'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
+                foreach ($row in $selected) { $script:CWQueue.Enqueue($row) }
+                $script:CWQueueTotal=$selected.Count
+                $script:CWQueueStatus.Text="Cola / Queue: $($selected.Count)"
+            })
+            [void]$toolbar.Children.Add($queueButton)
             $panel.Children.Add($toolbar) | Out-Null
+            [void]$panel.Children.Add($script:CWQueueStatus)
             $grid = New-Object System.Windows.Controls.Primitives.UniformGrid
             $grid.Columns = 2
             $left = New-Object System.Windows.Controls.StackPanel
@@ -2811,7 +2884,8 @@ Get-CWDiagnosticData'
                 $installButton.Add_Click({
                     param($sender,$e)
                     $entry = $sender.Tag
-                    if ($entry.Busy) { return }
+                    if ($entry.Busy -or @($script:CWDebloatRows | Where-Object Busy).Count) { return }
+                    if ($script:CWQueue.Count -and -not $script:CWQueueDispatch) { return }
                     $en = $script:Language -eq 'en'
                     $remove = $entry.Installed
                     if (-not $remove -and $entry.Mode -eq 'none') { return }
@@ -2819,7 +2893,7 @@ Get-CWDiagnosticData'
                     $verb = if ($remove) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { if ($en) {'Install'} else {'Instalar'} }
                     if ($entry.Mode -eq 'recover') { $verb = if ($en) {'Recover'} else {'Recuperar'} }
                     $target = if ($entry.Mode -eq 'replacement') { $entry.Replacement } else { $entry.Package }
-                    if ([Windows.MessageBox]::Show(($verb+' '+$target+'?'),'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
+                    if (-not $script:CWQueueDispatch -and [Windows.MessageBox]::Show(($verb+' '+$target+'?'),'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
                     try {
                         $entry.WorkerMode = $remove -or $entry.Mode -eq 'recover'
                         if ($entry.WorkerMode) {
@@ -3024,6 +3098,15 @@ Get-CWDiagnosticData'
             $changed = $true
         }
         if ($changed) { Update-CWDebloatRows } elseif ($refreshOnly) { Update-CWDebloatRows -UseCache }
+        if ($script:CWQueue -and $script:CWQueue.Count -gt 0 -and -not @($script:CWDebloatRows | Where-Object Busy).Count) {
+            $next = $script:CWQueue.Dequeue()
+            if (-not $next.Installed -and $next.Mode -eq 'install') {
+                $script:CWQueueDispatch=$true
+                try { $next.Button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
+                finally { $script:CWQueueDispatch=$false }
+            }
+            $script:CWQueueStatus.Text = "Cola / Queue: $($script:CWQueue.Count) pendientes / pending"
+        }
     })
     $script:CWDebloatTimer.Start()
     $window.Add_Closed({ $script:CWDebloatTimer.Stop() })
