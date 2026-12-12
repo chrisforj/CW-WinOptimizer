@@ -1,3 +1,8 @@
+## v9.6.1 – Correccion de compilacion
+
+- Restaura el bloque completo del comprobador de actualizaciones y la inicializacion del selector de tema.
+- Mantiene la validacion de sintaxis antes de compilar.
+
 ## v9.6 – Consulta de actualizaciones
 
 - Boton de consulta de versiones estables mediante GitHub Releases.
