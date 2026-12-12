@@ -1,13 +1,13 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 2.4 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
+#  Version 2.5 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
-#     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
+#     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.5.ps1
 #
 #  PARA EJECUTARLO CON UNA LINEA (estilo Chris Titus WinUtil):
 #     1) Sube este .ps1 a GitHub (raw) o a tu servidor web.
-#     2) En PowerShell:   irm https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1 | iex
+#     2) En PowerShell:   irm https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.5.ps1 | iex
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -19,7 +19,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     if ($PSCommandPath) {
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     } else {
-        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1'
+        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.5.ps1'
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -Command `"irm '$rawScript' | iex`""
     }
     Start-Process powershell.exe -ArgumentList $adminArgs -Verb RunAs
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '2.4'
+$script:Version     = '2.5'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -43,6 +43,9 @@ $script:SensorComputer = $null
 $script:SensorAssemblyLoaded = $false
 $script:SensorWarningShown = $false
 $script:DashboardTimer = $null
+$script:CpuLoadTimer = $null
+$script:CpuPerformanceCounter = $null
+$script:CpuLoadPercent = $null
 $script:DashboardControls = @{}
 $script:TemperatureHistory = [ordered]@{ CPU = @(); GPU = @() }
 $script:IsDarkTheme = $true
@@ -653,9 +656,28 @@ function Get-HardwareTemperatures {
     return [PSCustomObject]$result
 }
 
+function Update-CpuLoad {
+    try {
+        if (-not $script:CpuPerformanceCounter) {
+            $script:CpuPerformanceCounter = New-Object System.Diagnostics.PerformanceCounter('Processor', '% Processor Time', '_Total')
+            # La primera lectura inicializa el contador; la siguiente ya permite calcular el porcentaje.
+            $null = $script:CpuPerformanceCounter.NextValue()
+            return
+        }
+        $value = [math]::Round([double]$script:CpuPerformanceCounter.NextValue())
+        $script:CpuLoadPercent = [int][math]::Min(100, [math]::Max(0, $value))
+        Set-DashboardValue -Name 'CpuLoad' -Value "$($script:CpuLoadPercent)%" -Percent $script:CpuLoadPercent
+    } catch {
+        if (-not $script:CpuCounterWarningShown) {
+            Write-Log "No se pudo leer el contador de CPU en tiempo real: $($_.Exception.Message)" 'Yellow'
+            $script:CpuCounterWarningShown = $true
+        }
+    }
+}
+
 function Get-SystemSnapshot {
     $snapshot = [ordered]@{
-        CpuName = 'No disponible'; CpuLoad = $null; GpuName = 'No detectada'; RamTotalGB = 0; RamUsedGB = 0; RamPercent = 0
+        CpuName = 'No disponible'; CpuLoad = $script:CpuLoadPercent; GpuName = 'No detectada'; RamTotalGB = 0; RamUsedGB = 0; RamPercent = 0
         Motherboard = 'No disponible'; Windows = 'Windows'; CpuTemp = $null; GpuTemp = $null; TemperatureSensors = @()
     }
     try {
@@ -674,8 +696,6 @@ function Get-SystemSnapshot {
             $snapshot.RamUsedGB = [math]::Round(($totalKB - $freeKB) / 1MB, 1)
             $snapshot.RamPercent = [math]::Min(100, [math]::Max(0, [math]::Round((($totalKB - $freeKB) / $totalKB) * 100)))
         }
-        $perf = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($null -ne $perf) { $snapshot.CpuLoad = [math]::Min(100,[math]::Max(0,[int]$perf.PercentProcessorTime)) }
     } catch { Write-Log "Aviso al consultar hardware: $($_.Exception.Message)" 'Yellow' }
     $temps = Get-HardwareTemperatures
     $snapshot.CpuTemp = $temps.CPU
@@ -942,7 +962,7 @@ function Build-GUI {
                   <TextBlock Text="Se muestran todos los sensores térmicos que exponga el hardware y LibreHardwareMonitor (CPU, GPU, hotspot, placa madre, VRM, RAM y discos, si están disponibles)." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,7,0,0"/>
                 </StackPanel>
               </Border>
-              <TextBlock Text="Las lecturas se actualizan automaticamente cada 3 segundos. Las temperaturas requieren LibreHardwareMonitorLib.dll compatible." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="5,8,5,0"/>
+              <TextBlock Text="Las lecturas se actualizan automaticamente cada 1 segundo. Las temperaturas requieren LibreHardwareMonitorLib.dll compatible." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="5,8,5,0"/>
             </StackPanel>
           </ScrollViewer>
         </TabItem>
@@ -1080,12 +1100,20 @@ function Build-GUI {
     })
 
     Update-SystemDashboard
+    Update-CpuLoad
+    $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CpuLoadTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CpuLoadTimer.Add_Tick({ Update-CpuLoad })
+    $script:CpuLoadTimer.Start()
+
     $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
-    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(3)
+    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(1)
     $script:DashboardTimer.Add_Tick({ Update-SystemDashboard })
     $script:DashboardTimer.Start()
     $window.Add_Closed({
         if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+        if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+        if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
         if ($script:SensorComputer) { try { $script:SensorComputer.Close() } catch { } }
     })
 
@@ -1098,7 +1126,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Panel de hardware: CPU/RAM y todos los sensores térmicos disponibles se actualizan cada 3 segundos.' 'Gray'
+Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
 $window.ShowDialog() | Out-Null
