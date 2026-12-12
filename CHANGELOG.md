@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:32de3d1423fe74d6c0d854c25ff9b53347d07d5e -->
+### **docs: add v3.0 CWTech banner to changelog**
+
+- `~ CHANGELOG.md` (+9 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/32de3d1423fe74d6c0d854c25ff9b53347d07d5e)
+
 ## v3.0 – Banner CWTech en consola
 
 - Se agregó un banner ASCII con el nombre CWTech al iniciar el optimizador.
