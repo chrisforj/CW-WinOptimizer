@@ -801,6 +801,10 @@ function Set-CWLanguage {
             'INFORME DEL SISTEMA'='SYSTEM REPORT'; 'EXPORTAR INFORME HTML'='EXPORT HTML REPORT'; 'Marcar todo'='Select all'; 'Desmarcar todo'='Deselect all'
             'APLICAR SELECCION'='APPLY SELECTION'; 'DESHACER SELECCION'='UNDO SELECTION'; 'Deshacer todo (registro)'='Undo all (log)'
             'Desinstalar TODO bloat'='REMOVE ALL BLOATWARE'; 'LIMPIAR TEMPORALES'='CLEAN TEMP FILES'
+            'CENTRO DE RENDIMIENTO GAMING'='GAMING PERFORMANCE CENTER'; 'Activa un perfil reversible, revisa aplicaciones abiertas y cierra solo las que selecciones.'='Enable a reversible profile, review open apps, and close only the ones you select.'
+            'ACTIVAR PERFIL DE RENDIMIENTO'='ENABLE PERFORMANCE PROFILE'; 'RESTAURAR AJUSTES ANTERIORES'='RESTORE PREVIOUS SETTINGS'; 'APLICACIONES EN SEGUNDO PLANO'='BACKGROUND APPLICATIONS'
+            'Lista aplicaciones abiertas de tu sesion, ordenadas por RAM. CPU muestra tiempo acumulado desde que se inicio cada proceso.'='Lists open apps in your session, sorted by RAM. CPU shows accumulated time since each process started.'
+            'ACTUALIZAR APLICACIONES'='REFRESH APPLICATIONS'; 'CERRAR SELECCIONADAS'='CLOSE SELECTED';
             'Desactivar telemetria'='Disable telemetry'; 'Bloquear apps sugeridas / publicidad'='Block suggested apps / ads'; 'Desactivar Copilot / Recall'='Disable Copilot / Recall'
             'Bloquear dominios de telemetria (hosts)'='Block telemetry domains (hosts)'; 'Desactivar Game DVR / capturas de fondo'='Disable Game DVR / background captures'
             'Prioridad CPU/GPU para juegos (MMCSS)'='CPU/GPU priority for games (MMCSS)'; 'Plan de energia: Alto rendimiento'='Power plan: High performance'
@@ -1267,22 +1271,6 @@ function Build-GUI {
             $script:CheckBoxes[$item.Id] = $cb
         }
     }
-    $gameModeButton = New-Object System.Windows.Controls.Button
-    $gameModeButton.Content = 'ACTIVAR / DESACTIVAR WINDOWS GAME MODE'
-    $gameModeButton.Height = 34
-    $gameModeButton.Margin = New-Object System.Windows.Thickness 0,12,0,6
-    $gameModeButton.HorizontalAlignment = 'Left'
-    $gameModeButton.Padding = New-Object System.Windows.Thickness 12,4,12,4
-    $gameModeButton.Add_Click({
-        try {
-            $gamePath = 'HKCU:\Software\Microsoft\GameBar'
-            $current = (Get-ItemProperty -Path $gamePath -Name AutoGameModeEnabled -ErrorAction SilentlyContinue).AutoGameModeEnabled
-            Set-CWGameMode -Enabled (-not [bool]$current)
-            $state = if (-not [bool]$current) { 'ACTIVADO' } else { 'DESACTIVADO' }
-            [System.Windows.MessageBox]::Show(('Windows Game Mode ' + $state), 'CW-WinOptimizer', 'OK', 'Information') | Out-Null
-        } catch { Write-Log ('Error cambiando Game Mode: ' + $_.Exception.Message) 'Red' }
-    })
-    $panelMap['Gaming'].Children.Insert(0, $gameModeButton) | Out-Null
 
     $gamingTitle = New-Object System.Windows.Controls.TextBlock
     $gamingTitle.Text = 'CENTRO DE RENDIMIENTO GAMING'
@@ -1452,7 +1440,8 @@ function Refresh-CWBackgroundApps {
             $memoryMB = [math]::Round($proc.WorkingSet64 / 1MB)
             $cpuSeconds = if ($null -ne $proc.CPU) { [math]::Round($proc.CPU,1) } else { 0 }
             $cb = New-Object System.Windows.Controls.CheckBox
-            $cb.Content = ('{0}  |  RAM: {1} MB  |  CPU acumulada: {2} s' -f $proc.ProcessName,$memoryMB,$cpuSeconds)
+            if ($script:Language -eq 'en') { $cb.Content = ('{0}  |  Memory: {1} MB  |  CPU time: {2} s' -f $proc.ProcessName,$memoryMB,$cpuSeconds) }
+            else { $cb.Content = ('{0}  |  RAM: {1} MB  |  CPU acumulada: {2} s' -f $proc.ProcessName,$memoryMB,$cpuSeconds) }
             $cb.Tag = [PSCustomObject]@{ Id=$proc.Id; Name=$proc.ProcessName }
             $cb.Margin = New-Object System.Windows.Thickness 3,2,3,2
             $cb.Foreground = [System.Windows.Media.Brushes]::LightGray
