@@ -1,3 +1,9 @@
+## v6.9 – Estado de actividad
+
+- Texto En funcionamiento / Running junto al LED verde intermitente.
+- Color adaptado al tema claro y oscuro.
+- Pendiente de pruebas visuales en Windows.
+
 ## v6.8 – CW WinUtil-Optimizer
 
 - Nuevo nombre visible en encabezado y título de ventana.
