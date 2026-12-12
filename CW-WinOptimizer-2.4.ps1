@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.9 | Barra de acciones contextual
+#  Version 9.10 | Panel de sensores ajustable
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.9'
+$script:Version     = '9.10'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1562,13 +1562,14 @@ function Build-GUI {
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
                 <StackPanel>
                   <TextBlock Text="TODAS LAS TEMPERATURAS DETECTADAS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/>
-                  <ListView x:Name="TemperatureList" Height="150" Background="#181818" Foreground="White" BorderBrush="#555555" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                  <ListView x:Name="TemperatureList" Height="240" MinHeight="100" MaxHeight="650" Background="#181818" Foreground="White" BorderBrush="#555555" ScrollViewer.VerticalScrollBarVisibility="Auto">
                     <ListView.View><GridView>
                       <GridViewColumn Header="Componente" DisplayMemberBinding="{Binding Hardware}" Width="210"/>
                       <GridViewColumn Header="Sensor" DisplayMemberBinding="{Binding Sensor}" Width="230"/>
                       <GridViewColumn Header="Lectura" DisplayMemberBinding="{Binding Temperature}" Width="105"/>
                     </GridView></ListView.View>
                   </ListView>
+                  <Thumb x:Name="TemperatureResize" Height="12" Margin="0,4,0,0" Cursor="SizeNS" Background="#80651D" ToolTip="Arrastra para ajustar la altura / Drag to resize"/>
                   <TextBlock Text="Se muestran las lecturas que exponga el hardware y LibreHardwareMonitor: temperaturas, carga, frecuencia, ventiladores, potencia y voltaje, si están disponibles." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,7,0,0"/>
                 </StackPanel>
               </Border>
@@ -1706,6 +1707,12 @@ function Build-GUI {
         $script:DashboardControls[$name] = $window.FindName($name)
     }
 
+    $script:TemperatureResizeList = $window.FindName('TemperatureList')
+    $window.FindName('TemperatureResize').Add_DragDelta({
+        param($sender,$e)
+        $list = $script:TemperatureResizeList
+        $list.Height = [Math]::Max($list.MinHeight, [Math]::Min($list.MaxHeight, $list.Height + $e.VerticalChange))
+    })
     $script:LogBox = $window.FindName('LogBox')
     $script:MainWindow = $window
     $script:ActionBar = $window.FindName('ActionBar')
