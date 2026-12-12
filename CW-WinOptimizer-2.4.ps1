@@ -797,14 +797,14 @@ function Set-CWLanguage {
             'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Gaming'='Gaming'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
             'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'
             'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'
-            'TODAS LAS TEMPERATURAS DETECTADAS'='ALL DETECTED SENSORS'; 'Componente'='Component'; 'Sensor'='Sensor'; 'Lectura'='Reading'
+            'TODOS LOS SENSORES DETECTADOS'='ALL DETECTED SENSORS'; 'Componente'='Component'; 'Sensor'='Sensor'; 'Lectura'='Reading'
             'INFORME DEL SISTEMA'='SYSTEM REPORT'; 'EXPORTAR INFORME HTML'='EXPORT HTML REPORT'; 'Marcar todo'='Select all'; 'Desmarcar todo'='Deselect all'
             'APLICAR SELECCION'='APPLY SELECTION'; 'DESHACER SELECCION'='UNDO SELECTION'; 'Deshacer todo (registro)'='Undo all (log)'
             'Desinstalar TODO bloat'='REMOVE ALL BLOATWARE'; 'LIMPIAR TEMPORALES'='CLEAN TEMP FILES'
             'CENTRO DE RENDIMIENTO GAMING'='GAMING PERFORMANCE CENTER'; 'Activa un perfil reversible, revisa aplicaciones abiertas y cierra solo las que selecciones.'='Enable a reversible profile, review open apps, and close only the ones you select.'
             'ACTIVAR PERFIL DE RENDIMIENTO'='ENABLE PERFORMANCE PROFILE'; 'RESTAURAR AJUSTES ANTERIORES'='RESTORE PREVIOUS SETTINGS'; 'APLICACIONES EN SEGUNDO PLANO'='BACKGROUND APPLICATIONS'
             'Lista aplicaciones abiertas de tu sesion, ordenadas por RAM. CPU muestra tiempo acumulado desde que se inicio cada proceso.'='Lists open apps in your session, sorted by RAM. CPU shows accumulated time since each process started.'
-            'ACTUALIZAR APLICACIONES'='REFRESH APPLICATIONS'; 'CERRAR SELECCIONADAS'='CLOSE SELECTED';
+            'ACTUALIZAR APLICACIONES'='REFRESH APPLICATIONS'; 'CERRAR SELECCIONADAS'='CLOSE SELECTED'; 'No se detectaron aplicaciones con ventana en esta sesion.'='No background applications detected in this session.';
             'Desactivar telemetria'='Disable telemetry'; 'Bloquear apps sugeridas / publicidad'='Block suggested apps / ads'; 'Desactivar Copilot / Recall'='Disable Copilot / Recall'
             'Bloquear dominios de telemetria (hosts)'='Block telemetry domains (hosts)'; 'Desactivar Game DVR / capturas de fondo'='Disable Game DVR / background captures'
             'Prioridad CPU/GPU para juegos (MMCSS)'='CPU/GPU priority for games (MMCSS)'; 'Plan de energia: Alto rendimiento'='Power plan: High performance'
@@ -850,6 +850,7 @@ function Set-CWLanguage {
             $cb.ToolTip = $desc
         }
     }
+    if ($script:GamingControls -and $script:GamingControls['AppsList']) { Refresh-CWBackgroundApps }
 }
 
 function Set-CWGameMode {
@@ -1449,7 +1450,7 @@ function Refresh-CWBackgroundApps {
     }
     if ($list.Children.Count -eq 0) {
         $placeholder = New-Object System.Windows.Controls.TextBlock
-        $placeholder.Text = 'No se detectaron aplicaciones con ventana en esta sesion.'
+        $placeholder.Text = if ($script:Language -eq 'en') { 'No background applications detected in this session.' } else { 'No se detectaron aplicaciones con ventana en esta sesion.' }
         $placeholder.Margin = New-Object System.Windows.Thickness 4
         [void]$list.Children.Add($placeholder)
     }
