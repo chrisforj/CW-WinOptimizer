@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13.7'
+$script:Version     = '9.13.8'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -4640,8 +4640,45 @@ if ($cwAccountButton) {
         $cwDialog.FindName('AccountClose').Add_Click({ $cwDialog.DialogResult = $false }.GetNewClosure())
         if ($cwDialog.ShowDialog() -eq $true) {
             Clear-CWSession
-            try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout?scope=local') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null } catch { Write-Warning 'Remote logout unavailable; local session removed.' }
+            $cwRemoteEnded = $false
+            try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout?scope=local') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null; $cwRemoteEnded = $true } catch { Write-Warning 'Remote logout unavailable; local session removed.' }
             $script:Token = $null
+            try {
+                [xml]$cwByeXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="440" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+<Border Background="#111111" BorderBrush="#806735" BorderThickness="1" CornerRadius="14" Padding="26">
+<StackPanel>
+<Image x:Name="ByeLogo" Width="72" Height="72" Stretch="Uniform" Margin="0,0,0,8"/>
+<TextBlock Text="CW TECH" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"><TextBlock.Foreground><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A47B2E" Offset="0"/><GradientStop Color="#FFF0B2" Offset="0.5"/><GradientStop Color="#A47B2E" Offset="1"/></LinearGradientBrush></TextBlock.Foreground></TextBlock>
+<TextBlock Text="W I N O P T I M I Z E R" Foreground="#C9AA65" FontSize="10" HorizontalAlignment="Center" Margin="0,4,0,20"/>
+<TextBlock Text="&#x2713;" Foreground="#D4AF37" FontSize="34" HorizontalAlignment="Center"/>
+<TextBlock x:Name="ByeStatus" Foreground="#EEEEEE" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,8"/>
+<TextBlock x:Name="ByeDetail" Foreground="#AAAAAA" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,14"/>
+<ProgressBar x:Name="ByeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#333333" BorderThickness="0"/>
+<TextBlock Text="Gracias por utilizar CW-WinOptimizer" Foreground="#C7A85E" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+</StackPanel></Border></Window>
+'@
+                $cwBye = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwByeXaml))
+                $cwBye.Owner = $window
+                $cwBye.FindName('ByeStatus').Text = 'Sesion local cerrada correctamente'
+                $cwBye.FindName('ByeDetail').Text = if ($cwRemoteEnded) { 'Hasta pronto!' } else { 'No se pudo confirmar el cierre remoto.' }
+                try { $cwBye.FindName('ByeLogo').Source = $cwDialog.FindName('AccountLogo').Source } catch {}
+                $cwByeProgress = $cwBye.FindName('ByeProgress')
+                $cwByeAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
+                $cwByeAnimation.From = 0
+                $cwByeAnimation.To = 100
+                $cwByeAnimation.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(2800))
+                $cwByeTimer = [Windows.Threading.DispatcherTimer]::new()
+                $cwByeTimer.Interval = [TimeSpan]::FromMilliseconds(3000)
+                $cwByeTimer.Add_Tick({ $cwByeTimer.Stop(); $cwBye.Close() }.GetNewClosure())
+                $cwBye.Add_Closed({ $cwByeTimer.Stop() }.GetNewClosure())
+                $cwBye.Add_ContentRendered({
+                    $cwByeProgress.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty,$cwByeAnimation)
+                    $cwByeTimer.Start()
+                }.GetNewClosure())
+                if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
+                [void]$cwBye.ShowDialog()
+            } catch { Write-Warning 'Farewell animation unavailable.' }
             $window.Close()
         }
     })
