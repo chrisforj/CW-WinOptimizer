@@ -2370,3 +2370,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Logo original en login con retroiluminación dorada pulsante, sin alterar colores. Commit `7e7128cd361d9059d8f8777ada009bcfda252ee0`. Pendiente prueba visual Windows.
 
 - Login: transparencia del fondo oscuro conectado a los bordes del logo, conservando el archivo original y el pulso dorado. Commit `2fa7b77917f6b9ab45dc57c114eb43aeb6fbf022`. Pendiente prueba visual.
+
+- Retroiluminación del login ampliada a 180 × 140 y pulso de intensidad 60–100 %. Commit `b939c35b29ccb3f93c6831f01cd3be942b0acf94`. Pendiente prueba Windows.
