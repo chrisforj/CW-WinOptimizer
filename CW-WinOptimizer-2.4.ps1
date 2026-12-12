@@ -4271,7 +4271,31 @@ try {
         $cwBitmap.CacheOption = [Windows.Media.Imaging.BitmapCacheOption]::OnLoad
         $cwBitmap.UriSource = [Uri]$script:LogoPath
         $cwBitmap.EndInit()
-        $cwLogo.Source = $cwBitmap
+        # Remove only dark background connected to the image edges.
+        $cwConverted = [Windows.Media.Imaging.FormatConvertedBitmap]::new($cwBitmap,[Windows.Media.PixelFormats]::Bgra32,$null,0)
+        $cwWidth = $cwConverted.PixelWidth
+        $cwHeight = $cwConverted.PixelHeight
+        $cwStride = $cwWidth * 4
+        $cwPixels = New-Object byte[] ($cwStride * $cwHeight)
+        $cwConverted.CopyPixels($cwPixels,$cwStride,0)
+        $cwSeen = New-Object bool[] ($cwWidth * $cwHeight)
+        $cwQueue = [System.Collections.Generic.Queue[int]]::new()
+        for ($cx=0; $cx -lt $cwWidth; $cx++) { $cwQueue.Enqueue($cx); $cwQueue.Enqueue(($cwHeight-1)*$cwWidth+$cx) }
+        for ($cy=0; $cy -lt $cwHeight; $cy++) { $cwQueue.Enqueue($cy*$cwWidth); $cwQueue.Enqueue($cy*$cwWidth+$cwWidth-1) }
+        while ($cwQueue.Count -gt 0) {
+            $cp = $cwQueue.Dequeue()
+            if ($cwSeen[$cp]) { continue }
+            $cwSeen[$cp] = $true
+            $cb = $cp*4
+            if ($cwPixels[$cb+3] -ne 0 -and [Math]::Max([int]$cwPixels[$cb],[Math]::Max([int]$cwPixels[$cb+1],[int]$cwPixels[$cb+2])) -gt 32) { continue }
+            $cwPixels[$cb+3] = 0
+            $cx = $cp % $cwWidth
+            if ($cx -gt 0) { $cwQueue.Enqueue($cp-1) }
+            if ($cx -lt ($cwWidth-1)) { $cwQueue.Enqueue($cp+1) }
+            if ($cp -ge $cwWidth) { $cwQueue.Enqueue($cp-$cwWidth) }
+            if ($cp -lt ($cwWidth*($cwHeight-1))) { $cwQueue.Enqueue($cp+$cwWidth) }
+        }
+        $cwLogo.Source = [Windows.Media.Imaging.BitmapSource]::Create($cwWidth,$cwHeight,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$cwPixels,$cwStride)
         $cwPulse = [Windows.Media.Animation.DoubleAnimation]::new()
         $cwPulse.From = 0.35
         $cwPulse.To = 0.95
