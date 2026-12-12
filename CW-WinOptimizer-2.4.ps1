@@ -736,12 +736,18 @@ function Get-SystemSnapshot {
         Motherboard = 'No disponible'; Windows = 'Windows'; CpuTemp = $null; GpuTemp = $null; TemperatureSensors = @()
     }
     try {
-        $cpu = Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1
-        if ($cpu.Name) { $snapshot.CpuName = ($cpu.Name -replace '\s+', ' ').Trim() }
-        $gpu = Get-CimInstance Win32_VideoController -ErrorAction Stop | Where-Object { $_.Name } | Select-Object -First 1
-        if ($gpu.Name) { $snapshot.GpuName = $gpu.Name }
-        $board = Get-CimInstance Win32_BaseBoard -ErrorAction Stop | Select-Object -First 1
-        if ($board.Product) { $snapshot.Motherboard = ($board.Manufacturer + ' ' + $board.Product).Trim() }
+        if (-not $script:CWDashIdentity -or [datetime]::UtcNow -ge $script:CWDashIdentityExpires) {
+            $cpu = Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1
+            $gpu = Get-CimInstance Win32_VideoController -ErrorAction Stop | Where-Object { $_.Name } | Select-Object -First 1
+            $board = Get-CimInstance Win32_BaseBoard -ErrorAction Stop | Select-Object -First 1
+            $script:CWDashIdentity = @{
+                CpuName = if ($cpu.Name) { ($cpu.Name -replace '\s+', ' ').Trim() } else { 'No disponible' }
+                GpuName = if ($gpu.Name) { $gpu.Name } else { 'No detectada' }
+                Motherboard = if ($board.Product) { ($board.Manufacturer + ' ' + $board.Product).Trim() } else { 'No disponible' }
+            }
+            $script:CWDashIdentityExpires = [datetime]::UtcNow.AddMinutes(5)
+        }
+        foreach ($key in $script:CWDashIdentity.Keys) { $snapshot[$key] = $script:CWDashIdentity[$key] }
         $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
         $snapshot.Windows = "$($os.Caption) (build $($os.BuildNumber))"
         $totalKB = [double]$os.TotalVisibleMemorySize
@@ -763,7 +769,7 @@ function Set-DashboardValue {
     param([string]$Name, [string]$Value, [int]$Percent = -1)
     if (-not $script:DashboardControls) { return }
     $control = $script:DashboardControls[$Name]
-    if ($control -and $control -is [System.Windows.Controls.TextBlock]) { $control.Text = $Value }
+    if ($control -and $control -is [System.Windows.Controls.TextBlock] -and $control.Text -ne $Value) { $control.Text = $Value }
     if ($Percent -ge 0 -and $script:DashboardControls["$Name`Bar"]) {
         $script:DashboardControls["$Name`Bar"].Value = [math]::Min(100,[math]::Max(0,$Percent))
     }
@@ -2801,13 +2807,13 @@ public static class CWFirmwareNative {
     Update-SystemDashboard
     Update-CpuLoad
     $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
-    $script:CpuLoadTimer.Interval = [TimeSpan]::FromMilliseconds(500)
-    $script:CpuLoadTimer.Add_Tick({ Update-CpuLoad })
+    $script:CpuLoadTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:CpuLoadTimer.Add_Tick({ if ($script:MainTabsControl.SelectedIndex -eq 0 -and $script:MainWindow.WindowState -ne 'Minimized') { Update-CpuLoad } })
     $script:CpuLoadTimer.Start()
 
     $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
-    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(1)
-    $script:DashboardTimer.Add_Tick({ Update-SystemDashboard })
+    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(2)
+    $script:DashboardTimer.Add_Tick({ if ($script:MainTabsControl.SelectedIndex -eq 0 -and $script:MainWindow.WindowState -ne 'Minimized') { Update-SystemDashboard } })
     $script:DashboardTimer.Start()
 
     $script:ClockTimer = New-Object System.Windows.Threading.DispatcherTimer
