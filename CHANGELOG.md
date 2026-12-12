@@ -2414,3 +2414,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Login: corregida superficie interactiva de los CheckBox con fondo transparente y área de clic ampliada. Commit `908f54410a560343081ef8cf20313036803afb68`. Pendiente prueba Windows.
 
 - Login: LED perimetral dorado pulsante en lugar del halo difuso. Commit `4399bcddd43c44a52871cf7d3274459b00883ec9`. Pendiente ajuste visual en Windows.
+
+- Login: reflejo metálico animado sobre píxeles dorados del logo original, sin LED exterior. Ciclo de 2,8 segundos. Commit `92716bcd7358b45674bdb11e81a961d3bee43841`. Pendiente prueba visual Windows.
