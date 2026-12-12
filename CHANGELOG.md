@@ -1,3 +1,9 @@
+## v8.0 – Tooltip de estado
+
+- Mensaje flotante oscuro sobre LED y texto, con título, descripción y estado en color.
+- Traducción español/inglés y acceso al diagnóstico cuando hay errores.
+- Pendiente de pruebas visuales en Windows.
+
 ## v7.9 – Estado operativo
 
 - Nuevo texto verde: Todo funciona correctamente / Everything is working correctly.
