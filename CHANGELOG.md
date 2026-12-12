@@ -1,3 +1,10 @@
+## 2026-12-12
+
+### ci: automatizar registro de cambios
+- **Fecha:** 2026-12-12
+- **Commit:** [cf600b1](https://github.com/chrisforj/CW-WinOptimizer/commit/cf600b1256744290346050def40b2b96cb815ee6)
+- **Archivos:** sin detalle disponible
+
 # Historial de cambios — CW-WinOptimizer
 
 Este archivo se actualiza automáticamente mediante GitHub Actions cada vez que se hacen cambios (push) en la rama `main`.
