@@ -857,6 +857,638 @@ function Set-CWGameMode {
     Write-Log ("Windows Game Mode " + $(if ($Enabled) { 'activado.' } else { 'desactivado.' })) 'Green'
 }
 
+function Get-CWGamingStatePath {
+    return (Join-Path $script:ConfigDir 'gaming-profile-backup.json')
+}
+
+function Start-CWGamingProfile {
+    $backupPath = Get-CWGamingStatePath
+    if (Test-Path -LiteralPath $backupPath) {
+        $existing = Get-Content -LiteralPath $backupPath -Raw | ConvertFrom-Json
+        if ($existing.ProfileActive) {
+            Write-Log 'El perfil Gaming ya esta activo. Restaura primero para volver a guardar el estado original.' 'Yellow'
+            return
+        }
+    }
+    $registryValues = @(
+        @{ Path='HKCU:\Software\Microsoft\GameBar'; Name='AutoGameModeEnabled' },
+        @{ Path='HKCU:\Software\Microsoft\GameBar'; Name='AllowAutoGameMode' },
+        @{ Path='HKCU:\System\GameConfigStore'; Name='GameDVR_Enabled' },
+        @{ Path='HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR'; Name='AppCaptureEnabled' }
+    )
+    $savedValues = @()
+    foreach ($entry in $registryValues) {
+        $exists = $false; $value = $null; $kind = 'DWord'
+        try {
+            $key = Get-Item -LiteralPath $entry.Path -ErrorAction SilentlyContinue
+            if ($key -and @($key.GetValueNames()) -contains $entry.Name) {
+                $exists = $true
+                $value = $key.GetValue($entry.Name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                $kind = [string]$key.GetValueKind($entry.Name)
+            }
+        } catch { }
+        $savedValues += [PSCustomObject]@{ Path=$entry.Path; Name=$entry.Name; Exists=$exists; Value=$value; Kind=$kind }
+    }
+    $powerScheme = $null
+    try {
+        $powerOutput = (& powercfg.exe /getactivescheme 2>$null | Out-String)
+        if ($powerOutput -match '([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})') { $powerScheme = $Matches[1] }
+    } catch { }
+    [PSCustomObject]@{ ProfileActive=$true; SavedAt=(Get-Date).ToString('s'); PowerScheme=$powerScheme; Registry=@($savedValues) } |
+        ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $backupPath -Encoding UTF8
+    try {
+        New-Item 'HKCU:\Software\Microsoft\GameBar' -Force | Out-Null
+        Set-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -Name AutoGameModeEnabled -Type DWord -Value 1
+        Set-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -Name AllowAutoGameMode -Type DWord -Value 1
+        New-Item 'HKCU:\System\GameConfigStore' -Force | Out-Null
+        Set-ItemProperty 'HKCU:\System\GameConfigStore' -Name GameDVR_Enabled -Type DWord -Value 0
+        New-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' -Force | Out-Null
+        Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' -Name AppCaptureEnabled -Type DWord -Value 0
+        $powerChanged = $false
+        try { & powercfg.exe /setactive SCHEME_MIN 2>$null; if ($LASTEXITCODE -eq 0) { $powerChanged = $true } } catch { }
+        Write-Log 'Perfil Gaming activado: Game Mode ON, capturas en segundo plano OFF.' 'Green'
+        if ($powerChanged) { Write-Log 'Plan de energia configurado en Alto rendimiento.' 'Green' }
+        else { Write-Log 'No se pudo cambiar el plan de energia; se mantienen los ajustes Gaming restantes.' 'Yellow' }
+        Write-Log "Copia de seguridad guardada en: $backupPath" 'Gray'
+    } catch { Write-Log "Error aplicando perfil Gaming: $($_.Exception.Message). Usa Restaurar ajustes si hubo cambios." 'Red' }
+}
+
+function Restore-CWGamingProfile {
+    $backupPath = Get-CWGamingStatePath
+    if (-not (Test-Path -LiteralPath $backupPath)) {
+        Write-Log 'No hay copia de seguridad del perfil Gaming para restaurar.' 'Yellow'
+        return
+    }
+    try {
+        $backup = Get-Content -LiteralPath $backupPath -Raw | ConvertFrom-Json
+        foreach ($entry in @($backup.Registry)) {
+            New-Item -Path $entry.Path -Force | Out-Null
+            if ($entry.Exists) {
+                $kind = [Microsoft.Win32.RegistryValueKind]$entry.Kind
+                New-ItemProperty -LiteralPath $entry.Path -Name $entry.Name -Value $entry.Value -PropertyType $kind -Force | Out-Null
+            } else { Remove-ItemProperty -LiteralPath $entry.Path -Name $entry.Name -ErrorAction SilentlyContinue }
+        }
+        if ($backup.PowerScheme -match '^[0-9a-fA-F-]{36}
+    try {
+        $snapshot = Get-SystemSnapshot
+        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $destination = Join-Path ([Environment]::GetFolderPath('Desktop')) "CW-System-Report-$stamp.html"
+        $rows = @($snapshot.TemperatureSensors | ForEach-Object {
+            '<tr><td>' + [System.Net.WebUtility]::HtmlEncode([string]$_.Hardware) + '</td><td>' +
+            [System.Net.WebUtility]::HtmlEncode([string]$_.Sensor) + '</td><td>' +
+            [System.Net.WebUtility]::HtmlEncode([string]$_.Value) + '</td></tr>'
+        }) -join "`n"
+        $html = @"
+<!doctype html><html><head><meta charset="utf-8"><title>CW-WinOptimizer System Report</title>
+<style>body{font-family:Segoe UI,Arial;background:#111;color:#eee;margin:32px}h1,h2{color:#d4af37}table{border-collapse:collapse;width:100%}td,th{padding:9px;border:1px solid #555;text-align:left}th{background:#292929}</style></head><body>
+<h1>CW-WinOptimizer - System Report</h1><p>Generated: $(Get-Date)</p>
+<h2>System</h2><table><tr><th>Item</th><th>Value</th></tr>
+<tr><td>CPU</td><td>$([System.Net.WebUtility]::HtmlEncode([string]$snapshot.CpuName))</td></tr>
+<tr><td>CPU usage</td><td>$($snapshot.CpuLoad)%</td></tr><tr><td>CPU temperature</td><td>$($snapshot.CpuTemp) °C</td></tr>
+<tr><td>GPU</td><td>$([System.Net.WebUtility]::HtmlEncode([string]$snapshot.GpuName))</td></tr><tr><td>GPU temperature</td><td>$($snapshot.GpuTemp) °C</td></tr>
+<tr><td>RAM</td><td>$($snapshot.RamUsedGB) / $($snapshot.RamTotalGB) GB ($($snapshot.RamPercent)%)</td></tr>
+<tr><td>Motherboard</td><td>$([System.Net.WebUtility]::HtmlEncode([string]$snapshot.Motherboard))</td></tr><tr><td>Windows</td><td>$([System.Net.WebUtility]::HtmlEncode([string]$snapshot.Windows))</td></tr></table>
+<h2>Hardware sensors</h2><table><tr><th>Hardware</th><th>Sensor</th><th>Reading</th></tr>$rows</table></body></html>
+"@
+        Set-Content -LiteralPath $destination -Value $html -Encoding UTF8
+        Write-Log "Informe exportado: $destination" 'Green'
+        Start-Process $destination
+    } catch { Write-Log "No se pudo exportar el informe: $($_.Exception.Message)" 'Red' }
+}
+
+function Get-CWVisualChildren {
+    param([System.Windows.DependencyObject]$Parent)
+    if ($null -eq $Parent) { return }
+    try { $count = [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($Parent) } catch { return }
+    for ($i = 0; $i -lt $count; $i++) {
+        $child = [System.Windows.Media.VisualTreeHelper]::GetChild($Parent, $i)
+        $child
+        Get-CWVisualChildren -Parent $child
+    }
+}
+
+function Set-CWTheme {
+    param([System.Windows.Window]$Window, [bool]$Dark)
+    if ($null -eq $Window) { return }
+
+    $script:IsDarkTheme = $Dark
+    $brushConverter = New-Object System.Windows.Media.BrushConverter
+    $bg         = if ($Dark) { '#101010' } else { '#F1F1F1' }
+    $surface    = if ($Dark) { '#202020' } else { '#FFFFFF' }
+    $surfaceAlt = if ($Dark) { '#181818' } else { '#E7E7E7' }
+    $fg         = if ($Dark) { '#F2F2F2' } else { '#171717' }
+    $muted      = if ($Dark) { '#BDBDBD' } else { '#555555' }
+    $gold       = if ($Dark) { '#D4AF37' } else { '#795B0B' }
+    $goldBorder = if ($Dark) { '#80651D' } else { '#A8872B' }
+    $inputBg    = if ($Dark) { '#121212' } else { '#FFFFFF' }
+    $itemBg     = if ($Dark) { '#242424' } else { '#E5E5E5' }
+
+    $Window.Background = $brushConverter.ConvertFromString($bg)
+
+    # Reaplica los colores desde una paleta fija. No consulta el color anterior:
+    # así los cambios repetidos entre temas no acumulan colores incorrectos.
+    foreach ($control in @(Get-CWVisualChildren -Parent $Window)) {
+        if ($null -eq $control) { continue }
+
+        if ($control -is [System.Windows.Controls.TextBlock]) {
+            $control.Foreground = $brushConverter.ConvertFromString($fg)
+        }
+        elseif ($control -is [System.Windows.Controls.Control]) {
+            $control.Foreground = $brushConverter.ConvertFromString($fg)
+
+            if ($control -is [System.Windows.Controls.TextBox] -or
+                $control -is [System.Windows.Controls.ComboBox] -or
+                $control -is [System.Windows.Controls.ListBox] -or
+                $control -is [System.Windows.Controls.ListView] -or
+                $control -is [System.Windows.Controls.DataGrid]) {
+                $control.Background = $brushConverter.ConvertFromString($inputBg)
+                $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+            }
+            elseif ($control -is [System.Windows.Controls.TabControl]) {
+                $control.Background = $brushConverter.ConvertFromString($surfaceAlt)
+                $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+            }
+            elseif ($control -is [System.Windows.Controls.TabItem] -or
+                    $control -is [System.Windows.Controls.ListBoxItem] -or
+                    $control -is [System.Windows.Controls.ComboBoxItem] -or
+                    $control -is [System.Windows.Controls.DataGridRow]) {
+                $control.Background = $brushConverter.ConvertFromString($itemBg)
+            }
+            elseif ($control -is [System.Windows.Controls.Button]) {
+                if ($control.Name -eq 'BtnThemeToggle') {
+                    $control.Content = if ($Dark) { '☾' } else { '☀' }
+                    $control.Background = $brushConverter.ConvertFromString($itemBg)
+                    $control.Foreground = $brushConverter.ConvertFromString($gold)
+                }
+                else {
+                    $control.Background = $brushConverter.ConvertFromString($surface)
+                }
+                $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+            }
+            elseif ($control -is [System.Windows.Controls.CheckBox] -or
+                    $control -is [System.Windows.Controls.RadioButton] -or
+                    $control -is [System.Windows.Controls.GroupBox] -or
+                    $control -is [System.Windows.Controls.Expander] -or
+                    $control -is [System.Windows.Controls.Label]) {
+                $control.Foreground = $brushConverter.ConvertFromString($fg)
+            }
+            elseif ($control -is [System.Windows.Controls.ProgressBar]) {
+                $control.Background = $brushConverter.ConvertFromString($(if ($Dark) { '#444444' } else { '#D0D0D0' }))
+            }
+        }
+        elseif ($control -is [System.Windows.Controls.Border]) {
+            $control.Background = $brushConverter.ConvertFromString($surface)
+            $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+        }
+        elseif ($control -is [System.Windows.Controls.Panel]) {
+            $control.Background = $brushConverter.ConvertFromString($surfaceAlt)
+        }
+    }
+
+    # La caja de registro mantiene contraste propio en ambos temas.
+    $logBox = $Window.FindName('LogBox')
+    if ($logBox -is [System.Windows.Controls.TextBox]) {
+        $logBox.Background = $brushConverter.ConvertFromString($inputBg)
+        $logBox.Foreground = $brushConverter.ConvertFromString($(if ($Dark) { '#9FE8FF' } else { '#174A5B' }))
+        $logBox.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+    }
+
+    $themeButton = $Window.FindName('BtnThemeToggle')
+    if ($themeButton) {
+        $themeButton.Content = if ($Dark) { '☾' } else { '☀' }
+        $themeButton.Background = $brushConverter.ConvertFromString($itemBg)
+        $themeButton.Foreground = $brushConverter.ConvertFromString($gold)
+        $themeButton.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+    }
+}
+
+# -----------------------------------------------------------------------------
+# 5. GUI (WPF)
+# -----------------------------------------------------------------------------
+function Build-GUI {
+    $xaml = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CW-WinOptimizer v$($script:Version) - Windows 11"
+        Height="850" Width="1180" MinHeight="760" MinWidth="1000" WindowStartupLocation="CenterScreen"
+        Background="#101010">
+  <Grid Margin="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="190"/>
+    </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Margin="0,0,0,8">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0" Orientation="Horizontal">
+        <Image x:Name="LogoImage" Width="46" Height="46" Margin="0,0,12,0" Stretch="Uniform"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="CW WINOPTIMIZER" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
+          <TextBlock Text="  v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
+        </StackPanel>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <ComboBox x:Name="LanguageSelector" Width="105" Height="32" SelectedIndex="0" Margin="0,0,8,0"><ComboBoxItem Content="Español" Tag="es"/><ComboBoxItem Content="English" Tag="en"/></ComboBox>
+        <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1">
+      <TabControl x:Name="MainTabs" TabStripPlacement="Left" Background="#1C1C1C" BorderBrush="#80651D">
+        <TabControl.Resources>
+          <Style TargetType="{x:Type TabItem}">
+            <Setter Property="Width" Value="158"/>
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#EAEAEA"/>
+            <Setter Property="Background" Value="#242424"/>
+            <Setter Property="BorderBrush" Value="#80651D"/>
+          </Style>
+        </TabControl.Resources>
+        <TabItem Header="INICIO">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="14">
+              <TextBlock Text="PANEL DEL SISTEMA" Foreground="#D4AF37" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+              <UniformGrid Columns="2" Rows="2" Margin="0,0,0,10">
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                  <StackPanel><TextBlock Text="PROCESADOR" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuName" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,7,0,4"/><TextBlock Text="Uso de CPU" Foreground="#AAAAAA"/><TextBlock x:Name="CpuLoad" Text="--" Foreground="White" FontSize="18" FontWeight="Bold"/><ProgressBar x:Name="CpuLoadBar" Height="8" Maximum="100" Value="0" Foreground="#D4AF37" Background="#444444"/></StackPanel>
+                </Border>
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                  <StackPanel><TextBlock Text="MEMORIA RAM" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="RamInfo" Text="Leyendo..." Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,7,0,4"/><ProgressBar x:Name="RamInfoBar" Height="8" Maximum="100" Value="0" Foreground="#D4AF37" Background="#444444"/><TextBlock Text="Uso de memoria fisica" Foreground="#AAAAAA" Margin="0,5,0,0"/></StackPanel>
+                </Border>
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                  <StackPanel><TextBlock Text="TARJETA GRAFICA" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="GpuName" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,7,0,4"/><TextBlock Text="Temperatura GPU" Foreground="#AAAAAA"/><TextBlock x:Name="GpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="18" FontWeight="Bold"/></StackPanel>
+                </Border>
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                  <StackPanel><TextBlock Text="TEMPERATURA CPU" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,7,0,4"/><TextBlock Text="Requiere sensor compatible" Foreground="#AAAAAA"/></StackPanel>
+                </Border>
+              </UniformGrid>
+              <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                <StackPanel><TextBlock Text="PLACA MADRE" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="Motherboard" Text="Leyendo..." Foreground="White" Margin="0,4,0,10"/><TextBlock Text="SISTEMA OPERATIVO" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="WindowsInfo" Text="Leyendo..." Foreground="White" Margin="0,4,0,0" TextWrapping="Wrap"/></StackPanel>
+              </Border>
+              <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
+                <StackPanel><TextBlock Text="HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,6"/><Canvas x:Name="TempChart" Height="105" Background="#141414" ClipToBounds="True"/><TextBlock Text="CPU: dorado   |   GPU: naranja" Foreground="#AAAAAA" Margin="0,5,0,0"/></StackPanel>
+              </Border>
+              <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
+                <StackPanel>
+                  <TextBlock Text="TODAS LAS TEMPERATURAS DETECTADAS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/>
+                  <ListView x:Name="TemperatureList" Height="190" Background="#181818" Foreground="White" BorderBrush="#555555" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView.View><GridView>
+                      <GridViewColumn Header="Componente" DisplayMemberBinding="{Binding Hardware}" Width="210"/>
+                      <GridViewColumn Header="Sensor" DisplayMemberBinding="{Binding Sensor}" Width="230"/>
+                      <GridViewColumn Header="Lectura" DisplayMemberBinding="{Binding Temperature}" Width="105"/>
+                    </GridView></ListView.View>
+                  </ListView>
+                  <TextBlock Text="Se muestran las lecturas que exponga el hardware y LibreHardwareMonitor: temperaturas, carga, frecuencia, ventiladores, potencia y voltaje, si están disponibles." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                </StackPanel>
+              </Border>
+              <TextBlock Text="Las lecturas se actualizan automaticamente cada 1 segundo. Las temperaturas requieren LibreHardwareMonitorLib.dll compatible." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="5,8,5,0"/>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Privacidad">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelPrivacidad" Margin="8"/>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Desbloat">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelDesbloat" Margin="8"/>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Gaming">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelGaming" Margin="8"/>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Servicios">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelServicios" Margin="8"/>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Informes">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
+            <TextBlock Text="INFORME DEL SISTEMA" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+            <TextBlock Text="Genera un reporte HTML con el hardware detectado, uso de CPU/RAM y lecturas de sensores disponibles." TextWrapping="Wrap" Margin="0,0,0,12"/>
+            <Button x:Name="BtnExportReport" Content="EXPORTAR INFORME HTML" Width="220" Height="36" HorizontalAlignment="Left"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Info">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="12">
+              <TextBlock Foreground="#DDDDDD" FontSize="13" TextWrapping="Wrap" LineHeight="22"
+                Text="USO:&#10;1. Marca las casillas que quieras (pestanas Privacidad / Desbloat / Gaming / Servicios).&#10;2. Pulsa APLICAR SELECCION.&#10;3. Para revertir: marca las mismas casillas y pulsa DESHACER SELECCION.&#10;&#10;Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.&#10;Las apps UWP desinstaladas pueden reinstalarse desde Microsoft Store.&#10;&#10;Marcar todo / Desmarcar todo afecta a las cuatro pestanas a la vez."/>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+    </Grid>
+
+    <Grid Grid.Row="2" Margin="0,8,0,0">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <WrapPanel Grid.Row="0" Margin="0,0,0,6">
+        <Button x:Name="BtnSelectAll" Content="Marcar todo" Width="130" Height="30" Margin="0,0,8,0" Background="#2D2F3A" Foreground="White" BorderBrush="#D4AF37"/>
+        <Button x:Name="BtnUnselectAll" Content="Desmarcar todo" Width="130" Height="30" Margin="0,0,8,0" Background="#2D2F3A" Foreground="White" BorderBrush="#D4AF37"/>
+        <Button x:Name="BtnApply" Content="APLICAR SELECCION" Width="170" Height="30" Margin="0,0,8,0" Background="#8A6A12" Foreground="White" FontWeight="Bold"/>
+        <Button x:Name="BtnUndo" Content="DESHACER SELECCION" Width="170" Height="30" Margin="0,0,8,0" Background="#8E24AA" Foreground="White" FontWeight="Bold"/>
+        <Button x:Name="BtnUndoAll" Content="Deshacer todo (registro)" Width="170" Height="30" Margin="0,0,8,0" Background="#5F6B7A" Foreground="White"/>
+        <Button x:Name="BtnBloatAll" Content="Desinstalar TODO bloat" Width="160" Height="30" Background="#B71C1C" Foreground="White" FontWeight="Bold"/>
+        <Button x:Name="BtnCleanTemp" Content="LIMPIAR TEMPORALES" Width="170" Height="30" Margin="8,0,0,0" Background="#6F5410" Foreground="White" FontWeight="Bold"/>
+      </WrapPanel>
+      <TextBox x:Name="LogBox" Grid.Row="1" Background="#12131A" Foreground="#9FE8FF" FontFamily="Consolas" FontSize="12"
+               IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
+    </Grid>
+  </Grid>
+</Window>
+"@
+
+    $reader = New-Object System.Xml.XmlNodeReader ([xml]$xaml)
+    $window = [Windows.Markup.XamlReader]::Load($reader)
+    if (Test-Path -LiteralPath $script:IconPath) {
+        try {
+            $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$script:IconPath)
+        } catch { Write-Log "No se pudo cargar el icono: $($_.Exception.Message)" 'Yellow' }
+    }
+    if (Test-Path -LiteralPath $script:LogoPath) {
+        try {
+            $logoControl = $window.FindName('LogoImage')
+            $bitmap = New-Object System.Windows.Media.Imaging.BitmapImage
+            $bitmap.BeginInit(); $bitmap.CacheOption = [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad
+            $bitmap.UriSource = [Uri]$script:LogoPath; $bitmap.EndInit()
+            $logoControl.Source = $bitmap
+        } catch { Write-Log "No se pudo cargar el logo: $($_.Exception.Message)" 'Yellow' }
+    }
+    foreach ($name in @('CpuName','CpuLoad','CpuLoadBar','RamInfo','RamInfoBar','GpuName','GpuTemp','CpuTemp','Motherboard','WindowsInfo','TempChart','TemperatureList')) {
+        $script:DashboardControls[$name] = $window.FindName($name)
+    }
+
+    $script:LogBox = $window.FindName('LogBox')
+    $script:MainWindow = $window
+    $script:Language = 'es'
+    $btnSelectAll   = $window.FindName('BtnSelectAll')
+    $btnUnselectAll = $window.FindName('BtnUnselectAll')
+    $btnApply       = $window.FindName('BtnApply')
+    $btnUndo        = $window.FindName('BtnUndo')
+    $btnUndoAll     = $window.FindName('BtnUndoAll')
+    $btnBloatAll    = $window.FindName('BtnBloatAll')
+    $btnCleanTemp   = $window.FindName('BtnCleanTemp')
+    $btnExportReport = $window.FindName('BtnExportReport')
+    $languageSelector = $window.FindName('LanguageSelector')
+    $script:MainWindow = $window
+    $btnThemeToggle = $window.FindName('BtnThemeToggle')
+    if ($btnThemeToggle) {
+        $btnThemeToggle.Add_Click({ Set-CWTheme -Window $script:MainWindow -Dark (-not $script:IsDarkTheme) })
+    }
+    Set-CWTheme -Window $window -Dark $true
+
+    $panelMap = @{
+        'Privacidad' = $window.FindName('PanelPrivacidad')
+        'Desbloat'   = $window.FindName('PanelDesbloat')
+        'Gaming'     = $window.FindName('PanelGaming')
+        'Servicios'  = $window.FindName('PanelServicios')
+    }
+    foreach ($tabName in @('Privacidad','Desbloat','Gaming','Servicios')) {
+        $panel = $panelMap[$tabName]
+        $items = $script:Catalog | Where-Object Tab -eq $tabName
+        foreach ($item in $items) {
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.Content    = "$($item.Name)  -  $($item.Desc)"
+            $cb.Foreground = [System.Windows.Media.Brushes]::LightGray
+            $cb.Margin     = New-Object System.Windows.Thickness 0,3,0,3
+            $cb.ToolTip    = $item.Desc
+            $panel.Children.Add($cb) | Out-Null
+            $script:CheckBoxes[$item.Id] = $cb
+        }
+    }
+    $gameModeButton = New-Object System.Windows.Controls.Button
+    $gameModeButton.Content = 'ACTIVAR / DESACTIVAR WINDOWS GAME MODE'
+    $gameModeButton.Height = 34
+    $gameModeButton.Margin = New-Object System.Windows.Thickness 0,12,0,6
+    $gameModeButton.HorizontalAlignment = 'Left'
+    $gameModeButton.Padding = New-Object System.Windows.Thickness 12,4,12,4
+    $gameModeButton.Add_Click({
+        try {
+            $gamePath = 'HKCU:\Software\Microsoft\GameBar'
+            $current = (Get-ItemProperty -Path $gamePath -Name AutoGameModeEnabled -ErrorAction SilentlyContinue).AutoGameModeEnabled
+            Set-CWGameMode -Enabled (-not [bool]$current)
+            $state = if (-not [bool]$current) { 'ACTIVADO' } else { 'DESACTIVADO' }
+            [System.Windows.MessageBox]::Show(('Windows Game Mode ' + $state), 'CW-WinOptimizer', 'OK', 'Information') | Out-Null
+        } catch { Write-Log ('Error cambiando Game Mode: ' + $_.Exception.Message) 'Red' }
+    })
+    $panelMap['Gaming'].Children.Insert(0, $gameModeButton) | Out-Null
+
+    $gamingTitle = New-Object System.Windows.Controls.TextBlock
+    $gamingTitle.Text = 'CENTRO DE RENDIMIENTO GAMING'
+    $gamingTitle.FontSize = 18; $gamingTitle.FontWeight = 'Bold'
+    $gamingTitle.Foreground = [System.Windows.Media.Brushes]::Goldenrod
+    $gamingTitle.Margin = New-Object System.Windows.Thickness 0,14,0,4
+    [void]$panelMap['Gaming'].Children.Add($gamingTitle)
+
+    $gamingDescription = New-Object System.Windows.Controls.TextBlock
+    $gamingDescription.Text = 'Activa un perfil reversible, revisa aplicaciones abiertas y cierra solo las que selecciones.'
+    $gamingDescription.TextWrapping = 'Wrap'
+    $gamingDescription.Margin = New-Object System.Windows.Thickness 0,0,0,10
+    [void]$panelMap['Gaming'].Children.Add($gamingDescription)
+
+    $gamingButtons = New-Object System.Windows.Controls.WrapPanel
+    $gamingButtons.Margin = New-Object System.Windows.Thickness 0,0,0,12
+    $profileButton = New-Object System.Windows.Controls.Button
+    $profileButton.Content = 'ACTIVAR PERFIL DE RENDIMIENTO'
+    $profileButton.Height = 36; $profileButton.Padding = New-Object System.Windows.Thickness 12,4,12,4
+    $profileButton.Margin = New-Object System.Windows.Thickness 0,0,8,6
+    $profileButton.Add_Click({
+        $confirm = [System.Windows.MessageBox]::Show(
+            'Se activara Windows Game Mode, se desactivaran las capturas en segundo plano y se intentara usar Alto rendimiento. Se guardaran los valores actuales para poder restaurarlos. Continuar?',
+            'Activar perfil Gaming', 'YesNo', 'Warning')
+        if ($confirm -eq 'Yes') { Start-CWGamingProfile }
+    })
+    $restoreButton = New-Object System.Windows.Controls.Button
+    $restoreButton.Content = 'RESTAURAR AJUSTES ANTERIORES'
+    $restoreButton.Height = 36; $restoreButton.Padding = New-Object System.Windows.Thickness 12,4,12,4
+    $restoreButton.Margin = New-Object System.Windows.Thickness 0,0,8,6
+    $restoreButton.Add_Click({
+        $confirm = [System.Windows.MessageBox]::Show('Se recuperaran los valores guardados antes de activar Gaming. Continuar?', 'Restaurar Gaming', 'YesNo', 'Question')
+        if ($confirm -eq 'Yes') { Restore-CWGamingProfile }
+    })
+    [void]$gamingButtons.Children.Add($profileButton)
+    [void]$gamingButtons.Children.Add($restoreButton)
+    [void]$panelMap['Gaming'].Children.Add($gamingButtons)
+
+    $appsTitle = New-Object System.Windows.Controls.TextBlock
+    $appsTitle.Text = 'APLICACIONES EN SEGUNDO PLANO'
+    $appsTitle.FontSize = 15; $appsTitle.FontWeight = 'Bold'
+    $appsTitle.Margin = New-Object System.Windows.Thickness 0,10,0,4
+    [void]$panelMap['Gaming'].Children.Add($appsTitle)
+    $appsHelp = New-Object System.Windows.Controls.TextBlock
+    $appsHelp.Text = 'Lista aplicaciones abiertas de tu sesion, ordenadas por RAM. CPU muestra tiempo acumulado desde que se inicio cada proceso.'
+    $appsHelp.TextWrapping = 'Wrap'
+    $appsHelp.Margin = New-Object System.Windows.Thickness 0,0,0,8
+    [void]$panelMap['Gaming'].Children.Add($appsHelp)
+
+    $appsList = New-Object System.Windows.Controls.StackPanel
+    $appsList.Margin = New-Object System.Windows.Thickness 0,0,0,8
+    $appsScroll = New-Object System.Windows.Controls.ScrollViewer
+    $appsScroll.Content = $appsList
+    $appsScroll.Height = 210
+    $appsScroll.VerticalScrollBarVisibility = 'Auto'
+    $appsScroll.BorderThickness = New-Object System.Windows.Thickness 1
+    $appsScroll.BorderBrush = [System.Windows.Media.Brushes]::Gray
+    [void]$panelMap['Gaming'].Children.Add($appsScroll)
+
+    $appsButtons = New-Object System.Windows.Controls.WrapPanel
+    $appsButtons.Margin = New-Object System.Windows.Thickness 0,2,0,12
+    $refreshAppsButton = New-Object System.Windows.Controls.Button
+    $refreshAppsButton.Content = 'ACTUALIZAR APLICACIONES'
+    $refreshAppsButton.Height = 32; $refreshAppsButton.Padding = New-Object System.Windows.Thickness 10,3,10,3
+    $refreshAppsButton.Margin = New-Object System.Windows.Thickness 0,0,8,5
+    $closeAppsButton = New-Object System.Windows.Controls.Button
+    $closeAppsButton.Content = 'CERRAR SELECCIONADAS'
+    $closeAppsButton.Height = 32; $closeAppsButton.Padding = New-Object System.Windows.Thickness 10,3,10,3
+    $closeAppsButton.Margin = New-Object System.Windows.Thickness 0,0,8,5
+    [void]$appsButtons.Children.Add($refreshAppsButton)
+    [void]$appsButtons.Children.Add($closeAppsButton)
+    [void]$panelMap['Gaming'].Children.Add($appsButtons)
+    $script:GamingControls = @{ AppsList=$appsList }
+    $refreshAppsButton.Add_Click({ Refresh-CWBackgroundApps })
+    $closeAppsButton.Add_Click({ Stop-CWSelectedBackgroundApps })
+    Refresh-CWBackgroundApps
+
+
+    # Los controles dinamicos se crean despues de la primera aplicacion del tema.
+    # Volvemos a aplicar el tema para que sus textos no queden con LightGray fijo.
+    Set-CWTheme -Window $window -Dark $script:IsDarkTheme
+
+    $btnSelectAll.Add_Click({
+        foreach ($cb in $script:CheckBoxes.Values) { $cb.IsChecked = $true }
+        Write-Log 'Todas las casillas marcadas.' 'Gray'
+    })
+    $btnUnselectAll.Add_Click({
+        foreach ($cb in $script:CheckBoxes.Values) { $cb.IsChecked = $false }
+        Write-Log 'Todas las casillas desmarcadas.' 'Gray'
+    })
+    $btnApply.Add_Click({ Invoke-Apply })
+    Set-CWLanguage -Language 'es'
+    $btnUndo.Add_Click({ Invoke-UndoSelected })
+    $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
+    $btnBloatAll.Add_Click({
+        $msg = 'Seguro que quieres desinstalar TODO el bloatware (pestana Desbloat)?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar', 'YesNo', 'Warning') -eq 'Yes') {
+            Invoke-UninstallAllBloat
+        }
+    })
+
+    if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
+    if ($languageSelector) { $languageSelector.Add_SelectionChanged({
+        $selected = $languageSelector.SelectedItem
+        if ($selected -and $selected.Tag -eq 'en') { Set-CWLanguage -Language 'en' } else { Set-CWLanguage -Language 'es' }
+    }) }
+
+    $btnCleanTemp.Add_Click({
+        $msg = 'Se eliminaran archivos de las carpetas temporales de Windows y del usuario. Los archivos en uso se omitiran. Descargas, Documentos y Papelera no se tocaran. Continuar?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar limpieza', 'YesNo', 'Warning') -eq 'Yes') { Invoke-CleanTemporaryFiles }
+    })
+
+    Update-SystemDashboard
+    Update-CpuLoad
+    $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CpuLoadTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CpuLoadTimer.Add_Tick({ Update-CpuLoad })
+    $script:CpuLoadTimer.Start()
+
+    $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:DashboardTimer.Add_Tick({ Update-SystemDashboard })
+    $script:DashboardTimer.Start()
+    $window.Add_Closed({
+        if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+        if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+        if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
+        if ($script:SensorComputer) { try { $script:SensorComputer.Close() } catch { } }
+    })
+
+    return $window
+}
+
+# -----------------------------------------------------------------------------
+# 6. MAIN
+# -----------------------------------------------------------------------------
+$script:Catalog = Get-Catalog
+$window = Build-GUI
+Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
+Write-Log 'Version 2.6: selector ES/EN, sensores ampliados, Windows Game Mode e informes HTML.' 'Gray'
+Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
+Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
+Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
+$window.ShowDialog() | Out-Null
+) {
+            & powercfg.exe /setactive $backup.PowerScheme 2>$null
+            if ($LASTEXITCODE -ne 0) { Write-Log 'No se pudo recuperar el plan de energia anterior.' 'Yellow' }
+        }
+        Remove-Item -LiteralPath $backupPath -Force
+        Write-Log 'Ajustes Gaming anteriores restaurados.' 'Green'
+    } catch { Write-Log "No se pudo restaurar el perfil Gaming: $($_.Exception.Message)" 'Red' }
+}
+
+function Refresh-CWBackgroundApps {
+    $list = $script:GamingControls['AppsList']
+    if (-not $list) { return }
+    $list.Children.Clear()
+    $protected = @('system','idle','registry','smss','csrss','wininit','services','lsass','svchost','winlogon','explorer','dwm','fontdrvhost','audiodg','spoolsv','sihost','taskhostw','ctfmon','conhost','powershell','pwsh')
+    $session = (Get-Process -Id $PID).SessionId
+    $apps = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.SessionId -eq $session -and $_.MainWindowHandle -ne 0 -and
+        -not [string]::IsNullOrWhiteSpace($_.MainWindowTitle) -and
+        $protected -notcontains $_.ProcessName.ToLowerInvariant()
+    } | Sort-Object WorkingSet64 -Descending | Select-Object -First 30)
+    foreach ($proc in $apps) {
+        try {
+            $memoryMB = [math]::Round($proc.WorkingSet64 / 1MB)
+            $cpuSeconds = if ($null -ne $proc.CPU) { [math]::Round($proc.CPU,1) } else { 0 }
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.Content = ('{0}  |  RAM: {1} MB  |  CPU acumulada: {2} s' -f $proc.ProcessName,$memoryMB,$cpuSeconds)
+            $cb.Tag = [PSCustomObject]@{ Id=$proc.Id; Name=$proc.ProcessName }
+            $cb.Margin = New-Object System.Windows.Thickness 3,2,3,2
+            $cb.Foreground = [System.Windows.Media.Brushes]::LightGray
+            [void]$list.Children.Add($cb)
+        } catch { }
+    }
+    if ($list.Children.Count -eq 0) {
+        $placeholder = New-Object System.Windows.Controls.TextBlock
+        $placeholder.Text = 'No se detectaron aplicaciones con ventana en esta sesion.'
+        $placeholder.Margin = New-Object System.Windows.Thickness 4
+        [void]$list.Children.Add($placeholder)
+    }
+    Write-Log ("Aplicaciones detectadas: " + $apps.Count + ". CPU se muestra como tiempo acumulado, no porcentaje instantaneo.") 'Gray'
+}
+
+function Stop-CWSelectedBackgroundApps {
+    $list = $script:GamingControls['AppsList']
+    if (-not $list) { return }
+    $selected = @($list.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] -and $_.IsChecked -and $_.Tag })
+    if ($selected.Count -eq 0) { Write-Log 'Selecciona las aplicaciones que quieres cerrar.' 'Yellow'; return }
+    $names = ($selected | ForEach-Object { $_.Tag.Name }) -join ', '
+    $answer = [System.Windows.MessageBox]::Show(
+        ("Se intentara cerrar normalmente:" + [Environment]::NewLine + $names + [Environment]::NewLine + [Environment]::NewLine + 'Guarda tu trabajo. No se forzara el cierre de procesos.'),
+        'CW-WinOptimizer - Gaming', 'YesNo', 'Warning')
+    if ($answer -ne 'Yes') { return }
+    foreach ($item in $selected) {
+        try {
+            $proc = Get-Process -Id ([int]$item.Tag.Id) -ErrorAction Stop
+            if ($proc.ProcessName -ne $item.Tag.Name) { continue }
+            if ($proc.CloseMainWindow()) { Write-Log ("Solicitud de cierre enviada: " + $proc.ProcessName) 'Green' }
+            else { Write-Log ("No se pudo cerrar normalmente: " + $proc.ProcessName + ". No se forzo.") 'Yellow' }
+        } catch { Write-Log ("No se pudo cerrar " + $item.Tag.Name + ": " + $_.Exception.Message) 'Yellow' }
+    }
+    Refresh-CWBackgroundApps
+}
+
 function Export-CWSystemReport {
     try {
         $snapshot = Get-SystemSnapshot
