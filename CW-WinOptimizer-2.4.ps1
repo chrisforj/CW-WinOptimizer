@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.6 | Inventario persistente
+#  Version 5.7 | Correccion JSON
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.6'
+$script:Version     = '5.7'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1780,13 +1780,19 @@ function Build-GUI {
         if (-not (Test-Path -LiteralPath $script:ProgramHistoryPath)) {
             Set-Content -LiteralPath $script:ProgramHistoryPath -Value '[]' -Encoding UTF8 -ErrorAction Stop
         }
+        $rawHistory = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ })
+        $validHistory = @($rawHistory | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) })
+        if ($rawHistory.Count -ne $validHistory.Count) {
+            Copy-Item -LiteralPath $script:ProgramHistoryPath -Destination ($script:ProgramHistoryPath + '.backup-' + [guid]::NewGuid().ToString()) -ErrorAction Stop
+            ConvertTo-Json -InputObject $validHistory -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop
+        }
         Write-Log "History path: $script:ProgramHistoryPath" 'Gray'
     } catch { Write-Log "History initialization: $($_.Exception.Message)" 'Yellow' }
     $window.FindName('BtnProgramHistory').Add_Click({
         $english = $script:Language -eq 'en'
         $history = @()
         if (Test-Path -LiteralPath $script:ProgramHistoryPath) {
-            try { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) } catch { Write-Log $_.Exception.Message 'Yellow'; return }
+            try { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) }) } catch { Write-Log $_.Exception.Message 'Yellow'; return }
         }
         $dialog = New-Object System.Windows.Window
         $dialog.Title = if ($english) { 'Uninstall history' } else { 'Historial de desinstalaciones' }
@@ -1888,7 +1894,7 @@ function Build-GUI {
                 if ($process.ExitCode -in @(0,1641,3010) -or ($app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath))) {
                     try {
                         $history = @()
-                        if (Test-Path -LiteralPath $script:ProgramHistoryPath) { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) }
+                        if (Test-Path -LiteralPath $script:ProgramHistoryPath) { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) }) }
                         $history += [pscustomobject]@{Name=$app.Name;Version=$app.Version;Publisher=$app.Publisher;SizeText=$app.SizeText;RemovedAt=(Get-Date -Format 'dd/MM/yyyy HH:mm'); Status=if ($app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath)) { 'Verified' } else { 'Pending verification' }}
                         New-Item -ItemType Directory -Path (Split-Path -Parent $script:ProgramHistoryPath) -Force -ErrorAction Stop | Out-Null
                         ConvertTo-Json -InputObject @($history) -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop
@@ -1996,8 +2002,8 @@ function Build-GUI {
             })
             if ($current.Count -eq 0) { return }
             if (Test-Path -LiteralPath $script:InventoryPath) {
-                $previous = @(Get-Content -LiteralPath $script:InventoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop)
-                $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop)
+                $previous = @(Get-Content -LiteralPath $script:InventoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) })
+                $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) })
                 $names = @{}; foreach ($p in $current) { $names[$p.Name] = $true }
                 $changed = $false
                 foreach ($old in $previous) {
@@ -2053,7 +2059,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.6: deteccion externa mediante inventario.' 'Gray'
+Write-Log 'Version 5.7: lectura individual de inventario e historial.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
