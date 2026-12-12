@@ -444,6 +444,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:eb8a8b0aa80afbf3c226c4f7cc5809b544a79ba4 -->
+### **docs: record automatic firmware mode detection**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/eb8a8b0aa80afbf3c226c4f7cc5809b544a79ba4)
+
 <!-- commit:e5a8ede2cbee6694a092447e37710f22958d2011 -->
 ### **docs: record HAGS and diagnostic updates**
 
