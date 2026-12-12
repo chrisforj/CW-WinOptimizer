@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:91149baf58163a1e92b2ade41d2568b0971e1c48 -->
+### **Document metallic logo reflection**
+
+- `~ CHANGELOG.md` (+2 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/91149baf58163a1e92b2ade41d2568b0971e1c48)
+
 <!-- commit:7700348324ee283fdf8e57f2048b29b4124c8f07 -->
 ### **Document perimeter LED**
 
