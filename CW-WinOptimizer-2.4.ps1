@@ -1026,6 +1026,7 @@ function Set-CWLanguage {
         if ($null -eq $control) { continue }
         # El boton de idioma se gestiona aparte: nunca traducir ni sobrescribir su Content.
         if ($script:LanguageToggle -and [object]::ReferenceEquals($control, $script:LanguageToggle)) { continue }
+        if ($control -is [Windows.FrameworkElement] -and $control.Tag -eq 'CWDebloatDynamic') { continue }
         $controlId = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($control)
         foreach ($property in @('Text','Content','Header','ToolTip')) {
             try {
@@ -1067,6 +1068,7 @@ function Set-CWLanguage {
         $script:DiagAutoCombo.Items[0].Content = if ($Language -eq 'en') { 'Disabled' } else { 'Desactivado' }
     }
     if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
+    if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows -UseCache }
     Set-CWLanguageFlag -Language $Language
     if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Update-CWDiagnostics
@@ -2676,6 +2678,7 @@ Get-CWDiagnosticData'
                 $appRow.Background = [Windows.Media.Brushes]::Transparent
                 $layout = New-Object Windows.Controls.DockPanel
                 $installButton = New-Object Windows.Controls.Button
+                $installButton.Tag = 'CWDebloatDynamic'
                 $installButton.MinWidth = 90
                 $installButton.Padding = '10,6'
                 $installButton.Margin = '10,0,0,0'
@@ -2743,6 +2746,7 @@ Get-CWDiagnosticData'
                 $status = New-Object Windows.Controls.TextBlock
                 $status.FontSize = 12
                 $status.Margin = '0,3,0,4'
+                $status.Tag = 'CWDebloatDynamic'
                 $statusLine = New-Object Windows.Controls.DockPanel
                 $percent = New-Object Windows.Controls.TextBlock
                 $percent.FontSize = 12
