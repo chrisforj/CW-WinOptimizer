@@ -2201,3 +2201,7 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 ## v9.13.4 — Bandera argentina
 - Icono vectorial argentino para español, conservando el icono inglés y los colores originales.
 - Commit: `9a18ab914ad060c9cca334f3c39391302ce46e44`.
+
+## v9.13.4 — Idioma del plan de energía
+- Traducción explícita de la casilla PowerHighPerf sin cambiar su selección.
+- Commit: `5ad2722231e9b99df5baf0ac474d8df3925b3570`.
