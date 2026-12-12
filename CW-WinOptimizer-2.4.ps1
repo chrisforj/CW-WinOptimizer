@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.2 | Diagnostico de firma
+#  Version 6.3 | Comparacion SHA-256
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.2'
+$script:Version     = '6.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1928,6 +1928,27 @@ function Build-GUI {
                                                 $info = New-Object System.Windows.Controls.Button
                                                 $info.Content = if ($english) { 'Signature details' } else { 'Ver detalles de la firma' }
                                                 $info.Padding = '12,8'; $info.Margin = '0,0,0,8'
+                                                $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
+                                                $hashBox = New-Object System.Windows.Controls.TextBox
+                                                $hashBox.Text = $hash; $hashBox.IsReadOnly = $true; $hashBox.TextWrapping = 'Wrap'; $hashBox.Margin = '0,0,0,8'
+                                                $hashBox.ToolTip = 'SHA-256'
+                                                [void]$body.Children.Add($hashBox)
+                                                $compare = New-Object System.Windows.Controls.TextBox
+                                                $compare.Margin = '0,0,0,8'
+                                                $compare.ToolTip = if ($english) { 'Paste SHA-256 published by the official developer' } else { 'Pega el SHA-256 publicado por el desarrollador oficial' }
+                                                [void]$body.Children.Add($compare)
+                                                $check = New-Object System.Windows.Controls.Button
+                                                $check.Content = if ($english) { 'Compare SHA-256' } else { 'Comparar SHA-256' }
+                                                $check.Tag = @{Input=$compare;Hash=$hash;English=$english}
+                                                $check.Margin = '0,0,0,8'
+                                                $check.Add_Click({
+                                                    param($sender,$eventArgs)
+                                                    $d = $sender.Tag
+                                                    $expected = $d.Input.Text.Trim()
+                                                    $msg = if ($expected -notmatch '^[0-9a-fA-F]{64}$') { 'SHA-256 invalido / Invalid SHA-256' } elseif ($expected -eq $d.Hash) { 'Hash coincide / Hash matches. Verify official source. Signature protection remains active.' } else { 'Hash no coincide / Hash mismatch' }
+                                                    [void][System.Windows.MessageBox]::Show($msg,'SHA-256')
+                                                })
+                                                [void]$body.Children.Add($check)
                                                 $info.Tag = "$($file.FullName)" + [Environment]::NewLine + "$($signature.Status)" + [Environment]::NewLine + "$($signature.StatusMessage)"
                                                 $info.Add_Click({ param($sender,$eventArgs) [void][System.Windows.MessageBox]::Show([string]$sender.Tag,'Authenticode') })
                                                 [void]$body.Children.Add($info)
@@ -2198,7 +2219,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.2: diagnostico de firma digital.' 'Gray'
+Write-Log 'Version 6.3: comparacion SHA-256.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
