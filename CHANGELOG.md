@@ -1,3 +1,9 @@
+## v9.1 – Reproductor uniforme
+
+- Reproductor con controles alineados, botones oscuros y bordes dorados redondeados.
+- Etiqueta Original en lugar de MP3 / M4A.
+- Conserva selector de pistas y controles. Pendiente de prueba Windows.
+
 ## v9.0 – Selector de musica
 
 - Boton Tracks con cuatro variantes instrumentales originales generadas localmente.
