@@ -433,6 +433,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e691a1875b3fb494d631e2b91f47d3b2d8b136b6 -->
+### **feat: follow Windows app theme at startup and refresh diagnostics on language switch**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+11 / -3)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e691a1875b3fb494d631e2b91f47d3b2d8b136b6)
+
 <!-- commit:af9d3297110db4894f81ce8fe5882e0ef7bc8503 -->
 ### **feat: combine monitor identity and current mode in one diagnostic row**
 
