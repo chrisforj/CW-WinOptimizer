@@ -497,6 +497,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:896d1a5b3fadd61cef368ea4130182f809e107f5 -->
+### **docs: record Debloat icon and layout revisions**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/896d1a5b3fadd61cef368ea4130182f809e107f5)
+
 <!-- commit:5d068737bb553bac67364152ac43fea5214344ba -->
 ### **fix(debloat): unified group cards and preserve action colors after theme application v9.13.3**
 
