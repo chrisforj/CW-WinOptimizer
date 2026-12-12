@@ -1,3 +1,9 @@
+## v9.13.3 - Rendimiento Debloat (pruebas)
+- Cache de ruta WinGet y reutilizacion de inventario AppX al ocultar indicadores finalizados.
+- Evita releer salida de progreso sin cambios de longitud y registra duracion de operaciones.
+- No cambia fuentes, verificaciones ni velocidad de red; pendiente prueba Windows.
+- Commit: f3cfae34e098fbff6c433a88322483812889490b.
+
 ## v9.13.3 - Porcentaje visual Debloat
 - Porcentaje medido de descarga alineado a la derecha; puntos suspensivos cuando no hay medicion y 100% al completar.
 - Pendiente compilacion y prueba visual Windows.
