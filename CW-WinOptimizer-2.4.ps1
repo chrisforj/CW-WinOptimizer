@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.6.3 | Consulta de actualizaciones
+#  Version 9.7 | Interfaz compacta
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.6.3'
+$script:Version     = '9.7'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1423,13 +1423,13 @@ function Build-GUI {
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="CW WinUtil-Optimizer v$($script:Version) - Windows 11"
-        Height="850" Width="1180" MinHeight="760" MinWidth="1000" WindowStartupLocation="CenterScreen"
+        Height="850" Width="1180" MinHeight="540" MinWidth="1000" WindowState="Maximized" WindowStartupLocation="CenterScreen"
         Background="#101010">
   <Grid Margin="10">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
-      <RowDefinition Height="190"/>
+      <RowDefinition Height="120"/>
     </Grid.RowDefinitions>
 
     <Grid Grid.Row="0" Margin="0,0,0,8">
@@ -1451,7 +1451,7 @@ function Build-GUI {
 
         </StackPanel>
       </StackPanel>
-                <Border Grid.Column="1" VerticalAlignment="Center" Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="9" Padding="9" Margin="8,0" Width="286" HorizontalAlignment="Center">
+                <Border Grid.Column="1" VerticalAlignment="Center" Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="6" Padding="4" Margin="6,0" HorizontalAlignment="Center">
             <Border.Resources>
               <Style x:Key="MusicControlStyle" TargetType="Button">
                 <Setter Property="Foreground" Value="#D4AF37"/>
@@ -1473,20 +1473,24 @@ function Build-GUI {
                 </Setter>
               </Style>
             </Border.Resources>
-            <Grid>
-              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
-              <Border Grid.Row="0" Grid.Column="0" Background="#292317" CornerRadius="6" Width="32" Height="32"><TextBlock Text="&#9835;" FontSize="20" Foreground="#D4AF37" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-              <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="2,0,5,0">
-                <TextBlock x:Name="MusicTitle" Text="Music" Foreground="White" FontWeight="SemiBold" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="Original | Auto repeat" Foreground="#AAAAAA" FontSize="10"/>
-              </StackPanel>
-              <Button Grid.Row="0" Grid.Column="2" x:Name="MusicOpen" Style="{StaticResource MusicControlStyle}" Content="Tracks" Margin="0,0,4,0" ToolTip="Elegir pista / Choose track"/>
-              <Button Grid.Row="0" Grid.Column="3" x:Name="MusicPlay" Style="{StaticResource MusicControlStyle}" Content="Play"/>
-              <Button Grid.Row="1" Grid.Column="0" x:Name="MusicMute" Style="{StaticResource MusicControlStyle}" Content="Mute" Margin="0,7,0,0"/>
-              <Slider Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="MusicVolume" Minimum="0" Maximum="100" Value="20" Margin="9,7,7,0" VerticalAlignment="Center"/>
-              <TextBlock Grid.Row="1" Grid.Column="3" x:Name="MusicPercent" Text="20%" Foreground="#D4AF37" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,7,0,0"/>
-            </Grid>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="MusicTitle" Visibility="Collapsed" Text="Music"/>
+              <Button x:Name="MusicPrev" Style="{StaticResource MusicControlStyle}" Content="&#x23EE;" Width="32" ToolTip="Anterior / Previous"/>
+              <Button x:Name="MusicPlay" Style="{StaticResource MusicControlStyle}" Content="Play" Width="44" Margin="3,0" ToolTip="Play / Pause"/>
+              <Button x:Name="MusicNext" Style="{StaticResource MusicControlStyle}" Content="&#x23ED;" Width="32" ToolTip="Siguiente / Next"/>
+              <Button x:Name="MusicMute" Style="{StaticResource MusicControlStyle}" Content="Mute" Width="48" Margin="3,0"/>
+              <Button x:Name="MusicOpen" Style="{StaticResource MusicControlStyle}" Content="&#9835;" Width="32" ToolTip="Pistas y volumen / Tracks and volume"/>
+              <Popup x:Name="MusicPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=MusicOpen}" StaysOpen="False" AllowsTransparency="True">
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" Padding="10" CornerRadius="6">
+                  <StackPanel Width="210">
+                    <TextBlock Text="{Binding Text, ElementName=MusicTitle}" Foreground="#D4AF37" Margin="0,0,0,8"/>
+                    <Button x:Name="MusicTracks" Content="Elegir pista / Choose track" Margin="0,0,0,8"/>
+                    <Slider x:Name="MusicVolume" Minimum="0" Maximum="100" Value="20"/>
+                    <TextBlock x:Name="MusicPercent" Text="20%" Foreground="#D4AF37"/>
+                  </StackPanel>
+                </Border>
+              </Popup>
+            </StackPanel>
           </Border>
       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
@@ -1553,12 +1557,12 @@ function Build-GUI {
                 <StackPanel><TextBlock Text="PLACA MADRE" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="Motherboard" Text="Leyendo..." Foreground="White" Margin="0,4,0,10"/><TextBlock Text="SISTEMA OPERATIVO" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="WindowsInfo" Text="Leyendo..." Foreground="White" Margin="0,4,0,0" TextWrapping="Wrap"/></StackPanel>
               </Border>
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
-                <StackPanel><TextBlock Text="HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,6"/><Canvas x:Name="TempChart" Height="105" Background="#141414" ClipToBounds="True"/><TextBlock Text="CPU: dorado   |   GPU: naranja" Foreground="#AAAAAA" Margin="0,5,0,0"/></StackPanel>
+                <StackPanel><TextBlock Text="HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,6"/><Canvas x:Name="TempChart" Height="80" Background="#141414" ClipToBounds="True"/><TextBlock Text="CPU: dorado   |   GPU: naranja" Foreground="#AAAAAA" Margin="0,5,0,0"/></StackPanel>
               </Border>
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
                 <StackPanel>
                   <TextBlock Text="TODAS LAS TEMPERATURAS DETECTADAS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/>
-                  <ListView x:Name="TemperatureList" Height="190" Background="#181818" Foreground="White" BorderBrush="#555555" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                  <ListView x:Name="TemperatureList" Height="150" Background="#181818" Foreground="White" BorderBrush="#555555" ScrollViewer.VerticalScrollBarVisibility="Auto">
                     <ListView.View><GridView>
                       <GridViewColumn Header="Componente" DisplayMemberBinding="{Binding Hardware}" Width="210"/>
                       <GridViewColumn Header="Sensor" DisplayMemberBinding="{Binding Sensor}" Width="230"/>
@@ -2601,8 +2605,12 @@ function Build-GUI {
     }
     $trackIndex = 0
     try { $saved = [int](Get-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\built-in-track.txt') -ErrorAction Stop); if ($saved -in 0,1,2,3) { $trackIndex = $saved } } catch {}
-    $musicMenu = $window.FindName('MusicOpen')
-    $musicMenu.Content = 'Tracks'
+    $script:MusicPopup = $window.FindName('MusicPopup')
+    $window.FindName('MusicOpen').Add_Click({ $script:MusicPopup.IsOpen = -not $script:MusicPopup.IsOpen })
+    $window.FindName('MusicPrev').Add_Click({ & $script:SelectBuiltInMusic (($script:CurrentTrack + 3) % 4) })
+    $window.FindName('MusicNext').Add_Click({ & $script:SelectBuiltInMusic (($script:CurrentTrack + 1) % 4) })
+    $musicMenu = $window.FindName('MusicTracks')
+    $musicMenu.Content = 'Elegir pista / Choose track'
     $musicMenu.Add_Click({
         param($sender,$e)
         $menu = New-Object System.Windows.Controls.ContextMenu
