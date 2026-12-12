@@ -847,8 +847,10 @@ function Set-CWLanguage {
 
     # El indicador del idioma se actualiza desde aqui para que nunca lo sobrescriba
     # la traduccion general de controles.
-    if ($script:LanguageToggle -is [System.Windows.Controls.ContentControl]) {
-        $script:LanguageToggle.Content = if ($Language -eq 'es') { 'EN' } else { 'ES' }
+    $toggleButton = $null
+    if ($script:MainWindow) { $toggleButton = $script:MainWindow.FindName('BtnLanguageToggle') }
+    if ($toggleButton) {
+        $toggleButton.Content = if ($Language -eq 'es') { 'EN' } else { 'ES' }
     }
 }
 
@@ -1395,10 +1397,15 @@ function Build-GUI {
         # Guardamos una referencia estable al boton: el parametro $sender del evento
         # puede no llegar como el control WPF esperado en algunos entornos PowerShell.
         $script:LanguageToggle = $languageToggle
-        $script:LanguageToggle.Content = 'EN'
-        $script:LanguageToggle.Add_Click({
+        $languageToggle.Content = 'EN'
+        $languageToggle.Add_Click({
             $nextLanguage = if ($script:Language -eq 'es') { 'en' } else { 'es' }
             Set-CWLanguage -Language $nextLanguage
+            # Actualizacion directa del control encontrado en la ventana activa.
+            $toggleButton = $script:MainWindow.FindName('BtnLanguageToggle')
+            if ($toggleButton) {
+                $toggleButton.Content = if ($script:Language -eq 'es') { 'EN' } else { 'ES' }
+            }
         })
     }
 
