@@ -4,6 +4,12 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.2 – Aumentar separación del banner CWTech
+
+- Se aumentó notablemente el espacio entre cada letra de «C W T E C H».
+- Se eliminó el bloque ASCII duplicado que podía interferir con el inicio del script.
+- Se mantiene el color celeste y la información de versión y fecha/hora.
+
 <!-- commit:19ece03b94b9966b6c677bbca05569a966263c61 -->
 ### **docs: record v3.1 CWTech banner readability fix**
 
