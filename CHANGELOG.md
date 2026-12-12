@@ -2403,3 +2403,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Login: efectos digitales generados en memoria para hover, clic, éxito y error, con interruptor de sonido y amplitud del 20 %. Commit `269b341dd89fb1da0fbad977d3c0b5e03d701e59`. Pendiente prueba de audio Windows.
 
 - Login: corregida superficie interactiva de los CheckBox con fondo transparente y área de clic ampliada. Commit `908f54410a560343081ef8cf20313036803afb68`. Pendiente prueba Windows.
+
+- Login: LED perimetral dorado pulsante en lugar del halo difuso. Commit `4399bcddd43c44a52871cf7d3274459b00883ec9`. Pendiente ajuste visual en Windows.
