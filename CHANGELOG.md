@@ -1,3 +1,9 @@
+## v9.13 - Nuevo formato Debloat
+- Filas individuales con icono generico, estado, botones de instalar/desinstalar, resaltado dorado y progreso indeterminado.
+- Instalacion WinGet para 14 IDs configurados; desinstalacion individual del usuario actual mediante Appx.
+- Pendiente validacion visual y funcional en Windows.
+- Commit: 81611f6e4aab65cd8e274abb2b492d901946e4f6.
+
 ## v9.12.2 - Diagnostico
 - Manejo de resultados del trabajador de diagnostico y filas N/D como respaldo; registro de errores.
 - Conserva Debloat WinGet. Pendiente prueba funcional en Windows.
