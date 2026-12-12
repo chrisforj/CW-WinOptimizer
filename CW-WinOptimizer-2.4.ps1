@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.6.2 | Consulta de actualizaciones
+#  Version 9.6.3 | Consulta de actualizaciones
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.6.2'
+$script:Version     = '9.6.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1724,28 +1724,75 @@ function Build-GUI {
     if ($btnCheckUpdates) {
         $btnCheckUpdates.Add_Click({
             $en = $script:Language -eq 'en'
-            $title = 'CW-WinOptimizer Update'
+            $installed = 'v' + $script:Version
+            $remote = '-'
+            $offer = $false
+            $url = 'https://github.com/chrisforj/CW-WinOptimizer/releases'
+            $accent = '#D4AF37'
             try {
                 $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/releases/latest' -Headers @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'} -TimeoutSec 8 -ErrorAction Stop
                 $tag = [string]$release.tag_name
                 if ($tag -notmatch '^v?(\d+\.\d+(\.\d+){0,2})$') { throw 'Invalid release version' }
+                $remote = $tag
                 $latest = [version]$Matches[1]
                 $current = [version]$script:Version
                 if ($latest -gt $current) {
-                    $message = if ($en) { "New version $tag available. Open GitHub Releases?" } else { "Nueva version $tag disponible. Abrir GitHub Releases?" }
-                    if ([System.Windows.MessageBox]::Show($message,$title,'YesNo','Information') -eq 'Yes') {
-                        Start-Process 'https://github.com/chrisforj/CW-WinOptimizer/releases/latest'
-                    }
+                    $headline = if ($en) { 'Update available' } else { 'Actualizacion disponible' }
+                    $detail = if ($en) { 'Open GitHub to download the new release.' } else { 'Abre GitHub para descargar la nueva version.' }
+                    $offer = $true
+                    $url += '/latest'
                 } else {
-                    $message = if ($en) { "No newer stable release. Installed: $current" } else { "No hay una version estable mas reciente. Instalada: $current" }
-                    [System.Windows.MessageBox]::Show($message,$title,'OK','Information') | Out-Null
+                    $headline = if ($en) { 'You are up to date!' } else { 'Tu programa esta actualizado!' }
+                    $detail = if ($en) { 'No newer stable release is available.' } else { 'No hay una version estable mas reciente.' }
+                    $accent = '#65C99A'
                 }
             } catch {
-                $message = if ($en) { 'No stable release could be retrieved. Open GitHub Releases?' } else { 'No se pudo consultar una version estable. Abrir GitHub Releases?' }
-                if ([System.Windows.MessageBox]::Show($message,$title,'YesNo','Warning') -eq 'Yes') {
-                    Start-Process 'https://github.com/chrisforj/CW-WinOptimizer/releases'
-                }
+                $notFound = $false
+                try { $notFound = ([int]$_.Exception.Response.StatusCode -eq 404) } catch {}
+                $headline = if ($notFound) { if ($en) { 'No stable release yet' } else { 'Sin version estable publicada' } } else { if ($en) { 'Unable to check updates' } else { 'No se pudo consultar GitHub' } }
+                $detail = if ($en) { 'Visit GitHub Releases for more information.' } else { 'Consulta GitHub Releases para mas informacion.' }
+                $offer = $true
             }
+            [xml]$updateXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer Update" Width="460" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="#141414" Foreground="#F4F4F4" FontFamily="Segoe UI">
+  <Border BorderBrush="#80651D" BorderThickness="1" Padding="24">
+    <StackPanel>
+      <TextBlock Text="CW-WinOptimizer  /  UPDATE" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/>
+      <Separator Background="#80651D" Margin="0,14,0,18"/>
+      <TextBlock x:Name="UpdateHeadline" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock x:Name="UpdateDetail" Foreground="#C8C8C8" TextWrapping="Wrap" Margin="0,8,0,18"/>
+      <Border Background="#202020" CornerRadius="6" Padding="14">
+        <StackPanel>
+          <TextBlock x:Name="InstalledLabel" Margin="0,0,0,6"/>
+          <TextBlock x:Name="LatestLabel"/>
+          <TextBlock Text="GitHub / Stable" Foreground="#D4AF37" Margin="0,10,0,0"/>
+        </StackPanel>
+      </Border>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+        <Button x:Name="OpenRelease" Background="#D4AF37" Foreground="#141414" BorderBrush="#D4AF37" Padding="14,8" Margin="0,0,8,0"/>
+        <Button x:Name="CloseUpdate" Background="#292929" Foreground="#F4F4F4" BorderBrush="#80651D" Padding="14,8" IsCancel="True"/>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>
+'@
+            $reader = New-Object System.Xml.XmlNodeReader $updateXaml
+            $dialog = [Windows.Markup.XamlReader]::Load($reader)
+            $dialog.Owner = $script:MainWindow
+            $dialog.FindName('UpdateHeadline').Text = $headline
+            $dialog.FindName('UpdateHeadline').Foreground = $accent
+            $dialog.FindName('UpdateDetail').Text = $detail
+            $dialog.FindName('InstalledLabel').Text = if ($en) { "Installed: $installed" } else { "Version instalada: $installed" }
+            $dialog.FindName('LatestLabel').Text = if ($en) { "Latest: $remote" } else { "Ultima version: $remote" }
+            $open = $dialog.FindName('OpenRelease')
+            $open.Content = if ($en) { 'Open GitHub' } else { 'Abrir GitHub' }
+            $open.Tag = $url
+            $open.Add_Click({ param($sender,$e) Start-Process ([string]$sender.Tag) })
+            if (-not $offer) { $open.Visibility = 'Collapsed' }
+            $close = $dialog.FindName('CloseUpdate')
+            $close.Content = if ($en) { 'OK' } else { 'Aceptar' }
+            $close.Add_Click({ param($sender,$e) [System.Windows.Window]::GetWindow($sender).Close() })
+            $dialog.ShowDialog() | Out-Null
         })
     }
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
