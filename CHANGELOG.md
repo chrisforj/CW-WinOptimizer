@@ -597,6 +597,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:3e662687369de5c0e5fb834bc15e70cc59eb232d -->
+### **docs: record SMART LIVE header**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/3e662687369de5c0e5fb834bc15e70cc59eb232d)
+
 <!-- commit:fc1d4373659cde3e136f22944de9badaa6292828 -->
 ### **docs: record stable live SMART interface**
 
