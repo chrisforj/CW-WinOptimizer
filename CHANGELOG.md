@@ -427,6 +427,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:03f71416e2e83c627902807998e506fc21a3acfa -->
+### **docs: monitor and BIOS detection changes**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/03f71416e2e83c627902807998e506fc21a3acfa)
+
 <!-- commit:96d01b52b39e4e0835b36a0ecdf2a0aad3020188 -->
 ### **docs: record system info clipboard feature**
 
