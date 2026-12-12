@@ -485,6 +485,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:34dab3c75e51c2d3fab60798a683cc540317b1e0 -->
+### **docs: record Debloat test revision without version bump**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/34dab3c75e51c2d3fab60798a683cc540317b1e0)
+
 <!-- commit:36606e8c1808aeae428dd06d6a40ff6cf23c34f3 -->
 ### **fix(debloat): expand reinstall catalog and isolate hover to action button (v9.13.3)**
 
