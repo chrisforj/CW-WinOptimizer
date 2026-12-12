@@ -1,6 +1,6 @@
 ﻿# Standalone authentication preview; does not unlock optimizer features.
 Add-Type -AssemblyName PresentationFramework
-$script:Base = 'https://hfjmyIamcavlnqzyyudp.supabase.co'.ToLowerInvariant()
+$script:Base = 'https://hfjmylamcavlnqzyyudp.supabase.co'
 $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [xml]$xaml = @'
