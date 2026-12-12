@@ -780,6 +780,72 @@ function Update-SystemDashboard {
     } catch { Write-Log "Error actualizando dashboard: $($_.Exception.Message)" 'Yellow' }
 }
 
+function New-CWFlagPolygon {
+    param([System.Windows.Controls.Canvas]$Canvas, [string]$Fill, [double[]]$Coordinates)
+    $polygon = New-Object System.Windows.Shapes.Polygon
+    $polygon.Fill = [System.Windows.Media.Brushes]::Transparent
+    $polygon.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString($Fill)
+    $points = New-Object System.Windows.Media.PointCollection
+    for ($i = 0; $i -lt $Coordinates.Count; $i += 2) {
+        [void]$points.Add((New-Object System.Windows.Point($Coordinates[$i], $Coordinates[$i + 1])))
+    }
+    $polygon.Points = $points
+    [void]$Canvas.Children.Add($polygon)
+}
+
+function Set-CWLanguageFlag {
+    param([ValidateSet('es','en')][string]$Language)
+    if (-not $script:LanguageToggle) { return }
+
+    # Iconos vectoriales WPF: no dependen de emojis ni de fuentes instaladas.
+    $canvas = New-Object System.Windows.Controls.Canvas
+    $canvas.Width = 38
+    $canvas.Height = 25
+    $canvas.ClipToBounds = $true
+
+    if ($Language -eq 'es') {
+        $canvas.Background = [System.Windows.Media.Brushes]::Red
+        $yellow = New-Object System.Windows.Shapes.Rectangle
+        $yellow.Width = 38; $yellow.Height = 12.5
+        $yellow.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#FFC400')
+        [System.Windows.Controls.Canvas]::SetTop($yellow, 6.25)
+        [void]$canvas.Children.Add($yellow)
+    } else {
+        $canvas.Background = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#012169')
+        # Diagonales blancas de la Union Jack.
+        New-CWFlagPolygon $canvas '#FFFFFF' @(0,0,4,0,38,21,38,25,34,25,0,4)
+        New-CWFlagPolygon $canvas '#FFFFFF' @(34,0,38,0,4,25,0,25,0,21)
+        # Diagonales rojas interiores.
+        New-CWFlagPolygon $canvas '#C8102E' @(0,0,2,0,38,23,38,25,36,25,0,2)
+        New-CWFlagPolygon $canvas '#C8102E' @(36,0,38,0,2,25,0,25)
+        # Cruz blanca central y cruz roja.
+        $whiteV = New-Object System.Windows.Shapes.Rectangle
+        $whiteV.Width = 8; $whiteV.Height = 25; $whiteV.Fill = [System.Windows.Media.Brushes]::White
+        [System.Windows.Controls.Canvas]::SetLeft($whiteV, 15)
+        [void]$canvas.Children.Add($whiteV)
+        $whiteH = New-Object System.Windows.Shapes.Rectangle
+        $whiteH.Width = 38; $whiteH.Height = 8; $whiteH.Fill = [System.Windows.Media.Brushes]::White
+        [System.Windows.Controls.Canvas]::SetTop($whiteH, 8.5)
+        [void]$canvas.Children.Add($whiteH)
+        $redV = New-Object System.Windows.Shapes.Rectangle
+        $redV.Width = 4; $redV.Height = 25; $redV.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#C8102E')
+        [System.Windows.Controls.Canvas]::SetLeft($redV, 17)
+        [void]$canvas.Children.Add($redV)
+        $redH = New-Object System.Windows.Shapes.Rectangle
+        $redH.Width = 38; $redH.Height = 4; $redH.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#C8102E')
+        [System.Windows.Controls.Canvas]::SetTop($redH, 10.5)
+        [void]$canvas.Children.Add($redH)
+    }
+
+    $script:LanguageToggle.Content = $canvas
+    $script:LanguageToggle.ToolTip = if ($Language -eq 'es') {
+        'Idioma actual: Español. Click para cambiar a English.'
+    } else {
+        'Current language: English. Click to switch to Español.'
+    }
+    $script:LanguageToggle.UpdateLayout()
+}
+
 function Set-CWLanguage {
     param([ValidateSet('es','en')][string]$Language)
     $script:Language = $Language
@@ -847,18 +913,8 @@ function Set-CWLanguage {
     }
     if ($script:GamingControls -and $script:GamingControls['AppsList']) { Refresh-CWBackgroundApps }
 
-    # Actualiza la bandera del idioma activo. El control queda excluido del traductor general.
-    if ($script:LanguageToggle) {
-        $script:LanguageToggle.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe UI Emoji')
-        if ($Language -eq 'es') {
-            $script:LanguageToggle.Content = [string]::new([char[]]@(0xD83C,0xDDEA,0xD83C,0xDDF8))
-            $script:LanguageToggle.ToolTip = 'Idioma actual: Español. Click para cambiar a English.'
-        } else {
-            $script:LanguageToggle.Content = [string]::new([char[]]@(0xD83C,0xDDEC,0xD83C,0xDDE7))
-            $script:LanguageToggle.ToolTip = 'Current language: English. Click to switch to Español.'
-        }
-        $script:LanguageToggle.UpdateLayout()
-    }
+    # Actualiza el icono vectorial de la bandera segun el idioma activo.
+    Set-CWLanguageFlag -Language $Language
 }
 
 function Set-CWGameMode {
@@ -1403,7 +1459,6 @@ function Build-GUI {
 
     if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
     if ($languageToggle) {
-        $languageToggle.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe UI Emoji')
         $languageToggle.Add_Click({
             if ($script:Language -eq 'es') {
                 Set-CWLanguage -Language 'en'
