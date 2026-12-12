@@ -1,3 +1,8 @@
+## v9.13.1 - Estilo Debloat
+- Iconos diferenciados, botones redondeados y colores de acciones.
+- Commit: ff8c32213e0c7fa758ae1402474338a581e72e58.
+- Pendiente comprobacion visual en Windows.
+
 ## v9.13 - Nuevo formato Debloat
 - Filas individuales con icono generico, estado, botones de instalar/desinstalar, resaltado dorado y progreso indeterminado.
 - Instalacion WinGet para 14 IDs configurados; desinstalacion individual del usuario actual mediante Appx.
