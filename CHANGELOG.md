@@ -1,3 +1,10 @@
+## v6.6 – Historial de reinstalaciones
+
+- Elimina entradas coincidentes y duplicadas tras una instalación WinGet con código 0.
+- Conserva entradas cuando WinGet falla o se cancela.
+- Guarda una copia del historial y cierra la ventana para recargarla al abrir.
+- No reconcilia instalaciones externas o locales; pendiente de pruebas Windows.
+
 ## v6.5 – Reinstalación de WinRAR
 
 - Reconoce variantes del nombre registrado de WinRAR con versión y arquitectura.
