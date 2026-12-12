@@ -1599,7 +1599,7 @@ function Build-GUI {
         <TabItem Header="Diagnostico" Tag="&#xE9D9;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
             <TextBlock Text="DIAGNOSTICO DEL SISTEMA" FontSize="20" FontWeight="Bold" Foreground="#D4AF37" Margin="0,0,0,12"/>
-            <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="BIOS Y HARDWARE" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><TextBlock x:Name="Diag0" Text="..." Foreground="White" TextWrapping="Wrap" FontSize="15" LineHeight="26"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="RENDIMIENTO" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><TextBlock x:Name="Diag1" Text="..." Foreground="White" TextWrapping="Wrap" FontSize="15" LineHeight="26"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="SEGURIDAD DE WINDOWS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><TextBlock x:Name="Diag2" Text="..." Foreground="White" TextWrapping="Wrap" FontSize="15" LineHeight="26"/></StackPanel></Border>
+            <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="BIOS Y HARDWARE" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows0"/><TextBlock x:Name="Diag0" Visibility="Collapsed"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="RENDIMIENTO" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows1"/><TextBlock x:Name="Diag1" Visibility="Collapsed"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="SEGURIDAD DE WINDOWS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows2"/><TextBlock x:Name="Diag2" Visibility="Collapsed"/></StackPanel></Border>
             <WrapPanel><Button x:Name="BtnDiagRefresh" Content="ACTUALIZAR / REFRESH" Padding="12,6" Margin="0,0,8,0"/><Button x:Name="BtnDiagCopy" Content="COPIAR INFO / COPY INFO" Padding="12,6"/></WrapPanel>
           </StackPanel></ScrollViewer>
         </TabItem>
@@ -1753,12 +1753,13 @@ function Build-GUI {
     $script:DiagControls = @(0..2 | ForEach-Object { $window.FindName("Diag$_") })
     function script:Update-CWDiagnostics {
         $unknown = 'N/D'
+        $biosCim = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
         $bios = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS' -ErrorAction SilentlyContinue
         $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
         $fw = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control' -ErrorAction SilentlyContinue).PEFirmwareType
         $mode = switch ($fw) { 1 {'Legacy'} 2 {'UEFI'} default {'N/D'} }
         $virt = if ($null -eq $cpu.VirtualizationFirmwareEnabled) { $unknown } else { [string]$cpu.VirtualizationFirmwareEnabled }
-        $script:DiagControls[0].Text = "BIOS: $($bios.BIOSVersion)`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
+        $script:DiagControls[0].Text = "BIOS: $(if ($biosCim.SMBIOSBIOSVersion) { $biosCim.SMBIOSBIOSVersion } elseif ($bios.BIOSVersion) { $bios.BIOSVersion } else { 'N/D' })`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
         $hags = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).HwSchMode
         $hs = switch ($hags) { 2 {'Enabled (configured)'} 1 {'Disabled (configured)'} default {'Default / N/D'} }
         $gm = (Get-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -ErrorAction SilentlyContinue).AutoGameModeEnabled
@@ -1775,6 +1776,35 @@ function Build-GUI {
             if ($LASTEXITCODE -eq 0) { $line = $bcd | Where-Object { $_ -match '^\s*testsigning\s+' } | Select-Object -First 1; if ($line) { $ts = ($line -replace '^\s*testsigning\s+','').Trim() } else { $ts = 'Not explicitly configured' } }
         } catch {}
         $script:DiagControls[2].Text = "Secure Boot: $sb`nTest signing: $ts`nVirtualization-based security: $vbs`nMemory integrity: $mi"
+        $tpm = $null
+        try { $tpm = Get-CimInstance -Namespace root/cimv2/Security/MicrosoftTpm -ClassName Win32_Tpm -ErrorAction Stop } catch {}
+        $script:DiagControls[2].Text += "`nTPM: $(if ($tpm.SpecVersion) { ($tpm.SpecVersion -split ',')[0] } else { 'N/D' })"
+        for ($i = 0; $i -lt 3; $i++) {
+            $panel = $script:MainWindow.FindName("DiagRows$i")
+            $panel.Children.Clear()
+            foreach ($line in ($script:DiagControls[$i].Text -split '`n|\r?\n')) {
+                $parts = $line -split ': ',2
+                if ($parts.Count -ne 2) { continue }
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '0,5,0,5'
+                $value = New-Object Windows.Controls.TextBlock
+                $value.Text = $parts[1]
+                $value.FontWeight = 'SemiBold'
+                $value.Foreground = if ($parts[1] -match 'N/D|Default|not running|not explicitly') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match '^(Enabled|Running|True)$') { [Windows.Media.Brushes]::SeaGreen } else { [Windows.Media.Brushes]::Gray }
+                [Windows.Controls.DockPanel]::SetDock($value,'Right')
+                [void]$row.Children.Add($value)
+                $label = New-Object Windows.Controls.TextBlock
+                $label.Text = $parts[0]
+                $label.TextWrapping = 'Wrap'
+                $label.SetBinding([Windows.Controls.TextBlock]::ForegroundProperty,(New-Object Windows.Data.Binding -Property @{Source=$script:DiagControls[$i];Path='Foreground'})) | Out-Null
+                [void]$row.Children.Add($label)
+                [void]$panel.Children.Add($row)
+                $sep = New-Object Windows.Controls.Separator
+                $sep.Opacity = 0.3
+                [void]$panel.Children.Add($sep)
+            }
+        }
+
     }
     $window.FindName('BtnDiagRefresh').Add_Click({ Update-CWDiagnostics })
     $window.FindName('BtnDiagCopy').Add_Click({ Update-CWDiagnostics; [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
