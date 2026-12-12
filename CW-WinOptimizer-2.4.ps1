@@ -51,7 +51,27 @@ $script:TemperatureHistory = [ordered]@{ CPU = @(); GPU = @() }
 $script:IsDarkTheme = $true
 
 # Banner ASCII CWTECH: seis letras en bloque, con W claramente diferenciada.
-function Show-CWTechBanner
+function Show-CWTechBanner {
+    $glyphs = @{
+        C = @(' ### ','#   #','#    ','#    ','#    ','#   #',' ### ')
+        W = @('#   #','#   #','#   #','# # #','# # #','## ##','#   #')
+        T = @('#####','  #  ','  #  ','  #  ','  #  ','  #  ','  #  ')
+        E = @('#####','#    ','#    ','#### ','#    ','#    ','#####')
+        H = @('#   #','#   #','#   #','#####','#   #','#   #','#   #')
+    }
+    $letters = @('C','W','T','E','C','H')
+    Write-Host ''
+    for ($row = 0; $row -lt 7; $row++) {
+        $parts = foreach ($letter in $letters) { $glyphs[$letter][$row] }
+        Write-Host ($parts -join '  ') -ForegroundColor Cyan
+    }
+    Write-Host ''
+    Write-Host 'CW-WinOptimizer' -ForegroundColor White
+    Write-Host ("Version {0}  |  {1}" -f $script:Version, (Get-Date -Format 'dd/MM/yyyy HH:mm:ss')) -ForegroundColor Yellow
+    Write-Host 'Optimizador para Windows' -ForegroundColor Gray
+    Write-Host ''
+}
+Show-CWTechBanner
 
 if (-not (Test-Path $script:ConfigDir)) {
     New-Item $script:ConfigDir -ItemType Directory -Force | Out-Null
