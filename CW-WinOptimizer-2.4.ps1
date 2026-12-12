@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.11'
+$script:Version     = '9.12.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2539,15 +2539,70 @@ Get-CWDiagnosticData'
                 $installButton.Add_Click({
                     param($sender,$eventArgs)
                     $package = [string]$sender.Tag
-                    if ([string]::IsNullOrWhiteSpace($package)) { return }
                     $en = $script:Language -eq 'en'
-                    $message = if ($en) { "Open Microsoft Store to install $package?" } else { "Abrir Microsoft Store para instalar $package?" }
+                    $ids = @{
+                        'Microsoft.WindowsCalculator'='9WZDNCRFHVN5'
+                        'Microsoft.Windows.Photos'='9WZDNCRFJBH4'
+                        'Microsoft.WindowsAlarms'='9WZDNCRFJ3PR'
+                        'Microsoft.WindowsNotepad'='9MSMLRH6LZF3'
+                        'Microsoft.Paint'='9PCFS5B6T72H'
+                        'Microsoft.ScreenSketch'='9MZ95KL8MR0L'
+                        'Microsoft.WindowsCamera'='9WZDNCRFJBBG'
+                        'Clipchamp.Clipchamp'='9P1J8S7CCWWT'
+                        'Microsoft.WindowsSoundRecorder'='9WZDNCRFHWKN'
+                        'Microsoft.MicrosoftStickyNotes'='9NBLGGH4QGHW'
+                        'Microsoft.GamingApp'='9MV0B5HZVK9Z'
+                        'Microsoft.XboxGamingOverlay'='9NZKPSTSNW4P'
+                        'Microsoft.YourPhone'='9NMPJ99VJBWV'
+                        'Microsoft.WindowsFeedbackHub'='9NBLGGH4R32N'
+                    }
+                    if (-not $ids.ContainsKey($package)) {
+                        [Windows.MessageBox]::Show($(if ($en) {'Direct installation is not configured for this app.'} else {'Instalacion directa no configurada para esta aplicacion.'}),'CW-WinOptimizer') | Out-Null
+                        return
+                    }
+                    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+                    if (-not $winget) {
+                        [Windows.MessageBox]::Show('WinGet no disponible / unavailable','CW-WinOptimizer') | Out-Null
+                        return
+                    }
+                    $message = if ($en) { "Install $package directly with WinGet?" } else { "Instalar $package directamente con WinGet?" }
                     if ([Windows.MessageBox]::Show($message,'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
                     try {
-                        $query = [Uri]::EscapeDataString($package)
-                        Start-Process ("ms-windows-store://search/?query=" + $query) -ErrorAction Stop
+                        $button = $sender
+                        $bar = New-Object Windows.Controls.ProgressBar
+                        $bar.Width = 80
+                        $bar.Height = 5
+                        $bar.Foreground = [Windows.Media.Brushes]::Gold
+                        $bar.IsIndeterminate = $true
+                        $row = $button.Parent
+                        [Windows.Controls.DockPanel]::SetDock($bar,'Right')
+                        $row.Children.Insert(0,$bar)
+                        $button.IsEnabled = $false
+                        $button.Content = if ($en) {'Installing...'} else {'Instalando...'}
+                        $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$ids[$package],'--exact','--source','msstore','--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
+                        $timer = New-Object Windows.Threading.DispatcherTimer
+                        $timer.Interval = [TimeSpan]::FromMilliseconds(500)
+                        $timer.Tag = [pscustomobject]@{Process=$proc;Button=$button;Bar=$bar;Row=$row;Package=$package}
+                        $timer.Add_Tick({
+                            param($t,$e)
+                            $state = $t.Tag
+                            if (-not $state.Process.HasExited) { return }
+                            $t.Stop()
+                            $code = $state.Process.ExitCode
+                            $state.Process.Dispose()
+                            $state.Row.Children.Remove($state.Bar)
+                            $state.Button.IsEnabled = $true
+                            $installed = @(Get-AppxPackage -Name $state.Package -ErrorAction SilentlyContinue).Count -gt 0
+                            $state.Button.Content = if ($installed) { if ($script:Language -eq 'en') {'Installed'} else {'Instalado'} } else { if ($script:Language -eq 'en') {'Install'} else {'Instalar'} }
+                            if ($installed) { Write-Log ("Debloat: instalado " + $state.Package) 'Green' }
+                            else { Write-Log ("Debloat: instalacion no confirmada, codigo " + $code + " - " + $state.Package) 'Red' }
+                        })
+                        $timer.Start()
                     } catch {
-                        Start-Process ("https://apps.microsoft.com/search?query=" + [Uri]::EscapeDataString($package))
+                        if ($bar -and $row) { $row.Children.Remove($bar) }
+                        $sender.IsEnabled = $true
+                        $sender.Content = if ($en) {'Install'} else {'Instalar'}
+                        Write-Log ("Debloat: " + $_.Exception.Message) 'Red'
                     }
                 })
                 [Windows.Controls.DockPanel]::SetDock($installButton,'Right')
