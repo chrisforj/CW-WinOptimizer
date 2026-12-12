@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0aca00b5e8953b4357768d5f56eae5d3cdb40e0f -->
+### **Document native audio and mute correction**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0aca00b5e8953b4357768d5f56eae5d3cdb40e0f)
+
 <!-- commit:96fd2cfa341b6618629d78963f79dc02447154c4 -->
 ### **v9.13.4 – Replace WMP audio with native WAV playback**
 
