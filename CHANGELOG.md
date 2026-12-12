@@ -294,6 +294,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:20f1b1af2825c9302486d59561affb7b68f0fee7 -->
+### **docs: record v8.6 local default audio**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/20f1b1af2825c9302486d59561affb7b68f0fee7)
+
 <!-- commit:fd0e508b860be749a8ccbf5631592a136b00d1fb -->
 ### **fix: v8.6 resolve local media path and auto-load default local track**
 
