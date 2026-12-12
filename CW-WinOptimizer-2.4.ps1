@@ -2762,7 +2762,7 @@ Get-CWDiagnosticData'
                         'Microsoft.PowerAutomateDesktop'='Microsoft.PowerAutomateDesktop'
                     }
 
-                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Percent=$percent; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null}
+                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Percent=$percent; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null; OutputLength=-1; StartedAt=$null}
                 $installButton.Tag = $entry
                 $appRow.Tag = 'CWDebloatRow'
                 
@@ -2788,7 +2788,8 @@ Get-CWDiagnosticData'
                             $entry | Add-Member -NotePropertyName Worker -NotePropertyValue $worker -Force
                             $entry | Add-Member -NotePropertyName Async -NotePropertyValue ($worker.BeginInvoke()) -Force
                         } else {
-                            $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
+                            if (-not $script:CWDebloatWinget -or -not (Test-Path -LiteralPath $script:CWDebloatWinget.Source)) { $script:CWDebloatWinget = Get-Command winget.exe -CommandType Application -ErrorAction Stop }
+                            $winget = $script:CWDebloatWinget
                             $installId = if ($entry.Mode -eq 'replacement') { if ($entry.Replacement -eq 'Outlook') {'9NRX63209R7B'} else {'Microsoft.Teams'} } else { $entry.Id }
                             $token = [guid]::NewGuid().ToString('N')
                             $entry.OutputPath = Join-Path $env:TEMP ('CW-Debloat-'+$token+'.out')
@@ -2800,6 +2801,8 @@ Get-CWDiagnosticData'
                         $entry | Add-Member -NotePropertyName Removing -NotePropertyValue $remove -Force
                         $entry.Button.IsEnabled = $false
                         $entry.CompletedUntil = $null
+                        $entry.OutputLength = -1
+                        $entry.StartedAt = [datetime]::UtcNow
                         $entry.Percent.Text = '...'
                         $entry.Percent.Foreground = [Windows.Media.Brushes]::Goldenrod
                         $entry.Bar.Value = 0
@@ -2816,8 +2819,14 @@ Get-CWDiagnosticData'
         }
     }
     function script:Update-CWDebloatRows {
-        $installed = @(Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object Name)
-        $localPackages = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)
+        param([switch]$UseCache)
+        if (-not $UseCache -or -not $script:CWDebloatCacheAt) {
+            $script:CWDebloatInstalledCache = @(Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object Name)
+            $script:CWDebloatLocalCache = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)
+            $script:CWDebloatCacheAt = [datetime]::UtcNow
+        }
+        $installed = $script:CWDebloatInstalledCache
+        $localPackages = $script:CWDebloatLocalCache
         foreach ($entry in $script:CWDebloatRows) {
             if ($entry.Busy) { continue }
             $entry.Installed = $installed -contains $entry.Package
@@ -2872,9 +2881,10 @@ Get-CWDiagnosticData'
     $script:CWDebloatTimer.Interval = [TimeSpan]::FromSeconds(1)
     $script:CWDebloatTimer.Add_Tick({
         $changed = $false
+        $refreshOnly = $false
         foreach ($entry in $script:CWDebloatRows) {
             if (-not $entry.Busy) {
-                if ($entry.CompletedUntil -and [datetime]::UtcNow -ge $entry.CompletedUntil) { $entry.CompletedUntil=$null; $entry.Percent.Text=''; $entry.Bar.Visibility='Collapsed'; $changed=$true }
+                if ($entry.CompletedUntil -and [datetime]::UtcNow -ge $entry.CompletedUntil) { $entry.CompletedUntil=$null; $entry.Percent.Text=''; $entry.Bar.Visibility='Collapsed'; $refreshOnly=$true }
                 continue
             }
             try {
@@ -2885,12 +2895,15 @@ Get-CWDiagnosticData'
                     if (-not $entry.Process.HasExited) {
                         try {
                             if ($entry.OutputPath -and (Test-Path -LiteralPath $entry.OutputPath)) {
+                                $length = (Get-Item -LiteralPath $entry.OutputPath -ErrorAction Stop).Length
+                                if ($length -eq $entry.OutputLength) { continue }
                                 $stream = [IO.File]::Open($entry.OutputPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
                                 try {
                                     if ($stream.Length -gt 32768) { [void]$stream.Seek(-32768,[IO.SeekOrigin]::End) }
                                     $reader = New-Object IO.StreamReader($stream)
                                     try { $output = $reader.ReadToEnd() } finally { $reader.Dispose() }
                                 } finally { $stream.Dispose() }
+                                $entry.OutputLength = $length
                                 $matchesProgress = [regex]::Matches($output,'(?i)([0-9]+(?:[.,][0-9]+)?)\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)\s*/\s*([0-9]+(?:[.,][0-9]+)?)\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)\b')
                                 if ($matchesProgress.Count) {
                                     $m = $matchesProgress[$matchesProgress.Count-1]
@@ -2944,9 +2957,10 @@ Get-CWDiagnosticData'
             $entry.Percent.Text = if ($entry.ErrorText) {''} else {'100%'}
             $entry.Percent.Foreground = $entry.Bar.Foreground
             $entry.CompletedUntil = [datetime]::UtcNow.AddSeconds(4)
+            if ($entry.StartedAt) { Write-Log ('Debloat: '+$entry.Package+' - '+[math]::Round(([datetime]::UtcNow-$entry.StartedAt).TotalSeconds,1)+' s') 'Gray' }
             $changed = $true
         }
-        if ($changed) { Update-CWDebloatRows }
+        if ($changed) { Update-CWDebloatRows } elseif ($refreshOnly) { Update-CWDebloatRows -UseCache }
     })
     $script:CWDebloatTimer.Start()
     $window.Add_Closed({ $script:CWDebloatTimer.Stop() })
