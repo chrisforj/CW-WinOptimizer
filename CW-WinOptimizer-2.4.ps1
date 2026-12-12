@@ -2526,7 +2526,7 @@ public static class CWNativeNvme {
             $script:CWDisksLiveBadge.Text = ([string][char]0x25CF) + " LIVE"
             $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
             Render-CWDisks
-        } catch { $script:CWDisksLiveBadge.Text = "OFF"; $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed; $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
+        } catch { foreach ($view in $script:CWDisksViews) { $view.LiveBadge.Text = "OFF"; $view.LiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed }; $script:CWDisksLiveBadge.Text = "OFF"; $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed; $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
         finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
     })
     function script:Render-CWDisks {
@@ -2553,6 +2553,22 @@ public static class CWNativeNvme {
                 $title = New-Object Windows.Controls.TextBlock
                 $title.Text = "$($disk.Name) - $($disk.Media) / $($disk.Bus) - $($disk.Size) GB"
                 $title.FontWeight='Bold'; $title.Foreground=[Windows.Media.Brushes]::Goldenrod
+                $liveHeader = New-Object Windows.Controls.DockPanel
+                $liveHeader.Margin = '0,0,0,12'
+                $liveBadge = New-Object Windows.Controls.TextBlock
+                $liveBadge.Text = ([string][char]0x25CF) + ' LIVE'
+                $liveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
+                $liveBadge.FontWeight = 'SemiBold'
+                $liveBadge.Tag = 'CWDebloatDynamic'
+                [Windows.Controls.DockPanel]::SetDock($liveBadge,'Right')
+                [void]$liveHeader.Children.Add($liveBadge)
+                $liveTitle = New-Object Windows.Controls.TextBlock
+                $liveTitle.Text = ([string][char]0x25A3) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
+                $liveTitle.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
+                $liveTitle.FontWeight = 'SemiBold'
+                $liveTitle.Tag = 'CWDebloatDynamic'
+                [void]$liveHeader.Children.Add($liveTitle)
+                [void]$stack.Children.Add($liveHeader)
                 [void]$stack.Children.Add($title)
                 $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) °C"} else {'N/D'}
                 $wear = if ($null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 100) {"$($disk.Wear)%"} else {'N/D'}
@@ -2578,6 +2594,9 @@ public static class CWNativeNvme {
                         if ($view.Values[$j].Text -ne $fields[$j].Value) { $view.Values[$j].Text = $fields[$j].Value }
                     }
                     $view.Values[1].Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
+                    $view.LiveTitle.Text = $liveTitle.Text
+                    $view.LiveBadge.Text = $liveBadge.Text
+                    $view.LiveBadge.Foreground = $liveBadge.Foreground
                     $view.Meta.Text = $meta.Text
                     $view.Stamp.Text = $(if ($en) {'Last reading: '} else {'Ultima lectura: '}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
                     $index++
@@ -2619,7 +2638,7 @@ public static class CWNativeNvme {
                 $card.HorizontalAlignment = 'Left'
                 $card.Child = $stack
                 [void]$script:CWDisksCards.Children.Add($card)
-                $script:CWDisksViews += @{Labels=$labels; Values=$values; Meta=$meta; Stamp=$stamp}
+                $script:CWDisksViews += @{Labels=$labels; Values=$values; Meta=$meta; Stamp=$stamp; LiveTitle=$liveTitle; LiveBadge=$liveBadge}
                 $index++
             }
             $script:CWDisksStatus.Tag = "CWDebloatDynamic"
