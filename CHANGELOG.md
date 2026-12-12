@@ -1,3 +1,9 @@
+## v9.13.3 - Compatibilidad de sensores (pruebas)
+- Descarta temperaturas invalidas de CPU/GPU y agrega alternativa NVIDIA-SMI con limite de espera y cache de cinco segundos.
+- Commit: 82d72eeb10f78c20a37e8eeae732ca4ca374fd1e.
+- Pendiente validacion Windows; NVIDIA-SMI requiere controlador compatible.
+- Correccion anterior Debloat: verificacion de paquete y detalle WinGet (40f75564109c1ab019e5dbe9c972266a6558105d).
+
 ## v9.13.3 - Progreso Debloat (pruebas)
 - Captura salida WinGet y calcula porcentaje de descarga cuando informa bytes descargados y totales.
 - Indicador indeterminado cuando no hay medicion, estado final y barra temporal de exito/error.
