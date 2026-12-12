@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:382c1a54885720fc220121b0bafe761c1a4e7972 -->
+### **Add bilingual hint explaining language flag switch**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+2 / -1)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/382c1a54885720fc220121b0bafe761c1a4e7972)
+
 <!-- commit:46a579c1ae0ed70369a1a7c93c1628abe133a50c -->
 ### **Replace emoji language flags with embedded WPF flag icons**
 
