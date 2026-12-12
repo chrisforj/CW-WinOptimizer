@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13.2'
+$script:Version     = '9.13.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2628,6 +2628,10 @@ Get-CWDiagnosticData'
                         'Microsoft.XboxGamingOverlay'='9NZKPSTSNW4P'
                         'Microsoft.YourPhone'='9NMPJ99VJBWV'
                         'Microsoft.WindowsFeedbackHub'='9NBLGGH4R32N'
+                        'MSTeams'='Microsoft.Teams'
+                        'Microsoft.OutlookForWindows'='9NRX63209R7B'
+                        'Microsoft.GetHelp'='9PKDZBMV1H3T'
+                        'Microsoft.MicrosoftOfficeHub'='9WZDNCRD29V9'
                     }
 
                 $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false}
@@ -2654,7 +2658,7 @@ Get-CWDiagnosticData'
                             $entry | Add-Member -NotePropertyName Async -NotePropertyValue ($worker.BeginInvoke()) -Force
                         } else {
                             $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
-                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$entry.Id,'--exact','--source','msstore','--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
+                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$entry.Id,'--exact','--source',$(if ($entry.Id -eq 'Microsoft.Teams') {'winget'} else {'msstore'}),'--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
                             $entry | Add-Member -NotePropertyName Process -NotePropertyValue $proc -Force
                         }
                         $entry.Busy = $true
@@ -2683,6 +2687,11 @@ Get-CWDiagnosticData'
             $entry.Button.Background = [Windows.Media.BrushConverter]::new().ConvertFromString($(if ($entry.Installed) { if ($script:IsDarkTheme) {'#202020'} else {'#FFFFFF'} } else { if ($script:IsDarkTheme) {'#193B2C'} else {'#DCFCE7'} }))
             $entry.Button.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString($(if ($entry.Installed) {'#555555'} else {'#286044'}))
             $entry.Button.IsEnabled = $entry.Installed -or [bool]$entry.Id
+            if (-not $entry.Button.IsEnabled) {
+                $entry.Button.Content = if ($en) {'Unavailable'} else {'No disponible'}
+                $entry.Button.ToolTip = if ($en) {'No direct installation package configured.'} else {'Sin paquete de instalacion directa configurado.'}
+                [Windows.Controls.ToolTipService]::SetShowOnDisabled($entry.Button,$true)
+            } else { $entry.Button.ToolTip = $null }
         }
     }
     $script:CWDebloatTimer = New-Object Windows.Threading.DispatcherTimer
