@@ -1,3 +1,7 @@
+## En desarrollo (v9.11) - Contador de diagnostico
+- Contador MM:SS, barra de progreso e indicador verde durante un segundo tras actualizar; reinicio manual y pausa fuera de Diagnostico (fa9579d).
+- Pendiente validar interfaz y compilacion en Windows.
+
 ## En desarrollo (v9.11) - Auto Refresh
 - Selector de actualizacion automatica: desactivado, 5/10/30 segundos, 1/5/10/20/30 minutos. Temporizador activo solo en Diagnostico (c8e39df).
 - Correccion de identificacion de monitores y manejo de errores (d00311d).
