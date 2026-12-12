@@ -1,3 +1,8 @@
+## v9.7 - Interfaz adaptable y reproductor compacto
+- Controles de musica compactos, pista anterior/siguiente y menu de volumen.
+- Inicio maximizado y menor altura de consola y paneles termicos.
+- Commit de implementacion: 8c1eca7b20d4fb11c35d02204dce48e9d9f6cfe2.
+
 ## v9.6.3 – Ventana de actualizaciones
 
 - Dialogo WPF negro y dorado con versiones instalada y disponible.
