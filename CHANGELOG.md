@@ -453,6 +453,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:47a6e8d717c2418de77d441448ab7621ebd87bfa -->
+### **perf: cache hardware identity and suspend hidden dashboard polling**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+17 / -11)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/47a6e8d717c2418de77d441448ab7621ebd87bfa)
+
 <!-- commit:d31a839c9ed1983d0b648f6f5f5336c03df1d0e6 -->
 ### **feat: optimized mode lightning toggle and cached static diagnostics**
 
