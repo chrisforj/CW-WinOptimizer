@@ -554,6 +554,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:81fc0f00e8576d4776d0be3da8104e0b89a19868 -->
+### **feat(disks): live reliability refresh and localized disk readings v9.13.3**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+39 / -9)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/81fc0f00e8576d4776d0be3da8104e0b89a19868)
+
 <!-- commit:cc3f7e9520b4e6e5f364ae08cfecec8060b78211 -->
 ### **docs: record disk analyzer and install queue**
 
