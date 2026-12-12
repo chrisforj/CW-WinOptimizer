@@ -1,3 +1,10 @@
+## v6.4 – Referencia GitHub
+
+- Reconoce el SHA-256 publicado para FACEIT Demo Auto Manager v1.1.0.
+- Muestra coincidencia de integridad sin confundirla con una firma digital válida.
+- Mantiene el bloqueo de instaladores sin firma; referencia fija, no consulta dinámica.
+- Pendiente de pruebas Windows.
+
 ## v6.3 – Comparación SHA-256
 
 - Calcula y muestra SHA-256 de instaladores bloqueados.
