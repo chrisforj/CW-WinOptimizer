@@ -602,6 +602,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:381c084105b9f4ee5dfdd2585c76e4134f8cca73 -->
+### **v9.13.4 – Preserve UTF-8 BOM for Windows PowerShell 5.1 UI**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+1 / -1)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/381c084105b9f4ee5dfdd2585c76e4134f8cca73)
+
 <!-- commit:2cd757707d054d387488688556f8656a66c7a8f9 -->
 ### **v9.13.4 – Fix SMART disk temperature and Spanish text encoding**
 
