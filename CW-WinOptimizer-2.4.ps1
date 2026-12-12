@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13.6'
+$script:Version     = '9.13.7'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -4579,9 +4579,66 @@ Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
 $cwAccountButton = $window.FindName('CWAccountButton')
 if ($cwAccountButton) {
     $cwAccountButton.Add_Click({
-        $expiry = if ($script:CWExpires) { [string]$script:CWExpires } else { 'Sin vencimiento / No expiry' }
-        $answer = [Windows.MessageBox]::Show($window, ($script:CWAccountEmail + "`n" + $script:CWVerifiedPlan + "`n" + $expiry + "`n`nCerrar sesión y salir? / Sign out and exit?"), 'CW TECH - Mi cuenta', 'YesNo', 'Question')
-        if ($answer -eq [Windows.MessageBoxResult]::Yes) {
+        $expiry = 'Sin vencimiento / No expiry'
+        if ($script:CWExpires) {
+            try {
+                $cwDate = [DateTimeOffset]::Parse([string]$script:CWExpires)
+                $cwZone = [TimeZoneInfo]::FindSystemTimeZoneById('Argentina Standard Time')
+                $expiry = [TimeZoneInfo]::ConvertTime($cwDate,$cwZone).ToString('dd/MM/yyyy - HH:mm') + ' ART'
+            } catch { $expiry = [string]$script:CWExpires }
+        }
+        [xml]$cwAccountXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW TECH - Mi cuenta" Width="440" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Segoe UI">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Height" Value="40"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ButtonFrame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonFrame" Property="BorderBrush" Value="#FFD66B"/><Setter TargetName="ButtonFrame" Property="Effect"><Setter.Value><DropShadowEffect Color="#D4AF37" BlurRadius="12" ShadowDepth="0" Opacity="0.65"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<Border x:Name="AccountFrame" Background="#1B1B1B" BorderBrush="#806735" BorderThickness="1" CornerRadius="14" Padding="20">
+<StackPanel x:Name="AccountBody" TextBlock.Foreground="#EEEEEE">
+<DockPanel><Button x:Name="AccountClose" DockPanel.Dock="Right" Content="&#x2715;" Width="28" Height="26" Background="Transparent" Foreground="#AAAAAA" BorderBrush="Transparent" IsCancel="True"/><TextBlock Text="CW TECH - Mi cuenta" Foreground="#D4AF37" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
+<Image x:Name="AccountLogo" Width="72" Height="72" Stretch="Uniform" Margin="0,12,0,8"/>
+<TextBlock Text="Mi cuenta / My account" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+<Border x:Name="AccountPlanBadge" Background="#292013" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="5" Padding="15,4" HorizontalAlignment="Center" Margin="0,10,0,14"><TextBlock x:Name="AccountPlan" Foreground="#EFCA70" FontWeight="Bold"/></Border>
+<Border x:Name="AccountInfo" Background="#111111" CornerRadius="8" Padding="14"><StackPanel>
+<TextBlock Text="Correo / Email" Opacity="0.75" FontSize="12"/><TextBlock x:Name="AccountEmail" TextWrapping="Wrap" Margin="0,4,0,12"/>
+<TextBlock Text="Vencimiento / Expiry" Opacity="0.75" FontSize="12"/><TextBlock x:Name="AccountExpiry" TextWrapping="Wrap" Margin="0,4,0,10"/>
+<TextBlock x:Name="AccountStatus" Foreground="#22C55E" FontWeight="SemiBold"/>
+</StackPanel></Border>
+<TextBlock Text="Cerrar sesi&#xF3;n y salir? / Sign out and exit?" TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,14"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Button x:Name="AccountConfirm" Content="Cerrar sesi&#xF3;n / Sign out" Background="#D4AF37" Foreground="#151515" BorderBrush="#D4AF37" FontWeight="Bold" Margin="0,0,5,0"/><Button x:Name="AccountCancel" Grid.Column="1" Content="Cancelar / Cancel" Background="#252525" Foreground="#EEEEEE" BorderBrush="#555555" Margin="5,0,0,0" IsCancel="True"/></Grid>
+</StackPanel></Border></Window>
+'@
+        $cwDialog = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwAccountXaml))
+        $cwDialog.Owner = $window
+        $cwBrush = [Windows.Media.BrushConverter]::new()
+        $cwDialog.FindName('AccountEmail').Text = [string]$script:CWAccountEmail
+        $cwDialog.FindName('AccountExpiry').Text = $expiry
+        $cwDialog.FindName('AccountStatus').Text = 'Licencia verificada / Verified license'
+        $cwPlan = $cwDialog.FindName('AccountPlan')
+        $cwPlan.Text = $script:CWVerifiedPlan
+        if ($script:CWVerifiedPlan -eq 'PRO') { $cwPlan.Text = ([string][char]0x265B) + ' PRO' }
+        else {
+            $cwDialog.FindName('AccountPlanBadge').Background = $cwBrush.ConvertFromString('#303030')
+            $cwDialog.FindName('AccountPlanBadge').BorderBrush = $cwBrush.ConvertFromString('#999999')
+            $cwPlan.Foreground = $cwBrush.ConvertFromString('#DDDDDD')
+        }
+        try {
+            if ($cwLogo -and $cwLogo.Source) { $cwDialog.FindName('AccountLogo').Source = $cwLogo.Source }
+            elseif (Test-Path -LiteralPath $script:LogoPath) { $cwDialog.FindName('AccountLogo').Source = [Windows.Media.Imaging.BitmapImage]::new([Uri]$script:LogoPath) }
+        } catch {}
+        if (-not $script:IsDarkTheme) {
+            $cwDialog.FindName('AccountFrame').Background = $cwBrush.ConvertFromString('#FAFAFA')
+            $cwDialog.FindName('AccountInfo').Background = $cwBrush.ConvertFromString('#EEEEEE')
+            $cwDialog.FindName('AccountBody').SetValue([Windows.Controls.TextBlock]::ForegroundProperty,$cwBrush.ConvertFromString('#222222'))
+            $cwDialog.FindName('AccountStatus').Foreground = $cwBrush.ConvertFromString('#166534')
+        }
+        foreach ($cwName in @('AccountConfirm','AccountCancel','AccountClose')) {
+            $cwControl = $cwDialog.FindName($cwName)
+            $cwControl.Add_MouseEnter({ if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() } })
+        }
+        $cwDialog.FindName('AccountConfirm').Add_Click({ $cwDialog.DialogResult = $true }.GetNewClosure())
+        $cwDialog.FindName('AccountCancel').Add_Click({ $cwDialog.DialogResult = $false }.GetNewClosure())
+        $cwDialog.FindName('AccountClose').Add_Click({ $cwDialog.DialogResult = $false }.GetNewClosure())
+        if ($cwDialog.ShowDialog() -eq $true) {
             Clear-CWSession
             try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout?scope=local') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null } catch { Write-Warning 'Remote logout unavailable; local session removed.' }
             $script:Token = $null
