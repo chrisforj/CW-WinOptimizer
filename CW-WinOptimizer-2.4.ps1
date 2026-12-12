@@ -2643,7 +2643,9 @@ Get-CWDiagnosticData'
                 $status.Margin = '0,3,0,4'
                 [void]$details.Children.Add($status)
                 $bar = New-Object Windows.Controls.ProgressBar
-                $bar.Height = 4
+                $bar.Height = 5
+                $bar.Minimum = 0
+                $bar.Maximum = 100
                 $bar.Foreground = [Windows.Media.Brushes]::Goldenrod
                 $bar.Visibility = 'Collapsed'
                 [void]$details.Children.Add($bar)
@@ -2680,7 +2682,7 @@ Get-CWDiagnosticData'
                         'Microsoft.PowerAutomateDesktop'='Microsoft.PowerAutomateDesktop'
                     }
 
-                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false}
+                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null}
                 $installButton.Tag = $entry
                 $appRow.Tag = 'CWDebloatRow'
                 
@@ -2708,13 +2710,20 @@ Get-CWDiagnosticData'
                         } else {
                             $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
                             $installId = if ($entry.Mode -eq 'replacement') { if ($entry.Replacement -eq 'Outlook') {'9NRX63209R7B'} else {'Microsoft.Teams'} } else { $entry.Id }
-                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$installId,'--exact','--source',$(if ($installId -in @('Microsoft.Teams','Microsoft.PowerAutomateDesktop')) {'winget'} else {'msstore'}),'--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
+                            $token = [guid]::NewGuid().ToString('N')
+                            $entry.OutputPath = Join-Path $env:TEMP ('CW-Debloat-'+$token+'.out')
+                            $entry.ErrorPath = Join-Path $env:TEMP ('CW-Debloat-'+$token+'.err')
+                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$installId,'--exact','--source',$(if ($installId -in @('Microsoft.Teams','Microsoft.PowerAutomateDesktop')) {'winget'} else {'msstore'}),'--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -RedirectStandardOutput $entry.OutputPath -RedirectStandardError $entry.ErrorPath -PassThru -ErrorAction Stop
                             $entry | Add-Member -NotePropertyName Process -NotePropertyValue $proc -Force
                         }
                         $entry.Busy = $true
                         $entry | Add-Member -NotePropertyName Removing -NotePropertyValue $remove -Force
                         $entry.Button.IsEnabled = $false
-                        $entry.Status.Text = if ($remove) {'Desinstalando... / Removing...'} else {'Instalando... / Installing...'}
+                        $entry.CompletedUntil = $null
+                        $entry.Bar.Value = 0
+                        $entry.Bar.Foreground = [Windows.Media.Brushes]::Goldenrod
+                        $entry.Status.Foreground = [Windows.Media.Brushes]::Goldenrod
+                        $entry.Status.Text = if ($remove) { if ($en) {'Removing...'} else {'Desinstalando...'} } else { if ($en) {'Preparing...'} else {'Preparando...'} }
                         $entry.Bar.Visibility = 'Visible'
                         $entry.Bar.IsIndeterminate = $true
                     } catch { Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
@@ -2773,6 +2782,7 @@ Get-CWDiagnosticData'
                 }
             }
             if ($entry.Button.IsEnabled) { $entry.Button.ToolTip = $null }
+            if ($entry.CompletedUntil -and -not $entry.ErrorText) { $entry.Status.Text = if ($en) {'Operation completed - 100%'} else {'Operacion completada - 100%'} }
             if ($entry.ErrorText) { $entry.Status.Text = $(if ($en) {'Error: '} else {'Error: '}) + $entry.ErrorText; $entry.Status.Foreground = [Windows.Media.Brushes]::IndianRed }
         }
     }
@@ -2781,21 +2791,57 @@ Get-CWDiagnosticData'
     $script:CWDebloatTimer.Add_Tick({
         $changed = $false
         foreach ($entry in $script:CWDebloatRows) {
-            if (-not $entry.Busy) { continue }
+            if (-not $entry.Busy) {
+                if ($entry.CompletedUntil -and [datetime]::UtcNow -ge $entry.CompletedUntil) { $entry.CompletedUntil=$null; $entry.Bar.Visibility='Collapsed'; $changed=$true }
+                continue
+            }
             try {
                 if ($entry.WorkerMode) {
                     if (-not $entry.Async.IsCompleted) { continue }
                     try { [void]$entry.Worker.EndInvoke($entry.Async) } finally { $entry.Worker.Dispose() }
                 } else {
-                    if (-not $entry.Process.HasExited) { continue }
+                    if (-not $entry.Process.HasExited) {
+                        try {
+                            if ($entry.OutputPath -and (Test-Path -LiteralPath $entry.OutputPath)) {
+                                $stream = [IO.File]::Open($entry.OutputPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+                                try {
+                                    if ($stream.Length -gt 32768) { [void]$stream.Seek(-32768,[IO.SeekOrigin]::End) }
+                                    $reader = New-Object IO.StreamReader($stream)
+                                    try { $output = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                                } finally { $stream.Dispose() }
+                                $matchesProgress = [regex]::Matches($output,'(?i)([0-9]+(?:[.,][0-9]+)?)\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)\s*/\s*([0-9]+(?:[.,][0-9]+)?)\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)\b')
+                                if ($matchesProgress.Count) {
+                                    $m = $matchesProgress[$matchesProgress.Count-1]
+                                    $units = @{B=1;KB=1024;MB=1048576;GB=1073741824;TB=1099511627776;KiB=1024;MiB=1048576;GiB=1073741824;TiB=1099511627776}
+                                    $done = [double]::Parse($m.Groups[1].Value.Replace(',','.'),[Globalization.CultureInfo]::InvariantCulture)*$units[$m.Groups[2].Value]
+                                    $total = [double]::Parse($m.Groups[3].Value.Replace(',','.'),[Globalization.CultureInfo]::InvariantCulture)*$units[$m.Groups[4].Value]
+                                    if ($total -gt 0 -and $done -lt $total) {
+                                        $pct = [math]::Max(0,[math]::Min(99,[math]::Floor(100*$done/$total)))
+                                        $entry.Bar.IsIndeterminate=$false
+                                        $entry.Bar.Value=$pct
+                                        $entry.Status.Text = $(if ($script:Language -eq 'en') {'Downloading: '} else {'Descargando: '}) + "$pct%"
+                                    } else {
+                                        $entry.Bar.IsIndeterminate=$true
+                                        $entry.Status.Text = if ($script:Language -eq 'en') {'Installing...'} else {'Instalando...'}
+                                    }
+                                }
+                            }
+                        } catch { }
+                        continue
+                    }
                     $code = $entry.Process.ExitCode
                     $entry.Process.Dispose()
+                    foreach ($path in @($entry.OutputPath,$entry.ErrorPath)) { if ($path) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue } }
+                    $entry.OutputPath=$null; $entry.ErrorPath=$null
                     if ($code -ne 0) { $entry.ErrorText = "WinGet: $code"; Write-Log ("Debloat WinGet exit code: "+$code) 'Yellow' }
                 }
             } catch { $entry.ErrorText = $_.Exception.Message; Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
             $entry.Busy = $false
             $entry.Bar.IsIndeterminate = $false
-            $entry.Bar.Visibility = 'Collapsed'
+            $entry.Bar.Visibility = 'Visible'
+            $entry.Bar.Value = if ($entry.ErrorText) {0} else {100}
+            $entry.Bar.Foreground = if ($entry.ErrorText) {[Windows.Media.Brushes]::IndianRed} else {[Windows.Media.Brushes]::MediumSeaGreen}
+            $entry.CompletedUntil = [datetime]::UtcNow.AddSeconds(4)
             $changed = $true
         }
         if ($changed) { Update-CWDebloatRows }
