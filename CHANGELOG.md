@@ -50,6 +50,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:abf7881a5322e97051905d487e47462fe53c78e3 -->
+### **docs: record v4.8 program details**
+
+- `~ CHANGELOG.md` (+8 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/abf7881a5322e97051905d487e47462fe53c78e3)
+
 <!-- commit:4ea08e730707f6f464ce284baa5b9254bdf14c20 -->
 ### **docs: record v4.7 size indicators**
 
