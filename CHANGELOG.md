@@ -1,3 +1,9 @@
+## v8.9 – CW Arcane Ambient
+
+- Genera una pista instrumental original WAV de 32 segundos en el primer inicio.
+- No requiere archivos musicales externos ni distribuye la obra de FiftySounds.
+- Mantiene el reproductor y la repeticion existentes. Pendiente de prueba Windows.
+
 ## v8.8 – Musica Arcane
 
 - Detecta Arcane.mp3 en Descargas como musica predeterminada local.
