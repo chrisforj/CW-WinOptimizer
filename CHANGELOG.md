@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:b52d49fac270714014f52b53b7b4af12c5999636 -->
+### **docs: record v4.0 installed programs inventory**
+
+- `~ CHANGELOG.md` (+9 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/b52d49fac270714014f52b53b7b4af12c5999636)
+
 ## v4.0 – Programas instalados
 
 - Inventario de programas registrados en Windows (32/64 bits y usuario actual).
