@@ -1,3 +1,10 @@
+## v9.6 – Consulta de actualizaciones
+
+- Boton de consulta de versiones estables mediante GitHub Releases.
+- Mensajes en espanol e ingles y apertura de la pagina oficial con confirmacion.
+- No descarga ni ejecuta actualizaciones automaticamente.
+- Pendiente de compilacion EXE y prueba en Windows.
+
 ## v9.5 – Restauracion del tema oscuro
 
 - Conserva y restaura los colores originales al alternar temas.
