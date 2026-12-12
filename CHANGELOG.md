@@ -1,3 +1,8 @@
+## v4.2 – Corrección de sintaxis
+
+- Reconstrucción del controlador de desinstalación desde v4.0; corrección de expresiones regulares y eliminación de código duplicado accidentalmente.
+- Pendiente de validación en PowerShell de Windows.
+
 # CW-WinOptimizer – Historial de actualizaciones
 
 Este historial se genera automáticamente cada vez que publicás cambios en la rama `main`.
