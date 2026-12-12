@@ -3,6 +3,13 @@
 Este historial se genera automáticamente cada vez que publicás cambios en la rama `main`.
 
 <!-- AUTO-CHANGELOG -->
+## v3.1 – Mejorar legibilidad del banner CWTech
+
+- Se reemplazó el dibujo poco legible por el texto «C  W   T  E  C  H» en celeste.
+- Se separaron claramente las letras para que CWTech se identifique al iniciar.
+- Se mantiene la versión y la fecha/hora debajo del nombre.
+
+
 
 <!-- commit:32de3d1423fe74d6c0d854c25ff9b53347d07d5e -->
 ### **docs: add v3.0 CWTech banner to changelog**
