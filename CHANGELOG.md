@@ -453,6 +453,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:1800997557b61d29a294e4aed3bb0fa94a819171 -->
+### **fix: restore working WPF audio backend pending compatible fallback**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+27 / -84)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/1800997557b61d29a294e4aed3bb0fa94a819171)
+
 <!-- commit:0431e12264bc150944e39aaee1b096318470c6bf -->
 ### **fix: optional native WAV playback without Windows Media Player**
 
