@@ -801,6 +801,20 @@ function Set-CWLanguage {
             'INFORME DEL SISTEMA'='SYSTEM REPORT'; 'EXPORTAR INFORME HTML'='EXPORT HTML REPORT'; 'Marcar todo'='Select all'; 'Desmarcar todo'='Deselect all'
             'APLICAR SELECCION'='APPLY SELECTION'; 'DESHACER SELECCION'='UNDO SELECTION'; 'Deshacer todo (registro)'='Undo all (log)'
             'Desinstalar TODO bloat'='REMOVE ALL BLOATWARE'; 'LIMPIAR TEMPORALES'='CLEAN TEMP FILES'
+            'Desactivar telemetria'='Disable telemetry'; 'Bloquear apps sugeridas / publicidad'='Block suggested apps / ads'; 'Desactivar Copilot / Recall'='Disable Copilot / Recall'
+            'Bloquear dominios de telemetria (hosts)'='Block telemetry domains (hosts)'; 'Desactivar Game DVR / capturas de fondo'='Disable Game DVR / background captures'
+            'Prioridad CPU/GPU para juegos (MMCSS)'='CPU/GPU priority for games (MMCSS)'; 'Plan de energia: Alto rendimiento'='Power plan: High performance'
+            'Red de baja latencia (Nagle off)'='Low-latency networking (Nagle off)'; 'Efectos visuales: rendimiento'='Visual effects: performance'; 'Barra de tareas limpia'='Clean taskbar'
+            'AllowTelemetry=0 + servicios DiagTrack/dmwappush deshabilitados'='AllowTelemetry=0 + DiagTrack/dmwappush services disabled'
+            'DisableWindowsConsumerFeatures=1 + sin contenido sugerido en Inicio'='DisableWindowsConsumerFeatures=1 + no suggested Start content'
+            'TurnOffWindowsCopilot=1, Recall (WindowsAI) deshabilitado'='TurnOffWindowsCopilot=1, Recall (WindowsAI) disabled'
+            'Anade entradas 0.0.0.0 a servidores de telemetria de Microsoft'='Adds 0.0.0.0 entries for Microsoft telemetry servers'
+            'Elimina la grabacion en segundo plano (libera GPU, mas FPS)'='Disables background recording (frees GPU resources)'
+            'Tarea Games: Priority 6, GPU 8, SFIO High, SystemResponsiveness 0'='Games task: Priority 6, GPU 8, SFIO High, SystemResponsiveness 0'
+            'Activa SCHEME_MIN, sin suspension en AC, hibernacion off'='Enables SCHEME_MIN, disables AC sleep and hibernation'
+            'TcpAckFrequency=1 y TCPNoDelay=1 en adaptadores activos'='Sets TcpAckFrequency=1 and TCPNoDelay=1 on active adapters'
+            'Transparencias y animaciones pesadas desactivadas'='Disables transparency and heavy animations'
+            'Quita widgets (TaskbarDa) y chat (TaskbarMn) de la barra'='Removes taskbar widgets (TaskbarDa) and chat (TaskbarMn)'
         }
     }
     foreach ($control in @(Get-CWVisualChildren -Parent $script:MainWindow)) {
@@ -809,6 +823,21 @@ function Set-CWLanguage {
                 $value = $control.$property
                 if ($value -is [string] -and $map['es'].ContainsKey($value)) { $control.$property = $map[$Language][$value] }
             } catch { }
+        }
+    }
+    if ($script:CheckBoxes -and $script:Catalog) {
+        foreach ($item in $script:Catalog) {
+            $cb = $script:CheckBoxes[$item.Id]
+            if (-not $cb) { continue }
+            $name = [string]$item.Name
+            $desc = [string]$item.Desc
+            if ($Language -eq 'en') {
+                if ($map['en'].ContainsKey($name)) { $name = $map['en'][$name] }
+                if ($map['en'].ContainsKey($desc)) { $desc = $map['en'][$desc] }
+                elseif ($item.Id -like 'Appx:*') { $desc = $desc -replace '^Desinstala ', 'Uninstalls ' -replace '\(todos los usuarios \+ provisioned\)', '(all users + provisioned)' }
+            }
+            $cb.Content = "$name  -  $desc"
+            $cb.ToolTip = $desc
         }
     }
 }
