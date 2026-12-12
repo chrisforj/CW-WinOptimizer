@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:6e71e778bbf7b7b3968895b149590adc9b1954fa -->
+### **Document login sound effects**
+
+- `~ CHANGELOG.md` (+2 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/6e71e778bbf7b7b3968895b149590adc9b1954fa)
+
 <!-- commit:331058c50760bd670431818beaf5fe94a53eb987 -->
 ### **Document stronger login backlight**
 
