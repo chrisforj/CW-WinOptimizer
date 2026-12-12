@@ -1796,18 +1796,38 @@ function Build-GUI {
             foreach ($cpu in @(Get-CimInstance Win32_Processor -ErrorAction Stop)) { $lines.Add("CPU: $($cpu.Name)") }
             foreach ($gpu in @(Get-CimInstance Win32_VideoController -ErrorAction Stop)) {
                 $lines.Add("GPU: $($gpu.Name) | Driver: $($gpu.DriverVersion)")
-                if ($gpu.CurrentHorizontalResolution -and $gpu.CurrentVerticalResolution) { $lines.Add("Display: $($gpu.CurrentHorizontalResolution)x$($gpu.CurrentVerticalResolution) | $($gpu.CurrentRefreshRate) Hz") }
+
             }
+            try {
+                $monitors = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction Stop | Where-Object Active)
+                $modes = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorListedSupportedSourceModes -ErrorAction SilentlyContinue)
+                foreach ($monitor in $monitors) {
+                    $name = -join @($monitor.UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
+                    if (-not $name) { $name = 'Unknown monitor' }
+                    $mode = $modes | Where-Object { $_.InstanceName -eq $monitor.InstanceName } | Select-Object -First 1
+                    $rates = @($mode.MonitorSourceModes | ForEach-Object { if ($_.VerticalRefreshRateDenominator) { [math]::Round($_.VerticalRefreshRateNumerator / $_.VerticalRefreshRateDenominator, 1) } })
+                    $maxRate = ($rates | Measure-Object -Maximum).Maximum
+                    $lines.Add("Monitor: $name | EDID maximum refresh: $(if ($maxRate) { "$maxRate Hz" } else { 'Unavailable' })")
+                }
+                Add-Type -AssemblyName System.Windows.Forms
+                foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
+                    $role = if ($screen.Primary) { 'Primary' } else { 'Secondary' }
+                    $lines.Add("Display: $($screen.DeviceName) | $role | $($screen.Bounds.Width)x$($screen.Bounds.Height)")
+                }
+            } catch { $lines.Add('Monitor details unavailable') }
             $ram = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop)
             $total = ($ram | Measure-Object Capacity -Sum).Sum
             $speeds = ($ram | ForEach-Object { if ($_.ConfiguredClockSpeed) { $_.ConfiguredClockSpeed } else { $_.Speed } } | Sort-Object -Unique) -join ', '
             $lines.Add("RAM: $([math]::Round($total / 1GB, 1)) GB | $speeds MT/s")
             $board = Get-CimInstance Win32_BaseBoard -ErrorAction Stop | Select-Object -First 1
-            $bios = Get-CimInstance Win32_BIOS -ErrorAction Stop | Select-Object -First 1
+            $bios = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
+            $biosReg = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS' -ErrorAction SilentlyContinue
+            $biosVersion = @($bios.SMBIOSBIOSVersion; $biosReg.BIOSVersion; $bios.Version) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | Select-Object -First 1
+            if (-not $biosVersion) { $biosVersion = 'Unavailable' }
             $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
             $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
             $lines.Add("Motherboard: $($board.Manufacturer) $($board.Product)")
-            $lines.Add("BIOS: $($bios.SMBIOSBIOSVersion)")
+            $lines.Add("BIOS: $biosVersion")
             $lines.Add("OS: $($os.Caption) | $($cv.DisplayVersion) | Build $($os.BuildNumber) | $($os.OSArchitecture)")
             [System.Windows.Clipboard]::SetText(($lines -join [Environment]::NewLine))
             Write-Log 'System info copied / Informacion del sistema copiada.' 'Green'
