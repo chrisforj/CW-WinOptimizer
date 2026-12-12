@@ -1154,10 +1154,22 @@ function Set-CWTheme {
 
     $Window.Background = $brushConverter.ConvertFromString($bg)
 
+    # Las banderas son imagenes vectoriales con colores propios: excluir
+    # tanto sus botones como los Canvas internos para que el tema no los pinte.
+    $flagButtons = @(
+        $Window.FindName('BtnLanguageToggle'),
+        $Window.FindName('BtnEnglishQuick')
+    ) | Where-Object { $null -ne $_ }
+    $flagCanvases = @($flagButtons | ForEach-Object {
+        if ($_.Content -is [System.Windows.Controls.Canvas]) { $_.Content }
+    })
+
     # Reaplica los colores desde una paleta fija. No consulta el color anterior:
     # así los cambios repetidos entre temas no acumulan colores incorrectos.
     foreach ($control in @(Get-CWVisualChildren -Parent $Window)) {
         if ($null -eq $control) { continue }
+        if (@($flagButtons | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
+        if (@($flagCanvases | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
 
         if ($control -is [System.Windows.Controls.TextBlock]) {
             $control.Foreground = $brushConverter.ConvertFromString($fg)
