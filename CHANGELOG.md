@@ -300,6 +300,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:77fb1bd002bef1555febdf212a29f502c2c7284c -->
+### **docs: record v8.7 automatic local music setup**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/77fb1bd002bef1555febdf212a29f502c2c7284c)
+
 <!-- commit:20f1b1af2825c9302486d59561affb7b68f0fee7 -->
 ### **docs: record v8.6 local default audio**
 
