@@ -1,3 +1,9 @@
+## v5.7 – Corrección JSON
+
+- Enumera individualmente los elementos de inventario e historial al leer JSON.
+- Filtra registros con nombres no escalares y conserva una copia de seguridad antes de limpiar el historial.
+- Pendiente de validación en Windows.
+
 ## v5.6 – Detección externa
 
 - Inventario persistente de programas registrados en Windows.
