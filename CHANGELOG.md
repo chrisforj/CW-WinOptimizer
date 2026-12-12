@@ -1,3 +1,9 @@
+## v7.7 – Indicador de estado
+
+- Eliminado el botón de prueba LED y la simulación de errores.
+- Conservado el indicador animado y los estados reales en español e inglés.
+- Pendiente de pruebas en Windows.
+
 ## v7.6 – Estado bilingüe
 
 - Diferencia Error detectado / Error detected de Error simulado / Simulated error.
