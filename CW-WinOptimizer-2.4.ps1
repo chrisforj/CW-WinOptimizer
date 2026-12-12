@@ -603,16 +603,11 @@ function Initialize-HardwareSensors {
 function Add-TemperatureSensorsFromHardware {
     param(
         [Parameter(Mandatory=$true)]$Hardware,
-        [object]$SensorRows,
         [string]$ParentName = ''
     )
-    # PowerShell puede desenvolver una lista generica vacia al enlazar parametros.
-    # Recibimos el argumento como object y recuperamos la lista original si viene envuelta.
-    if ($SensorRows -is [array] -and $SensorRows.Count -eq 1 -and $SensorRows[0] -is [System.Collections.Generic.List[object]]) {
-        $SensorRows = $SensorRows[0]
-    }
-    if ($null -eq $SensorRows) {
-        $SensorRows = New-Object 'System.Collections.Generic.List[object]'
+    # La lista se mantiene en el ambito del script para evitar el enlace de colecciones vacias.
+    if ($null -eq $script:CurrentSensorRows) {
+        $script:CurrentSensorRows = New-Object 'System.Collections.Generic.List[object]'
     }
     try { $Hardware.Update() } catch { }
     $hardwareName = [string]$Hardware.Name
@@ -621,7 +616,7 @@ function Add-TemperatureSensorsFromHardware {
     foreach ($sensor in @($Hardware.Sensors)) {
         if ([string]$sensor.SensorType -ne 'Temperature' -or $null -eq $sensor.Value) { continue }
         $value = [math]::Round([double]$sensor.Value, 1)
-        $SensorRows.Add([PSCustomObject]@{
+        $script:CurrentSensorRows.Add([PSCustomObject]@{
             Hardware = $hardwareName
             Sensor = [string]$sensor.Name
             Temperature = $value
@@ -629,18 +624,19 @@ function Add-TemperatureSensorsFromHardware {
         })
     }
     foreach ($sub in @($Hardware.SubHardware)) {
-        Add-TemperatureSensorsFromHardware -Hardware $sub -SensorRows (,$SensorRows) -ParentName $hardwareName
+        Add-TemperatureSensorsFromHardware -Hardware $sub -ParentName $hardwareName
     }
 }
+
 function Get-HardwareTemperatures {
-    $rows = New-Object 'System.Collections.Generic.List[object]'
+    $script:CurrentSensorRows = New-Object 'System.Collections.Generic.List[object]'
     $result = [ordered]@{ CPU = $null; GPU = $null; Sensors = @() }
     if (-not $script:SensorComputer -and -not (Initialize-HardwareSensors)) { return [PSCustomObject]$result }
     try {
         foreach ($hardware in @($script:SensorComputer.Hardware)) {
-            Add-TemperatureSensorsFromHardware -Hardware $hardware -SensorRows (,$rows)
+            Add-TemperatureSensorsFromHardware -Hardware $hardware
         }
-        $result.Sensors = @($rows | Sort-Object Hardware, Sensor -Unique)
+        $result.Sensors = @($script:CurrentSensorRows | Sort-Object Hardware, Sensor -Unique)
         $cpuRows = @($result.Sensors | Where-Object { $_.Type -match 'Cpu' })
         $gpuRows = @($result.Sensors | Where-Object { $_.Type -match '^Gpu' })
         $preferredCpu = $cpuRows | Where-Object { $_.Sensor -match 'Package|Tctl|Tdie|CPU' } | Select-Object -First 1
@@ -651,6 +647,8 @@ function Get-HardwareTemperatures {
         if ($preferredGpu) { $result.GPU = $preferredGpu.Temperature }
     } catch {
         Write-Log "Aviso leyendo sensores: $($_.Exception.Message)" 'Yellow'
+    } finally {
+        $script:CurrentSensorRows = $null
     }
     return [PSCustomObject]$result
 }
