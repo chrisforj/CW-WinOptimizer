@@ -509,6 +509,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ee16e42dcfd93a92f550e63a2f7463ef8195f841 -->
+### **docs: record sensor compatibility and WinGet fixes**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ee16e42dcfd93a92f550e63a2f7463ef8195f841)
+
 <!-- commit:40f75564109c1ab019e5dbe9c972266a6558105d -->
 ### **fix(debloat): verify installed package and report WinGet exit details v9.13.3**
 
