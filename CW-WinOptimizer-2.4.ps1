@@ -794,8 +794,12 @@ function New-CWFlagPolygon {
 }
 
 function Set-CWLanguageFlag {
-    param([ValidateSet('es','en')][string]$Language)
-    if (-not $script:LanguageToggle) { return }
+    param(
+        [ValidateSet('es','en')][string]$Language,
+        [System.Windows.Controls.Button]$TargetButton
+    )
+    if (-not $TargetButton) { $TargetButton = $script:LanguageToggle }
+    if (-not $TargetButton) { return }
 
     # Iconos vectoriales WPF: no dependen de emojis ni de fuentes instaladas.
     $canvas = New-Object System.Windows.Controls.Canvas
@@ -837,13 +841,13 @@ function Set-CWLanguageFlag {
         [void]$canvas.Children.Add($redH)
     }
 
-    $script:LanguageToggle.Content = $canvas
-    $script:LanguageToggle.ToolTip = if ($Language -eq 'es') {
+    $TargetButton.Content = $canvas
+    $TargetButton.ToolTip = if ($Language -eq 'es') {
         'Idioma actual: Español. Click para cambiar a English.'
     } else {
         'Current language: English. Click to switch to Español.'
     }
-    $script:LanguageToggle.UpdateLayout()
+    $TargetButton.UpdateLayout()
 }
 
 function Set-CWLanguage {
@@ -1255,7 +1259,8 @@ function Build-GUI {
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
-        <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="CAMBIAR IDIOMA / SWITCH LANGUAGE - Pulsa esta bandera para cambiar entre Español e English / Click this flag to switch between Spanish and English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,8,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="CAMBIAR IDIOMA / SWITCH LANGUAGE - Pulsa esta bandera para cambiar entre Español e English / Click this flag to switch between Spanish and English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,4,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <Button x:Name="BtnEnglishQuick" Content="🇬🇧" ToolTip="Cambiar directamente a English" Width="38" Height="32" Margin="0,2,8,2" Padding="2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
       </StackPanel>
     </Grid>
@@ -1407,6 +1412,7 @@ function Build-GUI {
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
     $btnExportReport = $window.FindName('BtnExportReport')
     $languageToggle = $window.FindName('BtnLanguageToggle')
+    $script:EnglishQuickButton = $window.FindName('BtnEnglishQuick')
     $script:MainWindow = $window
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
     if ($btnThemeToggle) {
@@ -1449,6 +1455,11 @@ function Build-GUI {
     # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
     $script:LanguageToggle = $languageToggle
     Set-CWLanguage -Language 'es'
+    # Bandera inglesa fija en miniatura: permite seleccionar English directamente.
+    if ($script:EnglishQuickButton) {
+        Set-CWLanguageFlag -Language 'en' -TargetButton $script:EnglishQuickButton
+        $script:EnglishQuickButton.Add_Click({ Set-CWLanguage -Language 'en' })
+    }
     $btnUndo.Add_Click({ Invoke-UndoSelected })
     $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
     $btnBloatAll.Add_Click({
