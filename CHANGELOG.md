@@ -1,3 +1,9 @@
+## v9.13.3 - SMART UI 2
+- Tarjetas compactas alineadas a la izquierda y revision visible con hora de lectura.
+- Temporizador condicionado a la seleccion de la pestaña Discos.
+- Pendiente prueba Windows; no modifica la fuente de temperatura.
+- Commit: 557f818419069c7097b879a28008427adfea1439.
+
 ## v9.13.3 - Correccion BOM
 - Elimina el caracter BOM inicial del script para ejecucion mediante irm e iex.
 - Commit: 79878f4444c9485b68fbb2baec5169b8399175e4.
