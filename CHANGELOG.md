@@ -453,6 +453,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:d31a839c9ed1983d0b648f6f5f5336c03df1d0e6 -->
+### **feat: optimized mode lightning toggle and cached static diagnostics**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+27 / -2)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/d31a839c9ed1983d0b648f6f5f5336c03df1d0e6)
+
 <!-- commit:c7c13b00a2a5bd8d01da06dea17839b7f67498de -->
 ### **docs: record diagnostic countdown**
 
