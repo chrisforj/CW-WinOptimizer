@@ -453,6 +453,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0431e12264bc150944e39aaee1b096318470c6bf -->
+### **fix: optional native WAV playback without Windows Media Player**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+84 / -27)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0431e12264bc150944e39aaee1b096318470c6bf)
+
 <!-- commit:161a03473c64001cd530ca1a7a8b9ec9d1b5fcea -->
 ### **fix: restrict sidebar hover to header border rather than tab content**
 
