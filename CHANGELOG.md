@@ -491,6 +491,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:5d068737bb553bac67364152ac43fea5214344ba -->
+### **fix(debloat): unified group cards and preserve action colors after theme application v9.13.3**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+22 / -11)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/5d068737bb553bac67364152ac43fea5214344ba)
+
 <!-- commit:ac7c9fd87ec006af9bca7d30c6a94165f008de20 -->
 ### **docs: record AppX recovery test revision**
 
