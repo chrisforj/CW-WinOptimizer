@@ -4,6 +4,17 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v2.7 – Selector de idioma y banderas
+
+- Se dejó una sola bandera visible en el botón de idioma.
+- Se muestra la bandera de España cuando la interfaz está en español.
+- Se muestra la bandera del Reino Unido cuando la interfaz está en inglés.
+- Se eliminaron los controles duplicados de cambio rápido de idioma.
+- Se mantienen los colores originales de las banderas al alternar entre tema claro y oscuro.
+- Se conserva el cambio de idioma de toda la interfaz entre español e inglés.
+
+
+
 <!-- commit:8c91417d03bd518705b18ec78d67d323b7576ba1 -->
 ### **Fix single language flag and preserve original flag colors**
 
