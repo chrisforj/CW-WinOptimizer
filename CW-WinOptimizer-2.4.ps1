@@ -3134,7 +3134,8 @@ Get-CWDiagnosticData'
 
 
 
-    # Built-in tracks are PCM WAV: use native Windows waveform audio, not WMP.
+    $script:MusicPlayer = New-Object System.Windows.Media.MediaPlayer
+    $script:MusicPlayer.Volume = 0.2
     $script:MusicPlaying = $false
     $script:MusicPath = $null
     $script:MusicName = 'Music'
@@ -3143,98 +3144,41 @@ Get-CWDiagnosticData'
     $script:MusicPlay = $window.FindName('MusicPlay')
     $script:MusicMute = $window.FindName('MusicMute')
     $script:MusicPercent = $window.FindName('MusicPercent')
-    $script:MusicNativeOpen = $false
-    $script:MusicNativeMuted = $false
-    $script:MusicNativeVolume = 200
-    try {
-        if (-not ('CWNativeAudio' -as [type])) {
-            Add-Type -TypeDefinition @'
-using System;
-using System.Text;
-using System.Runtime.InteropServices;
-public static class CWNativeAudio {
-    [DllImport("winmm.dll", CharSet=CharSet.Unicode)]
-    static extern uint mciSendString(string command, StringBuilder result, int length, IntPtr callback);
-    public static string Command(string command) {
-        var result = new StringBuilder(512);
-        uint error = mciSendString(command, result, result.Capacity, IntPtr.Zero);
-        if (error != 0) throw new InvalidOperationException("Windows audio error " + error);
-        return result.ToString();
-    }
-}
-'@ -ErrorAction Stop
-        }
-    } catch { Write-Log 'Optional audio unavailable.' 'Yellow' }
-    $script:CloseMusic = {
-        if ($script:MusicNativeOpen) { try { [void][CWNativeAudio]::Command('close cw_music') } catch {} }
-        $script:MusicNativeOpen = $false
+    $script:MusicPlayer.Add_MediaEnded({ $script:MusicPlayer.Position = [TimeSpan]::Zero; if ($script:MusicPlaying) { $script:MusicPlayer.Play() } })
+    $script:MusicPlayer.Add_MediaFailed({
+        param($sender,$eventArgs)
         $script:MusicPlaying = $false
-    }
-    $script:SetMusicVolume = {
-        if ($script:MusicNativeOpen) {
-            $v = if ($script:MusicNativeMuted) { 0 } else { $script:MusicNativeVolume }
-            try { [void][CWNativeAudio]::Command("setaudio cw_music volume to $v") } catch {
-                # Some waveform drivers do not expose MCI volume. Stop rather than play at an unexpected level.
-                & $script:CloseMusic
-                $script:MusicPlay.Content = 'Play'
-                $script:MusicTitle.ToolTip = 'Audio volume control unavailable'
-            }
-        }
-    }
+        $script:MusicPlay.Content = 'Play'
+        $script:MusicTitle.Text = 'Audio error'
+        $detail = [string]$eventArgs.ErrorException.Message
+        $script:MusicTitle.ToolTip = $detail
+        Write-Log ("Optional audio unavailable: " + $detail) 'Yellow'
+        $script:MusicPlayer.Close()
+    })
     $script:StartMusic = {
         if (-not $script:MusicPath -or -not (Test-Path -LiteralPath $script:MusicPath -PathType Leaf)) { return }
-        try {
-            & $script:CloseMusic
-            $resolvedAudio = (Get-Item -LiteralPath $script:MusicPath -ErrorAction Stop).FullName
-            [void][CWNativeAudio]::Command(('open "{0}" type waveaudio alias cw_music' -f $resolvedAudio))
-            $script:MusicNativeOpen = $true
-            & $script:SetMusicVolume
-            if (-not $script:MusicNativeOpen) { throw 'Audio volume control unavailable' }
-            [void][CWNativeAudio]::Command('play cw_music from 0')
-            $script:MusicPlaying = $true
-            $script:MusicPlay.Content = 'Pause'
-            $script:MusicTitle.Text = $script:MusicName
-        } catch {
-            & $script:CloseMusic
-            $script:MusicPlay.Content = 'Play'
-            $script:MusicTitle.ToolTip = $_.Exception.Message
-            Write-Log ('Optional audio unavailable: ' + $_.Exception.Message) 'Yellow'
-        }
+        $resolvedAudio = (Get-Item -LiteralPath $script:MusicPath -ErrorAction Stop).FullName
+        $audioUri = [System.Uri]::new($resolvedAudio, [System.UriKind]::Absolute)
+        $script:MusicPlayer.Open($audioUri)
+        $script:MusicPlayer.Play()
+        $script:MusicPlaying = $true
+        $script:MusicPlay.Content = 'Pause'
+        $script:MusicTitle.Text = $script:MusicName
     }
     $script:MusicPlay.Add_Click({
-        try {
-            if ($script:MusicPlaying) {
-                [void][CWNativeAudio]::Command('pause cw_music')
-                $script:MusicPlaying = $false
-                $script:MusicPlay.Content = 'Play'
-            } elseif ($script:MusicNativeOpen) {
-                [void][CWNativeAudio]::Command('play cw_music')
-                $script:MusicPlaying = $true
-                $script:MusicPlay.Content = 'Pause'
-            } else { & $script:SelectBuiltInMusic $script:CurrentTrack }
-        } catch { & $script:CloseMusic; $script:MusicPlay.Content = 'Play' }
+        if ($script:MusicPlaying) { $script:MusicPlayer.Pause(); $script:MusicPlaying = $false; $script:MusicPlay.Content = 'Play' }
+        elseif ($script:MusicPlayer.Source) { $script:MusicPlayer.Play(); $script:MusicPlaying = $true; $script:MusicPlay.Content = 'Pause' }
+        else { & $script:SelectBuiltInMusic $script:CurrentTrack }
     })
     $script:MusicMute.Add_Click({
-        $script:MusicNativeMuted = -not $script:MusicNativeMuted
-        & $script:SetMusicVolume
-        $script:MusicMute.Content = if ($script:MusicNativeMuted) { 'Unmute' } else { 'Mute' }
+        $script:MusicPlayer.IsMuted = -not $script:MusicPlayer.IsMuted
+        $script:MusicMute.Content = if ($script:MusicPlayer.IsMuted) { 'Unmute' } else { 'Mute' }
     })
     $window.FindName('MusicVolume').Add_ValueChanged({
         param($sender,$eventArgs)
-        $script:MusicNativeVolume = [int]($sender.Value * 10)
-        & $script:SetMusicVolume
+        $script:MusicPlayer.Volume = $sender.Value / 100
         $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
     })
-    $script:MusicLoopTimer = New-Object System.Windows.Threading.DispatcherTimer
-    $script:MusicLoopTimer.Interval = [TimeSpan]::FromSeconds(1)
-    $script:MusicLoopTimer.Add_Tick({
-        if ($script:MusicPlaying -and $script:MusicNativeOpen) {
-            try {
-                if ([CWNativeAudio]::Command('status cw_music mode') -eq 'stopped') { [void][CWNativeAudio]::Command('play cw_music from 0') }
-            } catch { & $script:CloseMusic; $script:MusicPlay.Content = 'Play' }
-        }
-    })
-    $script:MusicLoopTimer.Start()
     $script:SelectBuiltInMusic = {
     param([ValidateRange(0,3)][int]$track)
     $script:CurrentTrack = $track
@@ -3294,7 +3238,7 @@ public static class CWNativeAudio {
     if (Test-Path -LiteralPath $defaultAudio -PathType Leaf) {
         $script:MusicPath = $defaultAudio
         $script:MusicName = $names[$track]
-        & $script:CloseMusic
+        $script:MusicPlayer.Close()
         & $script:StartMusic
         Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\built-in-track.txt') -Value $track -ErrorAction SilentlyContinue
     }
@@ -3324,8 +3268,7 @@ public static class CWNativeAudio {
     & $script:SelectBuiltInMusic $trackIndex
 
     $window.Add_Closed({
-        if ($script:MusicLoopTimer) { $script:MusicLoopTimer.Stop() }
-        & $script:CloseMusic
+        if ($script:MusicPlayer) { $script:MusicPlayer.Close() }
         if ($script:ActivityTimer) { $script:ActivityTimer.Stop() }
         if ($script:InventoryTimer) { $script:InventoryTimer.Stop() }
         if ($script:ClockTimer) { $script:ClockTimer.Stop() }
