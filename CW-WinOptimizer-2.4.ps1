@@ -2584,21 +2584,47 @@ Get-CWDiagnosticData'
                 [void]$layout.Children.Add($installButton)
                 $icon = New-Object Windows.Controls.TextBlock
                 $icon.FontFamily = 'Segoe MDL2 Assets'
-                $glyph = switch -Regex ([string]$item.Appx) {
-                    'Photos' { 0xEB9F; break }
-                    'Calculator' { 0xE8EF; break }
-                    'Camera' { 0xE722; break }
-                    'Clipchamp|ZuneVideo' { 0xE714; break }
-                    'Alarms' { 0xE916; break }
-                    'Notepad|StickyNotes' { 0xE70B; break }
-                    'Paint|ScreenSketch' { 0xE790; break }
-                    'Xbox|GamingApp' { 0xE7FC; break }
-                    'SoundRecorder|ZuneMusic' { 0xE720; break }
-                    'YourPhone|CrossDevice' { 0xE8EA; break }
-                    'communicationsapps|Outlook' { 0xE715; break }
-                    '549981C3F5F10|Teams|Skype' { 0xE8BD; break }
-                    'Weather' { 0xE9C9; break }
-                    'GetHelp|QuickAssist' { 0xE897; break }
+                $glyph = switch ([string]$item.Appx) {
+                    'MicrosoftWindows.CrossDevice' { 0xE8EA; break }
+                    'Microsoft.Copilot' { 0xE945; break }
+                    'Microsoft.Windows.DevHome' { 0xE943; break }
+                    'Microsoft.WindowsCalculator' { 0xE8EF; break }
+                    'Microsoft.WindowsAlarms' { 0xE916; break }
+                    'Microsoft.WindowsNotepad' { 0xE70B; break }
+                    'Microsoft.Paint' { 0xE790; break }
+                    'Microsoft.Windows.Photos' { 0xEB9F; break }
+                    'MicrosoftCorporationII.QuickAssist' { 0xE897; break }
+                    'Microsoft.ScreenSketch' { 0xE8C6; break }
+                    'Microsoft.WindowsSoundRecorder' { 0xE720; break }
+                    'Microsoft.GamingApp' { 0xE7FC; break }
+                    'Microsoft.XboxGamingOverlay' { 0xE7FC; break }
+                    'Microsoft.XboxIdentityProvider' { 0xE77B; break }
+                    'Microsoft.XboxSpeechToTextOverlay' { 0xE720; break }
+                    'Microsoft.Xbox.TCUI' { 0xE8D7; break }
+                    'MSTeams' { 0xE902; break }
+                    'Microsoft.549981C3F5F10' { 0xE91C; break }
+                    'Microsoft.BingNews' { 0xE900; break }
+                    'Microsoft.BingWeather' { 0xE9C9; break }
+                    'Microsoft.GetHelp' { 0xE897; break }
+                    'Microsoft.Getstarted' { 0xE82F; break }
+                    'Microsoft.MicrosoftOfficeHub' { 0xE8A5; break }
+                    'Microsoft.MicrosoftSolitaireCollection' { 0xE7FC; break }
+                    'Microsoft.MixedReality.Portal' { 0xE7B8; break }
+                    'Microsoft.People' { 0xE77B; break }
+                    'Microsoft.SkypeApp' { 0xE8BD; break }
+                    'Microsoft.Todos' { 0xE73A; break }
+                    'Microsoft.WindowsFeedbackHub' { 0xE939; break }
+                    'Microsoft.WindowsMaps' { 0xE707; break }
+                    'Microsoft.YourPhone' { 0xE8EA; break }
+                    'Microsoft.ZuneMusic' { 0xE8D6; break }
+                    'Microsoft.ZuneVideo' { 0xE714; break }
+                    'Microsoft.PowerAutomateDesktop' { 0xE8AB; break }
+                    'MicrosoftTeams' { 0xE902; break }
+                    'Clipchamp.Clipchamp' { 0xE714; break }
+                    'Microsoft.OutlookForWindows' { 0xE715; break }
+                    'Microsoft.MicrosoftStickyNotes' { 0xE70B; break }
+                    'microsoft.windowscommunicationsapps' { 0xE715; break }
+                    'Microsoft.WindowsCamera' { 0xE722; break }
                     default { 0xE7B8 }
                 }
                 $icon.Text = [string][char]$glyph
