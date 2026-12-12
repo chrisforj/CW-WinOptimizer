@@ -1,3 +1,9 @@
+## v4.7 – Indicadores de peso
+
+- Colores en la columna MB según tamaño estimado: verde oscuro <100 MB, verde claro <500 MB, amarillo <1000 MB, rojo desde 1000 MB.
+- Tamaño desconocido sin estimación inventada.
+- Pendiente de validación visual en Windows.
+
 ## v4.6 – Revision de carpetas
 
 - Permite revisar y confirmar carpetas de instalación registradas cuyo nombre difiere del programa.
