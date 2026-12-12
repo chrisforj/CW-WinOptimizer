@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:96fd2cfa341b6618629d78963f79dc02447154c4 -->
+### **v9.13.4 – Replace WMP audio with native WAV playback**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+70 / -28)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/96fd2cfa341b6618629d78963f79dc02447154c4)
+
 <!-- commit:94dfa911f4c38ae2b1372d127cd82e2709669581 -->
 ### **Document gaming power plan translation fix**
 
