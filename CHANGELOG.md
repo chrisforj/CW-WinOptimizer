@@ -1,3 +1,9 @@
+## v7.4 – Logo circular
+
+- Recorte circular WPF del logo del encabezado, con esquinas transparentes.
+- Conserva imagen original y tamaño de 46 px; no modifica el archivo fuente ni el icono de ventana.
+- Pendiente de pruebas visuales en Windows.
+
 ## v7.3 – Detección ampliada de errores
 
 - Incluye avisos de sensores, dashboard, recursos, energía, historial e inventario según mensajes registrados.
