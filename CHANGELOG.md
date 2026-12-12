@@ -1,3 +1,11 @@
+## v5.5 – Diagnóstico de historial
+
+- Inicializa el archivo JSON sin sobrescribir historial existente.
+- Registra ruta y confirmación de guardado.
+- Admite desaparición de la entrada original como señal adicional.
+- Mensaje bilingüe para historial vacío.
+- Pendiente de pruebas Windows; no recupera registros anteriores inexistentes.
+
 ## v5.4 – Corrección de historial
 
 - Guarda resultados de desinstalación con códigos 0, 1641 y 3010 aunque permanezca la entrada original.
