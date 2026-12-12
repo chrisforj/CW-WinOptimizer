@@ -1,5 +1,11 @@
 
 
+## v9.13.6 — Etiquetas de licencia
+- Se elimina el texto redundante CW-WinOptimizer | FREE / PRO del login.
+- Tras autenticar, se muestra FREE plateado o PRO dorado con corona según la licencia verificada.
+- Commit: 374e5103f2c4ea3826b65ce303192b97fbddfcc1.
+
+
 ## v9.13.5 — Login Black & Gold
 - Encabezado CW TECH con reflejo metálico animado cada 2,8 segundos.
 - Línea divisoria dorada y subtítulo WINOPTIMIZER.
