@@ -1,0 +1,35 @@
+name: Build Windows EXE
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'CW-WinOptimizer-2.4.ps1'
+      - '.github/workflows/build-exe.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PowerShell syntax
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'CW-WinOptimizer-2.4.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { throw ($errors | Out-String) }
+      - name: Compile
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module ps2exe -RequiredVersion 1.0.17 -Scope CurrentUser -Force
+          Import-Module ps2exe
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Invoke-ps2exe -inputFile CW-WinOptimizer-2.4.ps1 -outputFile dist/CW-WinOptimizer.exe -x64 -STA -requireAdmin -title CW-WinOptimizer
+          if (!(Test-Path dist/CW-WinOptimizer.exe)) { throw 'Build failed' }
+          (Get-FileHash dist/CW-WinOptimizer.exe -Algorithm SHA256).Hash | Set-Content dist/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CW-WinOptimizer-Windows
+          path: dist/
