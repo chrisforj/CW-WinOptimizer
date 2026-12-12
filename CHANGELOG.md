@@ -1,3 +1,10 @@
+## v6.2 – Diagnóstico de firma digital
+
+- Ventana oscura con aviso amarillo, nombre del archivo y motivo de bloqueo en ES/EN.
+- Detalles Authenticode con ruta, estado y mensaje de Windows.
+- Conserva bloqueo de firmas ausentes o inválidas y confirmación verde para firmas válidas.
+- Pendiente de pruebas Windows.
+
 ## v6.1 – Confirmación visual
 
 - Ventana personalizada oscura con título dorado, ruta y firmante.
