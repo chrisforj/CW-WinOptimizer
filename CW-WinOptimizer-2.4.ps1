@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13.4'
+$script:Version     = '9.13.5'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -4235,7 +4235,12 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <Rectangle x:Name="CWLogoGlow" Width="80" Height="80" IsHitTestVisible="False" Panel.ZIndex="2"/>
 <Image x:Name="CWLoginLogo" Width="80" Height="80" Stretch="Uniform" Panel.ZIndex="1"/>
 </Grid>
-<TextBlock Text="CW TECH" Foreground="#D4AF37" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+<TextBlock x:Name="CWMetalTitle" Text="CW TECH" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,0">
+<TextBlock.Foreground><LinearGradientBrush StartPoint="0,0.3" EndPoint="1,0.7"><GradientStop Color="#A17A32" Offset="0"/><GradientStop Color="#D4AF60" Offset="0.35"/><GradientStop Color="#FFF1B7" Offset="0.5"/><GradientStop Color="#D4AF60" Offset="0.65"/><GradientStop Color="#A17A32" Offset="1"/></LinearGradientBrush></TextBlock.Foreground>
+<TextBlock.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(TextBlock.Foreground).(LinearGradientBrush.GradientStops)[2].(GradientStop.Offset)" From="0" To="1" Duration="0:0:2.8"/></Storyboard></BeginStoryboard></EventTrigger></TextBlock.Triggers>
+</TextBlock>
+<Rectangle Width="220" Height="1" Margin="0,10,0,7" HorizontalAlignment="Center"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#B9954B" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+<TextBlock Text="W I N O P T I M I Z E R" Foreground="#C9AC6B" FontSize="10" HorizontalAlignment="Center"/>
 <TextBlock Text="CW-WinOptimizer | FREE / PRO" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,15,0,24"/>
 <TextBlock Text="Correo / Email" Foreground="#CCCCCC" FontWeight="SemiBold"/>
 <Border Background="White" CornerRadius="5" Margin="0,10,0,12" Padding="7,0"><TextBox x:Name="Email" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
