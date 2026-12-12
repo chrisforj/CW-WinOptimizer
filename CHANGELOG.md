@@ -1,3 +1,9 @@
+## v9.13.3 - Discos: icono y lectura SMART
+- Restaura el icono lateral y agrega hora de ultima lectura y consulta al entrar al menu.
+- Consulta SMART opcional mediante smartctl ya instalado, con coincidencia de numero de serie; conserva alternativa Windows.
+- Pendiente validacion Windows y compatibilidad SN770.
+- Commit: 8c1af7f47bb232df75c5a6f53c8e1fb5ed068ca8.
+
 ## v9.13.3 - Discos y cola Debloat
 - Nueva pestaña Discos con consulta de inventario y contadores de fiabilidad en segundo plano, solo lectura.
 - Cola secuencial de instalaciones WinGet seleccionadas, confirmacion conjunta y contador pendiente.
