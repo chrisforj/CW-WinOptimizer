@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.12.1'
+$script:Version     = '9.12.2'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2182,7 +2182,17 @@ Get-CWDiagnosticData'
             $script:CWDiagPoll.Stop()
             try {
                 $result = @($script:CWDiagJob.EndInvoke($script:CWDiagAsync))
-                if ($result.Count -eq 3) { Render-CWDiagnostics $result; $script:DiagAutoFlashUntil = [datetime]::UtcNow.AddSeconds(1) }
+                $groups = @($result | Where-Object { $_.PSObject.BaseObject -is [string] -and [string]$_ -match ':' })
+                if ($groups.Count -ge 3) {
+                    Render-CWDiagnostics @($groups | Select-Object -Last 3)
+                    $script:DiagAutoFlashUntil = [datetime]::UtcNow.AddSeconds(1)
+                } else {
+                    $details = ($script:CWDiagJob.Streams.Error | ForEach-Object { $_.ToString() }) -join '; '
+                    Write-Log ("Diagnostic worker returned " + $groups.Count + " groups: " + $details) 'Yellow'
+                    if (-not $script:DiagControls[0].Text) {
+                        Render-CWDiagnostics @("BIOS: N/D`nBIOS Mode: N/D`nResizable BAR: N/D`nVirtualization firmware: N/D`nMonitor: N/D","Hardware-accelerated GPU scheduling: N/D`nWindows Game Mode: N/D","Secure Boot: N/D`nTest signing: N/D`nVirtualization-based security: N/D`nMemory integrity: N/D`nTPM: N/D")
+                    }
+                }
             } catch { Write-Log "Diagnostic refresh failed: $($_.Exception.Message)" 'Yellow' }
             finally { $script:CWDiagJob.Dispose(); $script:CWDiagJob = $null; Sync-CWDiagAutoTimer }
         }
