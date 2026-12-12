@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 3.3 | Banner ASCII CWTECH con letras grandes
+#  Version 3.4 | Banner ASCII CWTECH corregido: W claramente reconocible
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '3.3'
+$script:Version     = '3.4'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -50,8 +50,28 @@ $script:DashboardControls = @{}
 $script:TemperatureHistory = [ordered]@{ CPU = @(); GPU = @() }
 $script:IsDarkTheme = $true
 
-# Banner ASCII CWTECH: letras grandes y claramente reconocibles.
+# Banner ASCII CWTECH: seis letras en bloque, con W claramente diferenciada.
 function Show-CWTechBanner {
+    $glyphs = @{
+        C = @(' ### ','#   #','#    ','#    ','#    ','#   #',' ### ')
+        W = @('#   #','#   #','#   #','# # #','# # #','## ##','#   #')
+        T = @('#####','  #  ','  #  ','  #  ','  #  ','  #  ','  #  ')
+        E = @('#####','#    ','#    ','#### ','#    ','#    ','#####')
+        H = @('#   #','#   #','#   #','#####','#   #','#   #','#   #')
+    }
+    $letters = @('C','W','T','E','C','H')
+    Write-Host ''
+    for ($row = 0; $row -lt 7; $row++) {
+        $parts = foreach ($letter in $letters) { $glyphs[$letter][$row] }
+        Write-Host ($parts -join '  ') -ForegroundColor Cyan
+    }
+    Write-Host ''
+    Write-Host 'CW-WinOptimizer' -ForegroundColor White
+    Write-Host ("Version {0}  |  {1}" -f $script:Version, (Get-Date -Format 'dd/MM/yyyy HH:mm:ss')) -ForegroundColor Yellow
+    Write-Host 'Optimizador para Windows' -ForegroundColor Gray
+    Write-Host ''
+}
+Show-CWTechBanner {
     $art = @(
         '  _____    __      __   _______   _____    _____    _    _'
         ' / ____|   \ \    / /  |__   __| | ____|  / ____|  | |  | |'
@@ -1643,7 +1663,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 3.3: banner ASCII CWTECH con letras grandes y reconocibles.' 'Gray'
+Write-Log 'Version 3.4: banner ASCII CWTECH corregido con W claramente reconocible.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
