@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.5 | WinGet WinRAR
+#  Version 6.6 | Historial de reinstalaciones
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.5'
+$script:Version     = '6.6'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1861,6 +1861,18 @@ function Build-GUI {
                                 try {
                                     $result = & $winget.Source install --id $id --exact --source winget 2>&1 | Out-String
                                     $exit = $LASTEXITCODE
+                                    if ($exit -eq 0) {
+                                        $historyPath = $script:ProgramHistoryPath
+                                        $remaining = @(Get-Content -LiteralPath $historyPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object {
+                                            $entryName = ([string]$_.Name -replace '\s+(?:version|v)\s*\d[\d.]*\s*$','').Trim()
+                                            if ($entryName -match '^WinRAR(?:\s+(?:(?:\d+(?:[.,]\d+)*|x64|x86|32-bit|64-bit|beta|final|version|v|\([^)]*\))))*$' -or $entryName -match '^WinRAR\s+\([^)]*\)(?:\s+\d+(?:[.,]\d+)*)?$') { $entryName = 'WinRAR' }
+                                            $entryName -ne $name
+                                        })
+                                        Copy-Item -LiteralPath $historyPath -Destination ($historyPath + '.reinstall-backup') -Force -ErrorAction Stop
+                                        ConvertTo-Json -InputObject $remaining -Depth 4 | Set-Content -LiteralPath $historyPath -Encoding UTF8 -ErrorAction Stop
+                                        $historyWindow = [System.Windows.Window]::GetWindow($sender)
+                                        if ($historyWindow) { $historyWindow.Close() }
+                                    }
                                     [void][System.Windows.MessageBox]::Show(("Exit code: $exit" + [Environment]::NewLine + $result),'WinGet')
                                 } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
                                 return
@@ -2225,7 +2237,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.5: reconocimiento de WinRAR.' 'Gray'
+Write-Log 'Version 6.6: historial de reinstalaciones.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
