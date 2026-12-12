@@ -1,3 +1,9 @@
+## v9.13.3 - Progreso Debloat (pruebas)
+- Captura salida WinGet y calcula porcentaje de descarga cuando informa bytes descargados y totales.
+- Indicador indeterminado cuando no hay medicion, estado final y barra temporal de exito/error.
+- Commit: 639b71dfaca79095bfab3d6e355b09a10a8b631d.
+- Pendiente validar compilacion y salida real de WinGet en Windows.
+
 ## v9.13.3 - Revision visual Debloat
 - Iconos nativos asignados explicitamente a las 40 aplicaciones (no logotipos oficiales).
 - Tarjetas agrupadas y separadores internos; colores de acciones restaurados tras cambio de tema.
