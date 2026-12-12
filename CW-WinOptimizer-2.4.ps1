@@ -543,7 +543,7 @@ function Install-CWHardwareSensorLibrary {
 
     $zipPath = Join-Path $env:TEMP 'CW-LibreHardwareMonitor-0.9.6.zip'
     $downloadUrl = 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip'
-    $expectedHash = '086D9F1B5A99E643EDC2FCAAAC16051685B551E4C5AC0B32A57C58C0E529C001'
+    $expectedHash = '086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58e0c529c001'
     try {
         Write-Log 'Preparando sensores: descargando la biblioteca oficial (solo la primera vez)...' 'Cyan'
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
