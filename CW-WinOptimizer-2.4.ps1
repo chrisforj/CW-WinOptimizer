@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.8 | Nuevo nombre
+#  Version 6.9 | Estado de actividad
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.8'
+$script:Version     = '6.9'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1407,6 +1407,7 @@ function Build-GUI {
             <Ellipse x:Name="ActivityLed" Width="11" Height="11" Fill="#22C55E" VerticalAlignment="Center" Margin="10,0,0,0" ToolTip="En funcionamiento / Running">
               <Ellipse.Effect><DropShadowEffect Color="#22C55E" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Ellipse.Effect>
             </Ellipse>
+            <TextBlock x:Name="ActivityStatus" Text="En funcionamiento" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/>
           </StackPanel>
           <TextBlock Text="  v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
         </StackPanel>
@@ -2227,6 +2228,12 @@ function Build-GUI {
     $script:ActivityTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:ActivityTimer.Interval = [TimeSpan]::FromMilliseconds(750)
     $script:ActivityTimer.Add_Tick({
+        $status = $script:MainWindow.FindName('ActivityStatus')
+        if ($status) {
+            $status.Text = if ($script:Language -eq 'en') { 'Running' } else { 'En funcionamiento' }
+            $status.Foreground = [System.Windows.Media.Brushes]::ForestGreen
+            if ($script:IsDarkTheme) { $status.Foreground = [System.Windows.Media.Brushes]::LightGreen }
+        }
         if ($script:ActivityLed) {
             $script:ActivityLed.Opacity = if ($script:ActivityLed.Opacity -gt 0.5) { 0.25 } else { 1.0 }
         }
@@ -2253,7 +2260,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.8: nuevo nombre.' 'Gray'
+Write-Log 'Version 6.9: estado de actividad.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
