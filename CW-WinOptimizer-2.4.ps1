@@ -845,11 +845,10 @@ function Set-CWLanguage {
     }
     if ($script:GamingControls -and $script:GamingControls['AppsList']) { Refresh-CWBackgroundApps }
 
-    # El indicador del idioma se actualiza desde aqui para que nunca lo sobrescriba
-    # la traduccion general de controles.
-    $toggleButton = $null
+    # Muestra la bandera del idioma actualmente activo.
     if ($script:LanguageToggle) {
-        $script:LanguageToggle.Content = [string]$(if ($Language -eq 'es') { 'EN' } else { 'ES' })
+        $script:LanguageToggle.Content = [string]$(if ($Language -eq 'es') { '🇪🇸' } else { '🇬🇧' })
+        $script:LanguageToggle.ToolTip = [string]$(if ($Language -eq 'es') { 'Idioma actual: Español. Click para cambiar a English.' } else { 'Current language: English. Click to switch to Español.' })
         $script:LanguageToggle.UpdateLayout()
     }
 }
@@ -1191,7 +1190,7 @@ function Build-GUI {
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-        <Button x:Name="BtnLanguageToggle" Content="EN" ToolTip="Cambiar idioma / Switch language" Width="58" Height="40" FontSize="14" FontWeight="Bold" Margin="0,2,8,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="Idioma actual: Español. Click para cambiar a English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,8,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
       </StackPanel>
     </Grid>
@@ -1397,15 +1396,10 @@ function Build-GUI {
         # Guardamos una referencia estable al boton: el parametro $sender del evento
         # puede no llegar como el control WPF esperado en algunos entornos PowerShell.
         $script:LanguageToggle = $languageToggle
-        $languageToggle.Content = 'EN'
+        $languageToggle.Content = '🇪🇸'
         $languageToggle.Add_Click({
             $nextLanguage = if ($script:Language -eq 'es') { 'en' } else { 'es' }
             Set-CWLanguage -Language $nextLanguage
-            # Actualiza la misma instancia WPF que recibió el evento.
-            if ($script:LanguageToggle) {
-                $script:LanguageToggle.Content = [string]$(if ($script:Language -eq 'es') { 'EN' } else { 'ES' })
-                $script:LanguageToggle.UpdateLayout()
-            }
         })
     }
 
