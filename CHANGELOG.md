@@ -1,3 +1,11 @@
+## v4.8 – Detalles de programas
+
+- Unidades automáticas MB/GB y orden numérico por tamaño.
+- Fecha dd/MM/yyyy y orden cronológico.
+- Columna descripción basada en comentarios registrados, con nombre como alternativa.
+- N/D para tamaños y fechas desconocidos.
+- Pendiente de validación visual en Windows.
+
 ## v4.7 – Indicadores de peso
 
 - Colores en la columna MB según tamaño estimado: verde oscuro <100 MB, verde claro <500 MB, amarillo <1000 MB, rojo desde 1000 MB.
