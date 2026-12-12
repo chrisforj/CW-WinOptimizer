@@ -1,3 +1,9 @@
+## v6.1 – Confirmación visual
+
+- Ventana personalizada oscura con título dorado, ruta y firmante.
+- Botón verde Instalar con flecha de descarga y botón Cancelar, en ES/EN.
+- Conserva validación de firma digital; pendiente de pruebas Windows.
+
 ## v6.0 – Instalador local
 
 - Abre instaladores EXE y MSI locales con firma Authenticode válida y confirmación del usuario.
