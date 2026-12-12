@@ -363,6 +363,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:901cba51ef5e8a4a01e4faa875e64cd2fa290a83 -->
+### **docs: register v9.6.1 syntax repair**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/901cba51ef5e8a4a01e4faa875e64cd2fa290a83)
+
 <!-- commit:18d8215dafe1a8a2667261fcb5186260a44225ef -->
 ### **ci: build Windows executable for review**
 
