@@ -1,3 +1,8 @@
+## v9.13.3 - Diseno de tarjetas SMART
+- Tarjetas redondeadas doradas de dos columnas, temperatura destacada, estado coloreado y hora de lectura por disco.
+- Conserva consultas SMART y traduccion ES/EN. Pendiente validacion visual Windows.
+- Commit: 1f0b5bf7fa9c5173c7ba827caf89410e11b1d8f6.
+
 ## v9.13.3 - Discos: icono y lectura SMART
 - Restaura el icono lateral y agrega hora de ultima lectura y consulta al entrar al menu.
 - Consulta SMART opcional mediante smartctl ya instalado, con coincidencia de numero de serie; conserva alternativa Windows.
