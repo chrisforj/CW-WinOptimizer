@@ -1,3 +1,9 @@
+## v8.7 – Deteccion automatica de musica local
+
+- Busca el archivo El Federal - La Mona Jimenez Y Gustavo Cordera.m4a en Downloads y lo copia a la carpeta local si falta.
+- Conserva el reproductor integrado y el inicio automatico.
+- No publica audio ni descarga canciones. Pendiente de prueba Windows.
+
 ## v8.6 – Audio local predeterminado
 
 - Resuelve ruta absoluta del archivo multimedia antes de abrirlo.
