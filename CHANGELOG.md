@@ -1,3 +1,9 @@
+## v6.7 – Indicador de actividad
+
+- LED verde intermitente junto al título, con brillo y tooltip bilingüe.
+- Alterna intensidad cada 750 ms mediante DispatcherTimer; se detiene al cerrar.
+- Indica actividad de la interfaz, no tareas de optimización. Pendiente de pruebas Windows.
+
 ## v6.6 – Historial de reinstalaciones
 
 - Elimina entradas coincidentes y duplicadas tras una instalación WinGet con código 0.
