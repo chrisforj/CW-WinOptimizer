@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:3ab61b552a526a8c7abfcee919b9478d39e35808 -->
+### **Auth preview: distinguish login and license errors and normalize REST array**
+
+- `~ CW-Auth-Preview.ps1` (+7 / -2)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/3ab61b552a526a8c7abfcee919b9478d39e35808)
+
 <!-- commit:5b213566ec8e00df262a6b3d7788a8bf9f305401 -->
 ### **v9.13.4 – Add standalone Supabase login and license preview**
 
