@@ -1558,7 +1558,12 @@ function Build-GUI {
         </Image>
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="CW WinUtil-Optimizer" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
-          <TextBlock Text="v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
+            <Border x:Name="CWLicenseBadge" Background="#D4AF37" BorderBrush="#F4D77A" BorderThickness="1" CornerRadius="4" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="CWLicenseBadgeText" Text="$($script:CWVerifiedPlan)" Foreground="#151515" FontSize="11" FontWeight="Bold"/>
+            </Border>
+          </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
             <Ellipse x:Name="ActivityLed" Width="11" Height="11" Fill="#22C55E" VerticalAlignment="Center" Margin="0,0,0,0" ToolTip="Todo funciona correctamente / Everything is working correctly">
               <Ellipse.Effect><DropShadowEffect Color="#22C55E" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Ellipse.Effect>
@@ -4283,6 +4288,13 @@ if (-not $script:CWVerifiedPlan) { return }
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 $window.Title = $window.Title + ' | ' + $script:CWVerifiedPlan
+$badge = $window.FindName('CWLicenseBadge')
+$badgeText = $window.FindName('CWLicenseBadgeText')
+if ($badge -and $badgeText -and $script:CWVerifiedPlan -eq 'FREE') {
+    $badge.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#D1D5DB')
+    $badge.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#9CA3AF')
+}
+
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
 Write-Log "Version $script:Version : correcciones visuales y sensores." 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
