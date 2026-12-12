@@ -4243,6 +4243,15 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <Button x:Name="Register" Content="CREAR CUENTA / SIGN UP" Margin="0,0,0,10"/>
 <Button x:Name="Logout" Content="OLVIDAR CUENTA / FORGET ACCOUNT" Height="39"/>
 <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="#D4AF37"/>
+<Border BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
+<StackPanel>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+<Path x:Name="CWConnectionShield" Data="M 8,1 L 15,4 L 15,9 Q 15,14 8,17 Q 1,14 1,9 L 1,4 Z M 4,9 L 7,12 L 12,6" Stroke="#D4AF37" StrokeThickness="1.5" Width="16" Height="18" Stretch="Uniform" Margin="0,0,7,0"/>
+<TextBlock x:Name="CWConnectionText" Text="Verificando conexión..." Foreground="#D4AF37" VerticalAlignment="Center"/>
+</StackPanel>
+<TextBlock Text="CW TECH · Supabase · HTTPS/TLS" Foreground="#999999" FontSize="11" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+</StackPanel>
+</Border>
 </StackPanel>
 </Border>
 </Window>
@@ -4321,7 +4330,57 @@ if (Test-Path -LiteralPath $script:CWSessionPath) {
         }
     } catch { Clear-CWSession; $auto.IsChecked = $false; $status.Text = 'Iniciá sesión nuevamente.' }
 }
-if (-not $script:CWVerifiedPlan) { [void]$w.ShowDialog() }
+if (-not $script:CWVerifiedPlan) {
+    $script:CWHealthClient = $null
+    $script:CWHealthTask = $null
+    $script:CWHealthTimer = $null
+    $script:CWHealthNext = [DateTime]::MinValue
+    $script:CWHealthText = $w.FindName('CWConnectionText')
+    $script:CWHealthShield = $w.FindName('CWConnectionShield')
+    function Set-CWHealthState([string]$message,[string]$color) {
+        $brush = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
+        $script:CWHealthText.Text = $message
+        $script:CWHealthText.Foreground = $brush
+        $script:CWHealthShield.Stroke = $brush
+    }
+    try {
+        Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
+        $handler = [System.Net.Http.HttpClientHandler]::new()
+        $handler.AllowAutoRedirect = $false
+        $script:CWHealthClient = [System.Net.Http.HttpClient]::new($handler)
+        $script:CWHealthClient.Timeout = [TimeSpan]::FromSeconds(8)
+        $script:CWHealthClient.DefaultRequestHeaders.Add('apikey',$script:PublicKey)
+        $script:CWHealthTimer = [Windows.Threading.DispatcherTimer]::new()
+        $script:CWHealthTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+        $script:CWHealthTimer.Add_Tick({
+            try {
+                if ($null -ne $script:CWHealthTask) {
+                    if (-not $script:CWHealthTask.IsCompleted) { return }
+                    $reply = $script:CWHealthTask.GetAwaiter().GetResult()
+                    try {
+                        if ($reply.IsSuccessStatusCode) { Set-CWHealthState 'Conexión segura' '#22C55E' }
+                        else { Set-CWHealthState 'Servidor no disponible' '#EF4444' }
+                    } finally { $reply.Dispose() }
+                    $script:CWHealthTask = $null
+                    $script:CWHealthNext = [DateTime]::UtcNow.AddSeconds(30)
+                } elseif ([DateTime]::UtcNow -ge $script:CWHealthNext) {
+                    Set-CWHealthState 'Verificando conexión...' '#D4AF37'
+                    $script:CWHealthTask = $script:CWHealthClient.GetAsync($script:Base+'/auth/v1/health')
+                }
+            } catch {
+                $script:CWHealthTask = $null
+                $script:CWHealthNext = [DateTime]::UtcNow.AddSeconds(30)
+                Set-CWHealthState 'Servidor no disponible' '#EF4444'
+            }
+        })
+        $script:CWHealthTimer.Start()
+    } catch { Set-CWHealthState 'No se pudo verificar la conexión' '#EF4444' }
+    try { [void]$w.ShowDialog() }
+    finally {
+        if ($script:CWHealthTimer) { $script:CWHealthTimer.Stop() }
+        if ($script:CWHealthClient) { $script:CWHealthClient.Dispose() }
+    }
+}
 if (-not $script:CWVerifiedPlan) { return }
 
 # Welcome transition after successful authentication.
