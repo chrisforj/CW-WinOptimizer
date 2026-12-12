@@ -1161,6 +1161,23 @@ function Build-GUI {
             $script:CheckBoxes[$item.Id] = $cb
         }
     }
+    $gameModeButton = New-Object System.Windows.Controls.Button
+    $gameModeButton.Content = 'ACTIVAR / DESACTIVAR WINDOWS GAME MODE'
+    $gameModeButton.Height = 34
+    $gameModeButton.Margin = New-Object System.Windows.Thickness 0,12,0,6
+    $gameModeButton.HorizontalAlignment = 'Left'
+    $gameModeButton.Padding = New-Object System.Windows.Thickness 12,4,12,4
+    $gameModeButton.Add_Click({
+        try {
+            $gamePath = 'HKCU:\Software\Microsoft\GameBar'
+            $current = (Get-ItemProperty -Path $gamePath -Name AutoGameModeEnabled -ErrorAction SilentlyContinue).AutoGameModeEnabled
+            Set-CWGameMode -Enabled (-not [bool]$current)
+            $state = if (-not [bool]$current) { 'ACTIVADO' } else { 'DESACTIVADO' }
+            [System.Windows.MessageBox]::Show(('Windows Game Mode ' + $state), 'CW-WinOptimizer', 'OK', 'Information') | Out-Null
+        } catch { Write-Log ('Error cambiando Game Mode: ' + $_.Exception.Message) 'Red' }
+    })
+    $panelMap['Gaming'].Children.Insert(0, $gameModeButton) | Out-Null
+
     # Los controles dinamicos se crean despues de la primera aplicacion del tema.
     # Volvemos a aplicar el tema para que sus textos no queden con LightGray fijo.
     Set-CWTheme -Window $window -Dark $script:IsDarkTheme
