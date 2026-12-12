@@ -4221,24 +4221,34 @@ $script:Base = 'https://hfjmylamcavlnqzyyudp.supabase.co'
 $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [xml]$xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer - Login" Width="420" Height="560" WindowStartupLocation="CenterScreen" Background="#151515" Foreground="#EEEEEE">
-<StackPanel Margin="30">
-<TextBlock Text="CW TECH" Foreground="#D4AF37" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"/>
-<TextBlock Text="CW-WinOptimizer | FREE / PRO" HorizontalAlignment="Center" Margin="0,8,0,24"/>
-<TextBlock Text="Correo / Email"/>
-<TextBox x:Name="Email" Height="32" Margin="0,5,0,12"/>
-<TextBlock Text="Contraseña / Password"/>
-<PasswordBox x:Name="Password" Height="32" Margin="0,5,0,15"/>
-<CheckBox x:Name="RememberAccount" Content="Recordar mi cuenta" Foreground="#EEEEEE" Margin="0,0,0,7"/>
-<CheckBox x:Name="AutoLogin" Content="Iniciar sesión automáticamente" Foreground="#EEEEEE" IsEnabled="False" Margin="0,0,0,12"/>
-<Button x:Name="Login" Content="INICIAR SESIÓN / SIGN IN" Background="#D4AF37" Height="36" Margin="0,0,0,8"/>
-<Button x:Name="Register" Content="CREAR CUENTA / SIGN UP" Height="32" Margin="0,0,0,8"/>
-<Button x:Name="Logout" Content="CERRAR SESIÓN / SIGN OUT" Height="32" IsEnabled="False"/>
-<TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,15,0,0" Foreground="#D4AF37"/>
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer - Login" Width="710" SizeToContent="Height" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" Foreground="#EEEEEE" FontFamily="Segoe UI">
+<Window.Resources>
+<Style TargetType="Button">
+<Setter Property="Background" Value="#1B1B1B"/><Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="BorderBrush" Value="#444444"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Height" Value="44"/><Setter Property="FontSize" Value="14"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style TargetType="CheckBox"><Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="FontSize" Value="14"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><StackPanel Orientation="Horizontal"><Border Width="12" Height="12" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="2" Margin="0,0,7,0" VerticalAlignment="Center"><TextBlock x:Name="Tick" Text="&#x2713;" Foreground="#D4AF37" FontSize="10" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ContentPresenter VerticalAlignment="Center"/></StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="14">
+<StackPanel>
+<Button x:Name="CloseLogin" Content="&#x2715;" HorizontalAlignment="Right" Width="28" Height="24" Margin="0,0,0,-24" BorderThickness="0" ToolTip="Cerrar / Close"/>
+<TextBlock Text="CW TECH" Foreground="#D4AF37" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+<TextBlock Text="CW-WinOptimizer | FREE / PRO" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,15,0,24"/>
+<TextBlock Text="Correo / Email" Foreground="#CCCCCC" FontWeight="SemiBold"/>
+<Border Background="White" CornerRadius="5" Margin="0,10,0,12" Padding="7,0"><TextBox x:Name="Email" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
+<TextBlock Text="Contraseña / Password" Foreground="#CCCCCC" FontWeight="SemiBold"/>
+<Border Background="White" CornerRadius="5" Margin="0,10,0,14" Padding="7,0"><PasswordBox x:Name="Password" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
+<CheckBox x:Name="RememberAccount" Content="Recordar mi cuenta" Margin="0,0,0,14"/>
+<CheckBox x:Name="AutoLogin" Content="Iniciar sesión automáticamente" IsEnabled="False" Margin="0,0,0,14"/>
+<Button x:Name="Login" Content="INICIAR SESIÓN / SIGN IN" Background="#D4AF37" Foreground="#151515" BorderBrush="#D4AF37" FontWeight="Bold" Margin="0,0,0,10" IsDefault="True"/>
+<Button x:Name="Register" Content="CREAR CUENTA / SIGN UP" Margin="0,0,0,10"/>
+<Button x:Name="Logout" Content="OLVIDAR CUENTA / FORGET ACCOUNT" Height="39"/>
+<TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="#D4AF37"/>
 </StackPanel>
+</Border>
 </Window>
 '@
 $w = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
+$w.FindName('CloseLogin').Add_Click({ $w.Close() })
 $email = $w.FindName('Email')
 $password = $w.FindName('Password')
 $status = $w.FindName('Status')
