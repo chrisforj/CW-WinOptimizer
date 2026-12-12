@@ -848,9 +848,9 @@ function Set-CWLanguage {
     # El indicador del idioma se actualiza desde aqui para que nunca lo sobrescriba
     # la traduccion general de controles.
     $toggleButton = $null
-    if ($script:MainWindow) { $toggleButton = $script:MainWindow.FindName('BtnLanguageToggle') }
-    if ($toggleButton) {
-        $toggleButton.Content = if ($Language -eq 'es') { 'EN' } else { 'ES' }
+    if ($script:LanguageToggle) {
+        $script:LanguageToggle.Content = [string]$(if ($Language -eq 'es') { 'EN' } else { 'ES' })
+        $script:LanguageToggle.UpdateLayout()
     }
 }
 
@@ -1401,10 +1401,10 @@ function Build-GUI {
         $languageToggle.Add_Click({
             $nextLanguage = if ($script:Language -eq 'es') { 'en' } else { 'es' }
             Set-CWLanguage -Language $nextLanguage
-            # Actualizacion directa del control encontrado en la ventana activa.
-            $toggleButton = $script:MainWindow.FindName('BtnLanguageToggle')
-            if ($toggleButton) {
-                $toggleButton.Content = if ($script:Language -eq 'es') { 'EN' } else { 'ES' }
+            # Actualiza la misma instancia WPF que recibió el evento.
+            if ($script:LanguageToggle) {
+                $script:LanguageToggle.Content = [string]$(if ($script:Language -eq 'es') { 'EN' } else { 'ES' })
+                $script:LanguageToggle.UpdateLayout()
             }
         })
     }
