@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.5 | Diagnostico de historial
+#  Version 5.6 | Inventario persistente
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.5'
+$script:Version     = '5.6'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1981,6 +1981,43 @@ function Build-GUI {
         if ([System.Windows.MessageBox]::Show($msg, 'Confirmar limpieza', 'YesNo', 'Warning') -eq 'Yes') { Invoke-CleanTemporaryFiles }
     })
 
+    $script:InventoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-inventory.json'
+    $script:InventoryCheck = {
+        try {
+            $roots = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+            $current = @(foreach ($root in $roots) {
+                if (-not (Test-Path -LiteralPath $root)) { continue }
+                foreach ($key in Get-ChildItem -LiteralPath $root -ErrorAction Stop) {
+                    $p = Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction Stop
+                    if (-not $p.DisplayName -or $p.SystemComponent -eq 1 -or $p.ParentKeyName) { continue }
+                    $size = if ($p.EstimatedSize -gt 0) { '{0:N1} MB' -f ($p.EstimatedSize / 1024) } else { 'N/D' }
+                    [pscustomobject]@{Name=[string]$p.DisplayName;Publisher=[string]$p.Publisher;Version=[string]$p.DisplayVersion;SizeText=$size}
+                }
+            })
+            if ($current.Count -eq 0) { return }
+            if (Test-Path -LiteralPath $script:InventoryPath) {
+                $previous = @(Get-Content -LiteralPath $script:InventoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop)
+                $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop)
+                $names = @{}; foreach ($p in $current) { $names[$p.Name] = $true }
+                $changed = $false
+                foreach ($old in $previous) {
+                    if (-not $old.Name -or $names.ContainsKey($old.Name)) { continue }
+                    if (@($history | Where-Object { $_.Name -eq $old.Name -and $_.Version -eq $old.Version }).Count -gt 0) { continue }
+                    $history += [pscustomobject]@{Name=$old.Name;Publisher=$old.Publisher;Version=$old.Version;SizeText=$old.SizeText;RemovedAt=(Get-Date -Format 'dd/MM/yyyy HH:mm');Status='Pending verification'}
+                    $changed = $true
+                    Write-Log "External removal candidate: $($old.Name)" 'Gray'
+                }
+                if ($changed) { ConvertTo-Json -InputObject @($history) -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop }
+            }
+            ConvertTo-Json -InputObject @($current) -Depth 4 | Set-Content -LiteralPath $script:InventoryPath -Encoding UTF8 -ErrorAction Stop
+        } catch { Write-Log "Inventory: $($_.Exception.Message)" 'Yellow' }
+    }
+    & $script:InventoryCheck
+    $script:InventoryTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:InventoryTimer.Interval = [TimeSpan]::FromSeconds(60)
+    $script:InventoryTimer.Add_Tick({ & $script:InventoryCheck })
+    $script:InventoryTimer.Start()
+
     Update-SystemDashboard
     Update-CpuLoad
     $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
@@ -1999,6 +2036,7 @@ function Build-GUI {
     $script:ClockTimer.Start()
 
     $window.Add_Closed({
+        if ($script:InventoryTimer) { $script:InventoryTimer.Stop() }
         if ($script:ClockTimer) { $script:ClockTimer.Stop() }
         if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
         if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
@@ -2015,7 +2053,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.5: inicializacion y diagnostico de historial.' 'Gray'
+Write-Log 'Version 5.6: deteccion externa mediante inventario.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
