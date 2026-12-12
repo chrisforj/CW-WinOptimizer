@@ -1,3 +1,10 @@
+## v4.4 – Limpieza de carpetas residuales
+
+- Confirmación individual para mover a la Papelera carpetas elegibles tras desinstalación con código cero.
+- Restricción a carpetas directas de Program Files con nombre exacto del programa, sin registros de instalación restantes ni enlaces detectados.
+- Conserva revisión y respaldo de registros de v4.3.
+- Pendiente de pruebas en Windows; no incluye una ventana unificada de residuos.
+
 ## v4.3 – Revision de residuos
 
 - Revisión de la entrada exacta de desinstalación tras código de salida cero, excluyendo MSI y componentes protegidos.
