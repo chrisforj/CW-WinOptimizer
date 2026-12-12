@@ -2438,6 +2438,49 @@ Get-CWDiagnosticData'
                 $temperature = $smart.Temperature
                 $wear = $smart.Wear
                 $source = 'Windows'
+                if ([string]$disk.BusType -eq 'NVMe') {
+                    try {
+                        if (-not ('CWNativeNvme' -as [type])) {
+                            Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class CWNativeNvme {
+ [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+ static extern SafeFileHandle CreateFile(string path,uint access,uint share,IntPtr security,uint creation,uint flags,IntPtr template);
+ [DllImport("kernel32.dll", SetLastError=true)]
+ static extern bool DeviceIoControl(SafeFileHandle h,uint code,byte[] input,uint inSize,byte[] output,uint outSize,out uint returned,IntPtr overlapped);
+ static void Put(byte[] b,int o,uint v){Buffer.BlockCopy(BitConverter.GetBytes(v),0,b,o,4);}
+ public static byte[] Read(int number) {
+  using(var h=CreateFile(@"\\.\PhysicalDrive"+number,0,3,IntPtr.Zero,3,0,IntPtr.Zero)){
+   if(h.IsInvalid)return null;
+   foreach(uint property in new uint[]{50,49}){
+    byte[] input=new byte[560], output=new byte[560]; uint n;
+    Put(input,0,property); Put(input,8,3); Put(input,12,2); Put(input,16,2); Put(input,24,40); Put(input,28,512);
+    if(!DeviceIoControl(h,0x2D1400,input,560,output,560,out n,IntPtr.Zero)||n<48)continue;
+    uint offset=BitConverter.ToUInt32(output,24), len=BitConverter.ToUInt32(output,28);
+    if(offset<40||offset>552||len<512||8UL+offset+512>n||8UL+offset+512>560)continue;
+    byte[] log=new byte[512]; Buffer.BlockCopy(output,8+(int)offset,log,0,512); return log;
+   }
+   return null;
+  }
+ }
+}
+'@
+                        }
+                        $matchesDisk = @(Get-Disk -ErrorAction Stop | Where-Object { $_.SerialNumber -and $disk.SerialNumber -and $_.SerialNumber.Trim() -eq $disk.SerialNumber.Trim() })
+                        if ($matchesDisk.Count -eq 1) {
+                            $log = [CWNativeNvme]::Read([int]$matchesDisk[0].Number)
+                            if ($log -and $log.Length -eq 512) {
+                                $kelvin = [BitConverter]::ToUInt16($log,1)
+                                if ($kelvin -gt 273 -and $kelvin -lt 403) { $temperature = $kelvin - 273; $source = 'NVMe SMART' }
+                                if (-not @($log[136..143] | Where-Object {$_ -ne 0}).Count) { $hours = [BitConverter]::ToUInt64($log,128) }
+                                $wear = [int]$log[5]
+                            }
+                        }
+                    } catch {}
+                }
+
                 $tool = Get-Command smartctl.exe -CommandType Application -ErrorAction SilentlyContinue
                 $exe = if ($tool) { $tool.Source } else { Join-Path $env:ProgramFiles 'smartmontools\bin\smartctl.exe' }
                 if (Test-Path -LiteralPath $exe) {
@@ -2494,7 +2537,7 @@ Get-CWDiagnosticData'
                 $title.Text = $disk.Name
                 $title.FontSize = 16
                 $meta = New-Object Windows.Controls.TextBlock
-                $meta.Text = "$($disk.Media) / $($disk.Bus) - $($disk.Size) GB"
+                $meta.Text = "$($disk.Media) / $($disk.Bus) - $($disk.Size) GB | $($disk.Source)"
                 $meta.Margin = '0,8,0,6'
                 [void]$stack.Children.Add($meta)
                 $grid = New-Object Windows.Controls.Primitives.UniformGrid
