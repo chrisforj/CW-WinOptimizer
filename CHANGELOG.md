@@ -453,6 +453,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8806a77a30f3c81e1cc3964acc3fe8124a9327fa -->
+### **fix(debloat): direct WinGet installation without Store UI v9.12.1**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+61 / -6)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8806a77a30f3c81e1cc3964acc3fe8124a9327fa)
+
 <!-- commit:59b7cd29b5d114980cc7ebf952a4557bd85aadb0 -->
 ### **feat: per-app Microsoft Store reinstall shortcut in Debloat**
 
