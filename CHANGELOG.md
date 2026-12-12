@@ -1,3 +1,9 @@
+## En desarrollo (v9.11) - Monitores y BIOS
+- Enumeracion de monitores activos por EDID y frecuencia maxima anunciada, cuando disponible.
+- Listado separado de pantallas principal/secundaria y resolucion.
+- Consulta alternativa de BIOS mediante registro de Windows.
+- Commit: f64ee71daf4d37f22972a6747afff997228a5f8c.
+
 ## En desarrollo (v9.11) - Copiar informacion del sistema
 - Boton en INICIO para copiar CPU, GPU, driver, RAM, placa madre, BIOS, Windows y modo de pantalla disponible.
 - Sin claves ni numeros de serie.
