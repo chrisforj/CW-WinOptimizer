@@ -922,7 +922,7 @@ function Set-CWLanguage {
         'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
         'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
-        'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
+        'INICIO'='HOME'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'; 'ESTADO DE WINDOWS'='WINDOWS STATUS'
         'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'; 'Sensor detectado'='Sensor detected'
         'HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)'='TEMPERATURE HISTORY (LAST 30 READINGS)'; 'CPU: dorado   |   GPU: naranja'='CPU: gold   |   GPU: orange'
@@ -1538,7 +1538,7 @@ function Build-GUI {
         <TabItem Header="INICIO">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="14">
-              <TextBlock Text="PANEL DEL SISTEMA" Foreground="#D4AF37" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+              <DockPanel Margin="0,0,0,12"><Button x:Name="BtnCopySystemInfo" DockPanel.Dock="Right" Content="COPIAR INFORMACION DEL SISTEMA" Padding="12,6" Foreground="#D4AF37" Background="#292416" BorderBrush="#80651D"/><TextBlock Text="PANEL DEL SISTEMA" Foreground="#D4AF37" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
               <UniformGrid Columns="2" Rows="2" Margin="0,0,0,10">
                 <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
                   <StackPanel><TextBlock Text="PROCESADOR" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuName" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,7,0,4"/><TextBlock Text="Uso de CPU" Foreground="#AAAAAA"/><TextBlock x:Name="CpuLoad" Text="--" Foreground="White" FontSize="18" FontWeight="Bold"/><ProgressBar x:Name="CpuLoadBar" Height="8" Maximum="100" Value="0" Foreground="#D4AF37" Background="#444444"/></StackPanel>
@@ -1788,6 +1788,31 @@ function Build-GUI {
     $btnUndoAll     = $window.FindName('BtnUndoAll')
     $btnBloatAll    = $window.FindName('BtnBloatAll')
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
+    $copySystemInfo = $window.FindName('BtnCopySystemInfo')
+    $copySystemInfo.Add_Click({
+        try {
+            $lines = New-Object 'System.Collections.Generic.List[string]'
+            $lines.Add('CW-WinOptimizer | System Info')
+            foreach ($cpu in @(Get-CimInstance Win32_Processor -ErrorAction Stop)) { $lines.Add("CPU: $($cpu.Name)") }
+            foreach ($gpu in @(Get-CimInstance Win32_VideoController -ErrorAction Stop)) {
+                $lines.Add("GPU: $($gpu.Name) | Driver: $($gpu.DriverVersion)")
+                if ($gpu.CurrentHorizontalResolution -and $gpu.CurrentVerticalResolution) { $lines.Add("Display: $($gpu.CurrentHorizontalResolution)x$($gpu.CurrentVerticalResolution) | $($gpu.CurrentRefreshRate) Hz") }
+            }
+            $ram = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop)
+            $total = ($ram | Measure-Object Capacity -Sum).Sum
+            $speeds = ($ram | ForEach-Object { if ($_.ConfiguredClockSpeed) { $_.ConfiguredClockSpeed } else { $_.Speed } } | Sort-Object -Unique) -join ', '
+            $lines.Add("RAM: $([math]::Round($total / 1GB, 1)) GB | $speeds MT/s")
+            $board = Get-CimInstance Win32_BaseBoard -ErrorAction Stop | Select-Object -First 1
+            $bios = Get-CimInstance Win32_BIOS -ErrorAction Stop | Select-Object -First 1
+            $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+            $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+            $lines.Add("Motherboard: $($board.Manufacturer) $($board.Product)")
+            $lines.Add("BIOS: $($bios.SMBIOSBIOSVersion)")
+            $lines.Add("OS: $($os.Caption) | $($cv.DisplayVersion) | Build $($os.BuildNumber) | $($os.OSArchitecture)")
+            [System.Windows.Clipboard]::SetText(($lines -join [Environment]::NewLine))
+            Write-Log 'System info copied / Informacion del sistema copiada.' 'Green'
+        } catch { Write-Log "System info: $($_.Exception.Message)" 'Yellow' }
+    })
     $btnExportReport = $window.FindName('BtnExportReport')
     $btnExportSettings = $window.FindName('BtnExportSettings')
     $btnImportSettings = $window.FindName('BtnImportSettings')
