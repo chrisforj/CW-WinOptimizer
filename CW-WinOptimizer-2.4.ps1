@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 3.2 | Mayor separacion entre letras del banner CWTech
+#  Version 3.3 | Banner ASCII CWTECH con letras grandes
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '3.2'
+$script:Version     = '3.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -50,10 +50,18 @@ $script:DashboardControls = @{}
 $script:TemperatureHistory = [ordered]@{ CPU = @(); GPU = @() }
 $script:IsDarkTheme = $true
 
-# Banner de inicio: letras muy separadas y colores fijos para todos los temas.
+# Banner ASCII CWTECH: letras grandes y claramente reconocibles.
 function Show-CWTechBanner {
+    $art = @(
+        '  _____    __      __   _______   _____    _____    _    _'
+        ' / ____|   \ \    / /  |__   __| | ____|  / ____|  | |  | |'
+        '| |         \ \  / /      | |    | |__   | |       | |__| |'
+        '| |          \ \/ /       | |    |  __|  | |       |  __  |'
+        '| |____       \  /        | |    | |____ | |____   | |  | |'
+        ' \_____|       \/         |_|    |_____|  \_____|  |_|  |_|'
+    )
     Write-Host ''
-    Write-Host 'C     W     T     E     C     H' -ForegroundColor Cyan
+    foreach ($line in $art) { Write-Host $line -ForegroundColor Cyan }
     Write-Host ''
     Write-Host 'CW-WinOptimizer' -ForegroundColor White
     Write-Host ("Version {0}  |  {1}" -f $script:Version, (Get-Date -Format 'dd/MM/yyyy HH:mm:ss')) -ForegroundColor Yellow
@@ -1635,7 +1643,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 3.2: letras CWTECH con mayor separacion para mejorar la lectura.' 'Gray'
+Write-Log 'Version 3.3: banner ASCII CWTECH con letras grandes y reconocibles.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
