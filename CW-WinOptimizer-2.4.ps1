@@ -2829,11 +2829,27 @@ Get-CWDiagnosticData'
                         } catch { }
                         continue
                     }
+                    $entry.Process.WaitForExit()
                     $code = $entry.Process.ExitCode
+                    $targetPackage = if ($entry.Mode -eq 'replacement') { if ($entry.Replacement -eq 'Outlook') {'Microsoft.OutlookForWindows'} else {'MSTeams'} } else { $entry.Package }
+                    $present = @(Get-AppxPackage -Name $targetPackage -ErrorAction SilentlyContinue).Count -gt 0
+                    $detail = ''
+                    if ($entry.ErrorPath -and (Test-Path -LiteralPath $entry.ErrorPath)) { $detail = (Get-Content -LiteralPath $entry.ErrorPath -Tail 4 -ErrorAction SilentlyContinue) -join ' ' }
+                    if (-not $detail -and $entry.OutputPath -and (Test-Path -LiteralPath $entry.OutputPath)) { $detail = (Get-Content -LiteralPath $entry.OutputPath -Tail 4 -ErrorAction SilentlyContinue) -join ' ' }
                     $entry.Process.Dispose()
                     foreach ($path in @($entry.OutputPath,$entry.ErrorPath)) { if ($path) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue } }
                     $entry.OutputPath=$null; $entry.ErrorPath=$null
-                    if ($code -ne 0) { $entry.ErrorText = "WinGet: $code"; Write-Log ("Debloat WinGet exit code: "+$code) 'Yellow' }
+                    if ($present) {
+                        $entry.ErrorText = $null
+                        if ($null -eq $code -or $code -ne 0) { Write-Log ("Debloat: package detected; WinGet exit code: "+$code+" "+$detail) 'Yellow' }
+                    } elseif ($null -eq $code -or $code -ne 0) {
+                        $codeText = if ($null -eq $code) {'N/D'} else {[string]$code}
+                        $entry.ErrorText = "WinGet: $codeText"
+                        if ($detail) { $entry.ErrorText += " - " + $detail.Trim() }
+                        Write-Log ("Debloat: "+$entry.ErrorText) 'Yellow'
+                    } else {
+                        $entry.ErrorText = if ($script:Language -eq 'en') {'Installation not verified'} else {'Instalacion no verificada'}
+                    }
                 }
             } catch { $entry.ErrorText = $_.Exception.Message; Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
             $entry.Busy = $false
