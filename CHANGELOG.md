@@ -1,3 +1,10 @@
+## v9.3 – Corrección de archivos multimedia
+
+- Elimina referencias a MP3/M4A antiguos.
+- Regenera pistas WAV ausentes o de tamaño incorrecto.
+- Permite reintentar desde Play y elimina ventanas emergentes de error.
+- Conserva las pistas anteriores; nuevos arreglos pendientes. Pendiente de prueba Windows.
+
 ## v9.2 – Corrección del selector de música
 
 - Corrige el ámbito del evento Tracks eliminando GetNewClosure.
