@@ -1175,7 +1175,7 @@ function Build-GUI {
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-        <ComboBox x:Name="LanguageSelector" Width="105" Height="32" SelectedIndex="0" Margin="0,0,8,0"><ComboBoxItem Content="Español" Tag="es"/><ComboBoxItem Content="English" Tag="en"/></ComboBox>
+        <Button x:Name="BtnLanguageToggle" Content="EN" ToolTip="Cambiar idioma / Switch language" Width="58" Height="40" FontSize="14" FontWeight="Bold" Margin="0,2,8,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
       </StackPanel>
     </Grid>
@@ -1326,7 +1326,7 @@ function Build-GUI {
     $btnBloatAll    = $window.FindName('BtnBloatAll')
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
     $btnExportReport = $window.FindName('BtnExportReport')
-    $languageSelector = $window.FindName('LanguageSelector')
+    $languageToggle = $window.FindName('BtnLanguageToggle')
     $script:MainWindow = $window
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
     if ($btnThemeToggle) {
@@ -1377,11 +1377,17 @@ function Build-GUI {
     })
 
     if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
-    if ($languageSelector) { $languageSelector.Add_SelectionChanged({
-        param($sender, $eventArgs)
-        $selected = $sender.SelectedItem
-        if ($selected -and $selected.Tag -eq 'en') { Set-CWLanguage -Language 'en' } else { Set-CWLanguage -Language 'es' }
-    }) }
+    if ($languageToggle) {
+        $languageToggle.Add_Click({
+            if ($script:Language -eq 'es') {
+                Set-CWLanguage -Language 'en'
+            } else {
+                Set-CWLanguage -Language 'es'
+            }
+            $languageToggle.Content = if ($script:Language -eq 'es') { 'EN' } else { 'ES' }
+        })
+        $languageToggle.Content = 'EN'
+    }
 
     $btnCleanTemp.Add_Click({
         $msg = 'Se eliminaran archivos de las carpetas temporales de Windows y del usuario. Los archivos en uso se omitiran. Descargas, Documentos y Papelera no se tocaran. Continuar?'
