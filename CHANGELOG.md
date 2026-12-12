@@ -1,3 +1,9 @@
+## v8.8 – Musica Arcane
+
+- Detecta Arcane.mp3 en Descargas como musica predeterminada local.
+- Conserva reproduccion automatica y controles existentes.
+- No distribuye el archivo de audio. Pendiente de prueba Windows.
+
 ## v8.7 – Deteccion automatica de musica local
 
 - Busca el archivo El Federal - La Mona Jimenez Y Gustavo Cordera.m4a en Downloads y lo copia a la carpeta local si falta.
