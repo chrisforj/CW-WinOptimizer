@@ -464,6 +464,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ff8c32213e0c7fa758ae1402474338a581e72e58 -->
+### **style(debloat): rounded controls and distinct application glyphs v9.13.1**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+28 / -4)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ff8c32213e0c7fa758ae1402474338a581e72e58)
+
 <!-- commit:0ecaac6f2d1d8bf6928558ede514bea3e0720c4d -->
 ### **docs: record Debloat v9.13**
 
