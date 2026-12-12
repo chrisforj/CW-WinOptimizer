@@ -1534,14 +1534,30 @@ function Build-GUI {
             <Setter Property="Template">
               <Setter.Value>
                 <ControlTemplate TargetType="{x:Type TabItem}">
-                  <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                    <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel>
-                  </Border>
+                  <Grid>
+                    <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                      <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel>
+                    </Border>
+                    <Border x:Name="TabLed" Width="3" HorizontalAlignment="Left" Margin="1,7,0,7" CornerRadius="2" Background="#FFDA65" Visibility="Collapsed" IsHitTestVisible="False">
+                      <Border.Effect><DropShadowEffect Color="#FFD54A" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/></Border.Effect>
+                    </Border>
+                    <Border x:Name="TabGlow" BorderThickness="1" BorderBrush="#EAC34D" CornerRadius="6" Visibility="Collapsed" IsHitTestVisible="False">
+                      <Border.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="7" ShadowDepth="0" Opacity="0.55"/></Border.Effect>
+                    </Border>
+                  </Grid>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsSelected" Value="True">
                       <Setter TargetName="TabBorder" Property="Background" Value="#3B3119"/>
                       <Setter TargetName="TabBorder" Property="BorderBrush" Value="#D4AF37"/>
+                      <Setter TargetName="TabLed" Property="Visibility" Value="Visible"/>
                       <Setter Property="Foreground" Value="White"/>
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="TabBorder" Property="Background" Value="#39301C"/>
+                      <Setter TargetName="TabBorder" Property="BorderBrush" Value="#EAC34D"/>
+                      <Setter TargetName="TabLed" Property="Visibility" Value="Visible"/>
+                      <Setter TargetName="TabGlow" Property="Visibility" Value="Visible"/>
+                      <Setter Property="Foreground" Value="#FFE49B"/>
                     </Trigger>
                   </ControlTemplate.Triggers>
                 </ControlTemplate>
