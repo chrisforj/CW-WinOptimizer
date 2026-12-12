@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13'
+$script:Version     = '9.13.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2559,9 +2559,12 @@ Get-CWDiagnosticData'
                     elseif ($item.Appx -match 'Calculator|Alarms|Notepad|Paint|Photos|QuickAssist|ScreenSketch|SoundRecorder|Camera|Clipchamp|Zune|StickyNotes|Todos') { 'Utilidades y productividad' }
                     else { 'Aplicaciones Microsoft' }
                 $appRow = New-Object Windows.Controls.Border
-                $appRow.BorderThickness = '0,0,0,1'
+                $appRow.BorderThickness = '1'
+                $appRow.CornerRadius = '12'
+                $appRow.Margin = '0,0,0,4'
+                $appRow.MinHeight = 76
                 $appRow.BorderBrush = [Windows.Media.Brushes]::DimGray
-                $appRow.Padding = '10,12,10,12'
+                $appRow.Padding = '14,12,14,12'
                 $appRow.Background = [Windows.Media.Brushes]::Transparent
                 $layout = New-Object Windows.Controls.DockPanel
                 $installButton = New-Object Windows.Controls.Button
@@ -2569,19 +2572,38 @@ Get-CWDiagnosticData'
                 $installButton.Padding = '10,6'
                 $installButton.Margin = '10,0,0,0'
                 $installButton.VerticalAlignment = 'Center'
+                $installButton.FontSize = 12
+                $installButton.Template = [Windows.Markup.XamlReader]::Parse('<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate>')
                 [Windows.Controls.DockPanel]::SetDock($installButton,'Right')
                 [void]$layout.Children.Add($installButton)
                 $icon = New-Object Windows.Controls.TextBlock
                 $icon.FontFamily = 'Segoe MDL2 Assets'
-                $icon.Text = [string][char]0xE7B8
+                $glyph = switch -Regex ([string]$item.Appx) {
+                    'Photos' { 0xEB9F; break }
+                    'Calculator' { 0xE8EF; break }
+                    'Camera' { 0xE722; break }
+                    'Clipchamp|ZuneVideo' { 0xE714; break }
+                    'Alarms' { 0xE916; break }
+                    'Notepad|StickyNotes' { 0xE70B; break }
+                    'Paint|ScreenSketch' { 0xE790; break }
+                    'Xbox|GamingApp' { 0xE7FC; break }
+                    'SoundRecorder|ZuneMusic' { 0xE720; break }
+                    'YourPhone' { 0xE8EA; break }
+                    default { 0xE7B8 }
+                }
+                $icon.Text = [string][char]$glyph
+                $icon.FontSize = 19
+                $icon.Width = 25
                 $icon.Margin = '0,0,10,0'
                 $icon.VerticalAlignment = 'Center'
                 [Windows.Controls.DockPanel]::SetDock($icon,'Left')
                 [void]$layout.Children.Add($icon)
                 $details = New-Object Windows.Controls.StackPanel
                 $cb.FontWeight = 'SemiBold'
+                $cb.FontSize = 14
                 [void]$details.Children.Add($cb)
                 $status = New-Object Windows.Controls.TextBlock
+                $status.FontSize = 12
                 $status.Margin = '0,3,0,4'
                 [void]$details.Children.Add($status)
                 $bar = New-Object Windows.Controls.ProgressBar
@@ -2658,6 +2680,8 @@ Get-CWDiagnosticData'
             $entry.Status.Foreground = if ($entry.Installed) { [Windows.Media.Brushes]::SeaGreen } else { [Windows.Media.Brushes]::Gray }
             $entry.Button.Content = if ($entry.Installed) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { if ($en) {'Install'} else {'Instalar'} }
             $entry.Button.Foreground = if ($entry.Installed) { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::MediumSeaGreen }
+            $entry.Button.Background = [Windows.Media.BrushConverter]::new().ConvertFromString($(if ($entry.Installed) { if ($script:IsDarkTheme) {'#202020'} else {'#FFFFFF'} } else { if ($script:IsDarkTheme) {'#193B2C'} else {'#DCFCE7'} }))
+            $entry.Button.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString($(if ($entry.Installed) {'#555555'} else {'#286044'}))
             $entry.Button.IsEnabled = $entry.Installed -or [bool]$entry.Id
         }
     }
