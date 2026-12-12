@@ -1,3 +1,10 @@
+## v6.3 – Comparación SHA-256
+
+- Calcula y muestra SHA-256 de instaladores bloqueados.
+- Permite comparar con una referencia proporcionada por el usuario.
+- No autentica la fuente del hash ni habilita ejecución sin firma válida.
+- Pendiente de pruebas Windows.
+
 ## v6.2 – Diagnóstico de firma digital
 
 - Ventana oscura con aviso amarillo, nombre del archivo y motivo de bloqueo en ES/EN.
