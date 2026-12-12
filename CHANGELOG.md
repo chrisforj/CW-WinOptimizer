@@ -306,6 +306,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:3df2663cb23461684df285c60a8d915387a3bdcc -->
+### **docs: record v8.8 Arcane local audio**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/3df2663cb23461684df285c60a8d915387a3bdcc)
+
 <!-- commit:77fb1bd002bef1555febdf212a29f502c2c7284c -->
 ### **docs: record v8.7 automatic local music setup**
 
