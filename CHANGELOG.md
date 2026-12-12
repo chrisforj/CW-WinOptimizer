@@ -543,6 +543,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:774fd5ce3b3d89229fcd6982addce56e73268143 -->
+### **docs: record WinGet stage progress correction**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/774fd5ce3b3d89229fcd6982addce56e73268143)
+
 <!-- commit:7370b85e9e1e74a0201a155c03cdd7edaff6c1f9 -->
 ### **docs: record optimized installation visual panel**
 
