@@ -1,3 +1,9 @@
+## v4.5 – Diagnóstico de carpetas
+
+- Detalla las comprobaciones de elegibilidad de carpetas residuales.
+- Permite abrir carpetas elegibles para revisión manual sin relajar las restricciones de eliminación.
+- Pendiente de validación en Windows.
+
 ## v4.4 – Limpieza de carpetas residuales
 
 - Confirmación individual para mover a la Papelera carpetas elegibles tras desinstalación con código cero.
