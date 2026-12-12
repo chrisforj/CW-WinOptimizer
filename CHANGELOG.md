@@ -1,3 +1,8 @@
+## v9.13.2 - Hover Debloat
+- Resaltado dorado de botones al pasar el cursor y menor opacidad de botones deshabilitados.
+- Pendiente validacion visual en Windows.
+- Commit: 8d43d835c435cdaf0e11cf47d7cddb706c8b7ef4.
+
 ## v9.13.1 - Estilo Debloat
 - Iconos diferenciados, botones redondeados y colores de acciones.
 - Commit: ff8c32213e0c7fa758ae1402474338a581e72e58.
