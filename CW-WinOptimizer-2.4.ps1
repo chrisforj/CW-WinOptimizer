@@ -994,6 +994,7 @@ function Set-CWLanguage {
     $script:Language = $Language
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
+        'Discos / Drives'='Drives'; 'MONITOREO EN TIEMPO REAL'='REAL-TIME MONITORING'; 'Temperatura'='Temperature'; 'Estado'='Health'; 'Horas de funcionamiento'='Power-on hours'; 'Desgaste informado'='Reported wear'; 'Correcto'='Healthy'; 'Analizando...'='Scanning...'
         'Historial de desinstalaciones'='Uninstall history'
 
         '● Muy liviano (16,9 MB)'='● Very light (16.9 MB)'; '● Liviano (250,3 MB)'='● Light (250.3 MB)'; '● Mediano (780,5 MB)'='● Medium (780.5 MB)'; '● Pesado (2,45 GB)'='● Heavy (2.45 GB)'; '● Sin datos (N/D)'='● Unknown (N/A)'
@@ -1072,7 +1073,10 @@ function Set-CWLanguage {
     }
     if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
     if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows -UseCache }
-    if (Get-Command Render-CWDisks -ErrorAction SilentlyContinue) { Render-CWDisks }
+    if ($script:CWDisksTab -and (Get-Command Render-CWDisks -ErrorAction SilentlyContinue)) {
+        $script:CWDisksSignature = $null
+        Render-CWDisks
+    }
     Set-CWLanguageFlag -Language $Language
     if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Update-CWDiagnostics
@@ -2536,7 +2540,10 @@ public static class CWNativeNvme {
         $script:CWDisksLiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
         $script:CWDisksButton.Content = if ($en) {'REFRESH'} else {'ACTUALIZAR'}
         $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
-        if ($null -eq $script:CWDisksLastRows) { return }
+        if ($null -eq $script:CWDisksLastRows) {
+            $script:CWDisksStatus.Text = if ($en) {'Scanning...'} else {'Analizando...'}
+            return
+        }
         $rows = @($script:CWDisksLastRows)
         $signature = ($rows | ForEach-Object { "$($_.Name)|$($_.Bus)|$($_.Size)" }) -join ';'
         if ($script:CWDisksSignature -ne $signature -or $script:CWDisksViews.Count -ne $rows.Count) {
