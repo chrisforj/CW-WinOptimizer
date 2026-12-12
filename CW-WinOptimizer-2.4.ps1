@@ -922,7 +922,7 @@ function Set-CWLanguage {
         'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
         'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
-        'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
+        'ACTUALIZAR / REFRESH'='REFRESH'; 'COPIAR INFO / COPY INFO'='COPY INFO'; 'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'; 'ESTADO DE WINDOWS'='WINDOWS STATUS'
         'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'; 'Sensor detectado'='Sensor detected'
         'HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)'='TEMPERATURE HISTORY (LAST 30 READINGS)'; 'CPU: dorado   |   GPU: naranja'='CPU: gold   |   GPU: orange'
@@ -1751,6 +1751,33 @@ function Build-GUI {
     $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 2,3,4,5) { 'Visible' } else { 'Collapsed' }
     $script:Language = 'es'
     $script:DiagControls = @(0..2 | ForEach-Object { $window.FindName("Diag$_") })
+    function script:Get-CWDisplayModes {
+        if (-not ('CWDisplayMode' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class CWDisplayMode {
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+ static extern bool EnumDisplaySettings(string device, int mode, IntPtr data);
+ public static int[] Current(string device) {
+  IntPtr p=Marshal.AllocHGlobal(220);
+  try {
+   for(int i=0;i<220;i++) Marshal.WriteByte(p,i,0);
+   Marshal.WriteInt16(p,68,220);
+   if(!EnumDisplaySettings(device,-1,p)) return null;
+   return new int[]{Marshal.ReadInt32(p,172),Marshal.ReadInt32(p,176),Marshal.ReadInt32(p,184)};
+  } finally { Marshal.FreeHGlobal(p); }
+ }
+}
+'@
+        }
+        Add-Type -AssemblyName System.Windows.Forms
+        foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
+            $mode = [CWDisplayMode]::Current($screen.DeviceName)
+            if ($mode -and $mode[2] -gt 1) { "$($screen.DeviceName): $($mode[0])x$($mode[1]) | $($mode[2]) Hz" }
+            else { "$($screen.DeviceName): N/D" }
+        }
+    }
     function script:Update-CWDiagnostics {
         $unknown = 'N/D'
         $biosCim = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -1792,9 +1819,14 @@ function Build-GUI {
                 $script:DiagControls[0].Text += "`nMonitor: $name"
             }
         } catch {}
+        try { foreach ($display in @(Get-CWDisplayModes)) { $script:DiagControls[0].Text += "`nDisplay $display" } } catch {}
         $tpm = $null
         try { $tpm = Get-CimInstance -Namespace root/cimv2/Security/MicrosoftTpm -ClassName Win32_Tpm -ErrorAction Stop } catch {}
         $script:DiagControls[2].Text += "`nTPM: $(if ($tpm.SpecVersion) { ($tpm.SpecVersion -split ',')[0] } else { 'N/D' })"
+        if ($script:Language -eq 'es') {
+            $dict = [ordered]@{'Hardware-accelerated GPU scheduling'='Programacion GPU por hardware';'Windows Game Mode'='Modo Juego de Windows';'Virtualization-based security'='Seguridad basada en virtualizacion';'Memory integrity'='Integridad de memoria';'Virtualization firmware'='Virtualizacion de firmware';'BIOS Mode'='Modo BIOS';'Secure Boot'='Arranque seguro';'Test signing'='Firma de prueba';'PCIe large memory'='Memoria PCIe ampliada';'Display ' = 'Pantalla ';'driver confirmation required'='requiere confirmacion del controlador';'Detected (ReBAR not confirmed)'='Detectada (ReBAR no confirmado)';'Not explicitly configured'='Sin configuracion explicita';'Enabled, not running'='Activado, no ejecutandose';'Configured, not running'='Configurado, no ejecutandose';'Not running'='No ejecutandose';'Enabled (configured)'='Activado (configurado)';'Disabled (configured)'='Desactivado (configurado)';'Default / N/D'='Predeterminado / N/D';'Enabled'='Activado';'Disabled'='Desactivado';'Running'='En ejecucion';'True'='Si';'False'='No'}
+            foreach ($control in $script:DiagControls) { foreach ($key in $dict.Keys) { $control.Text = $control.Text.Replace($key,$dict[$key]) } }
+        }
         for ($i = 0; $i -lt 3; $i++) {
             $panel = $script:MainWindow.FindName("DiagRows$i")
             $panel.Children.Clear()
@@ -1806,7 +1838,7 @@ function Build-GUI {
                 $value = New-Object Windows.Controls.TextBlock
                 $value.Text = $parts[1]
                 $value.FontWeight = 'SemiBold'
-                $value.Foreground = if ($parts[1] -match 'N/D|Default|not running|not explicitly') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match '^(Enabled|Running|True)$') { [Windows.Media.Brushes]::SeaGreen } else { [Windows.Media.Brushes]::Gray }
+                $value.Foreground = if ($parts[1] -match 'N/D|Default|not running|not explicitly|Predeterminado|no ejecutandose|Sin configuracion') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match '^(Enabled|Running|True|Activado|En ejecucion|Si)$') { [Windows.Media.Brushes]::SeaGreen } else { [Windows.Media.Brushes]::Gray }
                 [Windows.Controls.DockPanel]::SetDock($value,'Right')
                 [void]$row.Children.Add($value)
                 $label = New-Object Windows.Controls.TextBlock
