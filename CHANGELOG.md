@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:212e61c366f924ea3d52ea8efeacc80a3e1be039 -->
+### **docs: record v3.2 CWTech banner spacing**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/212e61c366f924ea3d52ea8efeacc80a3e1be039)
+
 ## v3.2 – Aumentar separación del banner CWTech
 
 - Se aumentó notablemente el espacio entre cada letra de «C W T E C H».
