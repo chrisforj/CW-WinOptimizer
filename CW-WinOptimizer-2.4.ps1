@@ -989,6 +989,7 @@ function Set-CWLanguage {
     if ($script:DiagAutoCombo) {
         $script:DiagAutoCombo.Items[0].Content = if ($Language -eq 'en') { 'Disabled' } else { 'Desactivado' }
     }
+    if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
     Set-CWLanguageFlag -Language $Language
     if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Update-CWDiagnostics
@@ -1506,6 +1507,7 @@ function Build-GUI {
         </StackPanel>
         <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="CAMBIAR IDIOMA / SWITCH LANGUAGE - Pulsa esta bandera para cambiar entre Español e English / Click this flag to switch between Spanish and English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,4,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnCheckUpdates" Content="&#x21BB;" ToolTip="Buscar actualizaciones / Check for updates" AutomationProperties.Name="Buscar actualizaciones / Check for updates" Width="44" Height="40" FontSize="22" Margin="4,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <Button x:Name="BtnOptimized" Content="⚡" ToolTip="Modo optimizado" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
       </StackPanel>
     </Grid>
@@ -1871,8 +1873,13 @@ public static class CWHagsNative {
             return [CWHagsNative]::Read()
         } catch { return 'Unknown' }
     }
+    $script:CWOptimized = $true
+    $script:CWStaticDiag = $null
     function script:Update-CWDiagnostics {
         $unknown = 'N/D'
+        if ($script:CWOptimized -and $null -ne $script:CWStaticDiag) {
+            $script:DiagControls[0].Text = $script:CWStaticDiag
+        } else {
         $biosCim = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
         $bios = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS' -ErrorAction SilentlyContinue
         $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -1897,6 +1904,8 @@ public static class CWFirmwareNative {
         $mode = switch ($fw) { 1 {'Legacy'} 2 {'UEFI'} default {'N/D'} }
         $virt = if ($null -eq $cpu.VirtualizationFirmwareEnabled) { $unknown } else { [string]$cpu.VirtualizationFirmwareEnabled }
         $script:DiagControls[0].Text = "BIOS: $(if ($biosCim.SMBIOSBIOSVersion) { $biosCim.SMBIOSBIOSVersion } elseif ($bios.BIOSVersion) { $bios.BIOSVersion } else { 'N/D' })`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
+            if ($script:CWOptimized) { $script:CWStaticDiag = $script:DiagControls[0].Text }
+        }
         $hags = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).HwSchMode
         $hs = Get-CWHagsStatus
         if ($hs -eq 'Unknown') {
@@ -1973,7 +1982,23 @@ public static class CWFirmwareNative {
     $script:DiagAutoDot = $window.FindName('DiagAutoDot')
     $script:DiagAutoProgress = $window.FindName('DiagAutoProgress')
     $script:DiagAutoTimer = New-Object System.Windows.Threading.DispatcherTimer
-    $script:DiagAutoTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+    $script:DiagAutoTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:CWOptimizedButton = $window.FindName('BtnOptimized')
+    function script:Update-CWOptimizedButton {
+        $script:CWOptimizedButton.Foreground = if ($script:CWOptimized) { [Windows.Media.Brushes]::Goldenrod } else { [Windows.Media.Brushes]::Gray }
+        $script:CWOptimizedButton.ToolTip = if ($script:Language -eq 'en') {
+            if ($script:CWOptimized) { 'Optimized mode: ON' } else { 'Optimized mode: OFF' }
+        } else {
+            if ($script:CWOptimized) { 'Modo optimizado: Activado' } else { 'Modo optimizado: Desactivado' }
+        }
+    }
+    $script:CWOptimizedButton.Add_Click({
+        $script:CWOptimized = -not $script:CWOptimized
+        $script:CWStaticDiag = $null
+        $script:DiagAutoTimer.Interval = if ($script:CWOptimized) { [TimeSpan]::FromSeconds(1) } else { [TimeSpan]::FromMilliseconds(250) }
+        Update-CWOptimizedButton
+    })
+    Update-CWOptimizedButton
     $script:DiagAutoClock = New-Object System.Diagnostics.Stopwatch
     $script:DiagAutoFlashUntil = [datetime]::MinValue
     function script:Paint-CWDiagAuto {
@@ -2024,7 +2049,7 @@ public static class CWFirmwareNative {
     $script:DiagAutoCombo.Add_SelectionChanged({ $script:DiagAutoFlashUntil = [datetime]::MinValue; Sync-CWDiagAutoTimer })
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender) { $script:DiagAutoFlashUntil = [datetime]::MinValue; Sync-CWDiagAutoTimer } })
     $window.Add_Closed({ $script:DiagAutoTimer.Stop() })
-    $window.FindName('BtnDiagRefresh').Add_Click({ Invoke-CWDiagRefresh })
+    $window.FindName('BtnDiagRefresh').Add_Click({ $script:CWStaticDiag = $null; Invoke-CWDiagRefresh })
     $window.FindName('BtnDiagCopy').Add_Click({ Update-CWDiagnostics; [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1) { Update-CWDiagnostics } })
     $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
