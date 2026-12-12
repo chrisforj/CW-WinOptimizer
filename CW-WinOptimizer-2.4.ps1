@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 3.7 | Banner CWTECH: se elimina el dibujo duplicado que confundia la W
+#  Version 3.8 | Debloat por categorias
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '3.7'
+$script:Version     = '3.8'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -226,6 +226,23 @@ function Get-Catalog {
 
     # ================= TAB: DESBLOAT (APPS UWP) =================
     $appxMap = [ordered]@{
+        'MicrosoftWindows.CrossDevice' = 'Mobile Devices'
+        'Microsoft.Copilot' = 'Copilot'
+        'Microsoft.Windows.DevHome' = 'Dev Home'
+        'Microsoft.WindowsCalculator' = 'Calculadora'
+        'Microsoft.WindowsAlarms' = 'Reloj'
+        'Microsoft.WindowsNotepad' = 'Bloc de notas'
+        'Microsoft.Paint' = 'Paint'
+        'Microsoft.Windows.Photos' = 'Fotos'
+        'MicrosoftCorporationII.QuickAssist' = 'Asistencia rapida'
+        'Microsoft.ScreenSketch' = 'Recortes'
+        'Microsoft.WindowsSoundRecorder' = 'Grabadora de sonido'
+        'Microsoft.GamingApp' = 'Xbox App'
+        'Microsoft.XboxGamingOverlay' = 'Xbox Game Bar'
+        'Microsoft.XboxIdentityProvider' = 'Xbox Identity Provider'
+        'Microsoft.XboxSpeechToTextOverlay' = 'Xbox Speech To Text Overlay'
+        'Microsoft.Xbox.TCUI' = 'Xbox TCUI'
+        'MSTeams' = 'Microsoft Teams (nuevo)'
         'Microsoft.549981C3F5F10'             = 'Cortana'
         'Microsoft.BingNews'                   = 'Bing News (noticias)'
         'Microsoft.BingWeather'                = 'Bing Weather (clima)'
@@ -527,7 +544,7 @@ function Invoke-UninstallAllBloat {
         return
     }
     Write-Log 'Desinstalando TODO el bloatware de la pestana Desbloat...' 'Cyan'
-    $appxItems = $script:Catalog | Where-Object Tab -eq 'Desbloat'
+    $appxItems = $script:Catalog | Where-Object { $_.Tab -eq 'Desbloat' -and $script:CheckBoxes[$_.Id].IsChecked }
     foreach ($item in $appxItems) {
         Write-Log "  - $($item.Name)..." 'Gray'
         try {
@@ -889,6 +906,7 @@ function Set-CWLanguage {
     $script:Language = $Language
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
+        'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'
         'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'
@@ -946,7 +964,7 @@ function Set-CWLanguage {
                 if ($translations.ContainsKey($desc)) { $desc = $translations[$desc] }
                 elseif ($item.Id -like 'Appx:*') { $desc = $desc -replace '^Desinstala ', 'Uninstalls ' -replace '\(todos los usuarios \+ provisioned\)', '(all users + provisioned)' }
             }
-            $cb.Content = "$name  -  $desc"
+            if ($item.Tab -eq 'Desbloat') { $cb.Content = $name } else { $cb.Content = "$name  -  $desc" }
             $cb.ToolTip = $desc
         }
     }
@@ -1561,13 +1579,39 @@ function Build-GUI {
     foreach ($tabName in @('Privacidad','Desbloat','Gaming','Servicios')) {
         $panel = $panelMap[$tabName]
         $items = $script:Catalog | Where-Object Tab -eq $tabName
+        if ($tabName -eq 'Desbloat') {
+            $debloatGroups = @{}
+            $grid = New-Object System.Windows.Controls.Primitives.UniformGrid
+            $grid.Columns = 2
+            foreach ($group in @('Aplicaciones Microsoft','Bing y servicios web','Ecosistema Microsoft','Herramientas de desarrollo','Utilidades y productividad','Xbox y Gaming')) {
+                $card = New-Object System.Windows.Controls.GroupBox
+                $card.Header = $group
+                $card.Margin = New-Object System.Windows.Thickness 5
+                $card.Padding = New-Object System.Windows.Thickness 10
+                $card.BorderBrush = [System.Windows.Media.Brushes]::DodgerBlue
+                $stack = New-Object System.Windows.Controls.StackPanel
+                $card.Content = $stack
+                $debloatGroups[$group] = $stack
+                $grid.Children.Add($card) | Out-Null
+            }
+            $panel.Children.Add($grid) | Out-Null
+        }
         foreach ($item in $items) {
             $cb = New-Object System.Windows.Controls.CheckBox
             $cb.Content    = "$($item.Name)  -  $($item.Desc)"
             $cb.Foreground = [System.Windows.Media.Brushes]::LightGray
             $cb.Margin     = New-Object System.Windows.Thickness 0,3,0,3
             $cb.ToolTip    = $item.Desc
-            $panel.Children.Add($cb) | Out-Null
+            if ($tabName -eq 'Desbloat') {
+                $cb.Content = $item.Name
+                $group = if ($item.Appx -match 'Xbox|GamingApp|Solitaire') { 'Xbox y Gaming' }
+                    elseif ($item.Appx -match 'Bing|Copilot') { 'Bing y servicios web' }
+                    elseif ($item.Appx -match 'DevHome|PowerAutomate') { 'Herramientas de desarrollo' }
+                    elseif ($item.Appx -match 'YourPhone|CrossDevice') { 'Ecosistema Microsoft' }
+                    elseif ($item.Appx -match 'Calculator|Alarms|Notepad|Paint|Photos|QuickAssist|ScreenSketch|SoundRecorder|Camera|Clipchamp|Zune|StickyNotes|Todos') { 'Utilidades y productividad' }
+                    else { 'Aplicaciones Microsoft' }
+                $debloatGroups[$group].Children.Add($cb) | Out-Null
+            } else { $panel.Children.Add($cb) | Out-Null }
             $script:CheckBoxes[$item.Id] = $cb
         }
     }
@@ -1576,7 +1620,7 @@ function Build-GUI {
     Set-CWTheme -Window $window -Dark $script:IsDarkTheme
 
     $btnSelectAll.Add_Click({
-        foreach ($cb in $script:CheckBoxes.Values) { $cb.IsChecked = $true }
+        foreach ($entry in $script:CheckBoxes.GetEnumerator()) { if ($entry.Key -notlike 'Appx:*') { $entry.Value.IsChecked = $true } }
         Write-Log 'Todas las casillas marcadas.' 'Gray'
     })
     $btnUnselectAll.Add_Click({
@@ -1648,7 +1692,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 3.7: banner CWTECH unico; W claramente diferenciada y sin dibujo duplicado.' 'Gray'
+Write-Log 'Version 3.8: catalogo Debloat ampliado y organizado por categorias.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
