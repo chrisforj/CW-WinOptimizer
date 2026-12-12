@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.1 | Confirmacion visual
+#  Version 6.2 | Diagnostico de firma
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.1'
+$script:Version     = '6.2'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1905,7 +1905,38 @@ function Build-GUI {
                                             if ($file.PSIsContainer -or $file.Extension -notin @('.exe','.msi')) { throw 'Invalid installer' }
                                             $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
                                             if ($signature.Status -ne 'Valid') {
-                                                [void][System.Windows.MessageBox]::Show('Firma digital no valida o ausente. / Missing or invalid digital signature.','CW-WinOptimizer')
+                                                $english = $script:Language -eq 'en'
+                                                $warning = New-Object System.Windows.Window
+                                                $warning.Title = if ($english) { 'Installer verification' } else { 'Verificacion del instalador' }
+                                                $warning.Width = 520; $warning.SizeToContent = 'Height'; $warning.WindowStartupLocation = 'CenterScreen'; $warning.Background = '#101722'
+                                                $body = New-Object System.Windows.Controls.StackPanel
+                                                $body.Margin = '20'
+                                                $heading = New-Object System.Windows.Controls.TextBlock
+                                                $heading.Text = ([string][char]0x26A0) + '  ' + $warning.Title
+                                                $heading.Foreground = '#EAB308'; $heading.FontSize = 20; $heading.FontWeight = 'Bold'
+                                                [void]$body.Children.Add($heading)
+                                                $details = New-Object System.Windows.Controls.TextBlock
+                                                $reason = switch ([string]$signature.Status) {
+                                                    'NotSigned' { if ($english) { 'The file has no digital signature.' } else { 'El archivo no tiene firma digital.' } }
+                                                    'HashMismatch' { if ($english) { 'The file does not match its signature.' } else { 'El archivo no coincide con su firma.' } }
+                                                    'NotTrusted' { if ($english) { 'The signature is not trusted.' } else { 'La firma no es de confianza.' } }
+                                                    default { if ($english) { 'Windows could not validate the signature.' } else { 'Windows no pudo validar la firma.' } }
+                                                }
+                                                $details.Text = $file.Name + [Environment]::NewLine + $reason + [Environment]::NewLine + $(if ($english) { 'Installation blocked. Obtain a trusted installer.' } else { 'Instalacion bloqueada. Obten un instalador de confianza.' })
+                                                $details.Foreground = '#FFFFFF'; $details.TextWrapping = 'Wrap'; $details.Margin = '0,12,0,16'
+                                                [void]$body.Children.Add($details)
+                                                $info = New-Object System.Windows.Controls.Button
+                                                $info.Content = if ($english) { 'Signature details' } else { 'Ver detalles de la firma' }
+                                                $info.Padding = '12,8'; $info.Margin = '0,0,0,8'
+                                                $info.Tag = "$($file.FullName)" + [Environment]::NewLine + "$($signature.Status)" + [Environment]::NewLine + "$($signature.StatusMessage)"
+                                                $info.Add_Click({ param($sender,$eventArgs) [void][System.Windows.MessageBox]::Show([string]$sender.Tag,'Authenticode') })
+                                                [void]$body.Children.Add($info)
+                                                $close = New-Object System.Windows.Controls.Button
+                                                $close.Content = if ($english) { 'Close' } else { 'Cerrar' }
+                                                $close.IsCancel = $true; $close.Padding = '12,8'
+                                                [void]$body.Children.Add($close)
+                                                $warning.Content = $body
+                                                [void]$warning.ShowDialog()
                                                 return
                                             }
                                             $publisher = $signature.SignerCertificate.Subject
@@ -2167,7 +2198,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.1: confirmacion visual de instalacion local.' 'Gray'
+Write-Log 'Version 6.2: diagnostico de firma digital.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
