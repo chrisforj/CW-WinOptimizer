@@ -1,3 +1,7 @@
+## v9.13.3 - Correccion BOM
+- Elimina el caracter BOM inicial del script para ejecucion mediante irm e iex.
+- Commit: 79878f4444c9485b68fbb2baec5169b8399175e4.
+
 ## v9.13.3 - Diseno de tarjetas SMART
 - Tarjetas redondeadas doradas de dos columnas, temperatura destacada, estado coloreado y hora de lectura por disco.
 - Conserva consultas SMART y traduccion ES/EN. Pendiente validacion visual Windows.
