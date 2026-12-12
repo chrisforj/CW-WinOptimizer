@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 3.8 | Debloat por categorias
+#  Version 3.9 | Debloat UI y seleccion
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '3.8'
+$script:Version     = '3.9'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -478,6 +478,9 @@ function Invoke-Apply {
         Write-Log 'No hay elementos seleccionados.' 'Yellow'
         return
     }
+    if (@($selected | Where-Object Key -like 'Appx:*').Count -gt 0) {
+        if ([System.Windows.MessageBox]::Show('La seleccion incluye aplicaciones que se desinstalaran. Continuar?', 'CW-WinOptimizer', 'YesNo', 'Warning') -ne 'Yes') { return }
+    }
     try { New-RestorePointIfNeeded } catch {
         Write-Log 'Aplicacion cancelada: no se pudo crear el punto de restauracion.' 'Red'
         return
@@ -906,6 +909,7 @@ function Set-CWLanguage {
     $script:Language = $Language
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
+        'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'
@@ -1276,6 +1280,11 @@ function Set-CWTheme {
             }
         }
         elseif ($control -is [System.Windows.Controls.Border]) {
+            if ($control.Tag -eq 'CWDebloatCard') {
+                $control.Background = $brushConverter.ConvertFromString($(if ($Dark) { '#14243A' } else { '#EDF5FF' }))
+                $control.BorderBrush = $brushConverter.ConvertFromString('#3979B9')
+                continue
+            }
             $control.Background = $brushConverter.ConvertFromString($surface)
             $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
         }
@@ -1416,6 +1425,22 @@ function Build-GUI {
             <Setter Property="Foreground" Value="#EAEAEA"/>
             <Setter Property="Background" Value="#242424"/>
             <Setter Property="BorderBrush" Value="#80651D"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TabItem}">
+                  <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                      <Setter TargetName="TabBorder" Property="Background" Value="#174A80"/>
+                      <Setter TargetName="TabBorder" Property="BorderBrush" Value="#479DEB"/>
+                      <Setter Property="Foreground" Value="White"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
           </Style>
         </TabControl.Resources>
         <TabItem Header="INICIO">
@@ -1581,18 +1606,63 @@ function Build-GUI {
         $items = $script:Catalog | Where-Object Tab -eq $tabName
         if ($tabName -eq 'Desbloat') {
             $debloatGroups = @{}
+            $heading = New-Object System.Windows.Controls.TextBlock
+            $heading.Text = 'Debloat de Windows'
+            $heading.FontSize = 26
+            $heading.FontWeight = 'Bold'
+            $heading.Margin = New-Object System.Windows.Thickness 8,8,8,4
+            $panel.Children.Add($heading) | Out-Null
+            $subtitle = New-Object System.Windows.Controls.TextBlock
+            $subtitle.Text = 'Selecciona las aplicaciones que deseas gestionar.'
+            $subtitle.Margin = New-Object System.Windows.Thickness 8,0,8,12
+            $panel.Children.Add($subtitle) | Out-Null
+            $toolbar = New-Object System.Windows.Controls.WrapPanel
+            foreach ($action in @('Predeterminado','Seleccionar instaladas','Seleccionar todo','Limpiar seleccion')) {
+                $button = New-Object System.Windows.Controls.Button
+                $button.Content = $action
+                $button.Tag = $action
+                $button.Padding = New-Object System.Windows.Thickness 12,8,12,8
+                $button.Margin = New-Object System.Windows.Thickness 4
+                $button.Add_Click({
+                    param($sender,$eventArgs)
+                    $installed = @()
+                    if ($sender.Tag -eq 'Seleccionar instaladas') {
+                        $installed = @(Get-AppxPackage -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+                    }
+                    foreach ($entry in $script:CheckBoxes.GetEnumerator()) {
+                        if ($entry.Key -notlike 'Appx:*') { continue }
+                        $entry.Value.IsChecked = ($sender.Tag -eq 'Seleccionar todo' -or ($sender.Tag -eq 'Seleccionar instaladas' -and $installed -contains $entry.Key.Substring(5)))
+                    }
+                })
+                $toolbar.Children.Add($button) | Out-Null
+            }
+            $panel.Children.Add($toolbar) | Out-Null
             $grid = New-Object System.Windows.Controls.Primitives.UniformGrid
             $grid.Columns = 2
+            $left = New-Object System.Windows.Controls.StackPanel
+            $right = New-Object System.Windows.Controls.StackPanel
+            $grid.Children.Add($left) | Out-Null
+            $grid.Children.Add($right) | Out-Null
+            $index = 0
             foreach ($group in @('Aplicaciones Microsoft','Bing y servicios web','Ecosistema Microsoft','Herramientas de desarrollo','Utilidades y productividad','Xbox y Gaming')) {
-                $card = New-Object System.Windows.Controls.GroupBox
-                $card.Header = $group
+                $card = New-Object System.Windows.Controls.Border
+                $card.Tag = 'CWDebloatCard'
+                $card.CornerRadius = New-Object System.Windows.CornerRadius 10
+                $card.BorderThickness = New-Object System.Windows.Thickness 1
                 $card.Margin = New-Object System.Windows.Thickness 5
-                $card.Padding = New-Object System.Windows.Thickness 10
-                $card.BorderBrush = [System.Windows.Media.Brushes]::DodgerBlue
+                $card.Padding = New-Object System.Windows.Thickness 14
                 $stack = New-Object System.Windows.Controls.StackPanel
-                $card.Content = $stack
+                $title = New-Object System.Windows.Controls.TextBlock
+                $title.Text = $group
+                $title.Tag = 'CWDebloatTitle'
+                $title.FontSize = 17
+                $title.FontWeight = 'SemiBold'
+                $title.Margin = New-Object System.Windows.Thickness 0,0,0,10
+                $stack.Children.Add($title) | Out-Null
+                $card.Child = $stack
                 $debloatGroups[$group] = $stack
-                $grid.Children.Add($card) | Out-Null
+                if ($index % 2 -eq 0) { $left.Children.Add($card) | Out-Null } else { $right.Children.Add($card) | Out-Null }
+                $index++
             }
             $panel.Children.Add($grid) | Out-Null
         }
@@ -1620,11 +1690,15 @@ function Build-GUI {
     Set-CWTheme -Window $window -Dark $script:IsDarkTheme
 
     $btnSelectAll.Add_Click({
-        foreach ($entry in $script:CheckBoxes.GetEnumerator()) { if ($entry.Key -notlike 'Appx:*') { $entry.Value.IsChecked = $true } }
+        $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
+        $target = @{1='Privacidad';2='Desbloat';3='Gaming';4='Servicios'}[$tab]
+        foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $true } }
         Write-Log 'Todas las casillas marcadas.' 'Gray'
     })
     $btnUnselectAll.Add_Click({
-        foreach ($cb in $script:CheckBoxes.Values) { $cb.IsChecked = $false }
+        $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
+        $target = @{1='Privacidad';2='Desbloat';3='Gaming';4='Servicios'}[$tab]
+        foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $false } }
         Write-Log 'Todas las casillas desmarcadas.' 'Gray'
     })
     $btnApply.Add_Click({ Invoke-Apply })
@@ -1692,7 +1766,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 3.8: catalogo Debloat ampliado y organizado por categorias.' 'Gray'
+Write-Log 'Version 3.9: panel Debloat compacto y controles de seleccion.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
