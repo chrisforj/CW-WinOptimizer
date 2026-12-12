@@ -1,5 +1,12 @@
 
 
+## v9.13.7 — Mi cuenta
+- Ventana personalizada de cierre de sesión con logo, etiquetas FREE/PRO, licencia verificada y vencimiento ART.
+- Temas claro/oscuro, bordes redondeados, iluminación hover y sonido de sistema opcional.
+- Se conserva la lógica de cierre de sesión.
+- Commit: 016f650c38faf496b45ac0e2743af94f21a5be82.
+
+
 ## v9.13.6 — Etiquetas de licencia
 - Se elimina el texto redundante CW-WinOptimizer | FREE / PRO del login.
 - Tras autenticar, se muestra FREE plateado o PRO dorado con corona según la licencia verificada.
