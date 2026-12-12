@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:232f44976685b22fb81a3949acb991e119b3b0b0 -->
+### **docs: document v2.7 language selector changes**
+
+- `~ CHANGELOG.md` (+11 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/232f44976685b22fb81a3949acb991e119b3b0b0)
+
 ## v2.7 – Selector de idioma y banderas
 
 - Se dejó una sola bandera visible en el botón de idioma.
