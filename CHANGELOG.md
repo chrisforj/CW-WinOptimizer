@@ -1,3 +1,9 @@
+## En desarrollo (v9.11) - Correccion de temperaturas
+- CPU y GPU seleccionan exclusivamente sensores Temperature.
+- GPU prioriza el nucleo y no sustituye su temperatura por carga, frecuencia, memoria o hotspot.
+- Si no hay sensor compatible se muestra no disponible.
+- Commit: 1d6913361bb411fa1464768fa90a66ef96c3d70e.
+
 ## En desarrollo (v9.11) - Tarjeta de Windows
 - Tarjeta compacta junto a la placa madre, con logo, activacion en color, canal de licencia, version y arquitectura.
 - Commit: 2d4756d232202b97cfd4f56e51af3963009a3ff4.
