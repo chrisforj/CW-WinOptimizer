@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:c27129e62b73279beed88660dc2e190930cffea7 -->
+### **Document transparent login logo**
+
+- `~ CHANGELOG.md` (+2 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/c27129e62b73279beed88660dc2e190930cffea7)
+
 <!-- commit:396b6b26b287acefb433d76afb7079fc4f9b2af1 -->
 ### **Document login logo backlight**
 
