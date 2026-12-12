@@ -923,7 +923,7 @@ function Set-CWLanguage {
         'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
-        'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'
+        'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'; 'ESTADO DE WINDOWS'='WINDOWS STATUS'
         'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'; 'Sensor detectado'='Sensor detected'
         'HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)'='TEMPERATURE HISTORY (LAST 30 READINGS)'; 'CPU: dorado   |   GPU: naranja'='CPU: gold   |   GPU: orange'
         'TODAS LAS TEMPERATURAS DETECTADAS'='ALL DETECTED TEMPERATURES'; 'TODOS LOS SENSORES DETECTADOS'='ALL DETECTED SENSORS'; 'Componente'='Component'; 'Sensor'='Sensor'; 'Lectura'='Reading'
@@ -1554,7 +1554,7 @@ function Build-GUI {
                 </Border>
               </UniformGrid>
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
-                <StackPanel><TextBlock Text="PLACA MADRE" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="Motherboard" Text="Leyendo..." Foreground="White" Margin="0,4,0,10"/><TextBlock Text="SISTEMA OPERATIVO" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="WindowsInfo" Text="Leyendo..." Foreground="White" Margin="0,4,0,0" TextWrapping="Wrap"/></StackPanel>
+                <StackPanel><TextBlock Text="PLACA MADRE" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="Motherboard" Text="Leyendo..." Foreground="White" Margin="0,4,0,10"/><TextBlock Text="SISTEMA OPERATIVO" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="WindowsInfo" Text="Leyendo..." Foreground="White" Margin="0,4,0,0" TextWrapping="Wrap"/><TextBlock Text="ESTADO DE WINDOWS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,12,0,4"/><TextBlock x:Name="WindowsActivationStatus" Text="Consultando..." Foreground="White" TextWrapping="Wrap"/><Button x:Name="BtnRefreshActivation" Content="Consultar activacion / Check activation" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="8,4"/></StackPanel>
               </Border>
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
                 <StackPanel><TextBlock Text="HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,6"/><Canvas x:Name="TempChart" Height="80" Background="#141414" ClipToBounds="True"/><TextBlock Text="CPU: dorado   |   GPU: naranja" Foreground="#AAAAAA" Margin="0,5,0,0"/></StackPanel>
@@ -1729,6 +1729,32 @@ function Build-GUI {
     })
     $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 1,2,3,4) { 'Visible' } else { 'Collapsed' }
     $script:Language = 'es'
+    $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
+    function Update-CWActivationStatus {
+        try {
+            $products = @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" -ErrorAction Stop)
+            $product = $products | Sort-Object -Property @{Expression={ $_.LicenseStatus -eq 1 }; Descending=$true} | Select-Object -First 1
+            if ($null -eq $product) {
+                $script:WindowsActivationStatus.Text = 'Sin licencia detectada / No license detected'
+                return
+            }
+            $status = switch ([int]$product.LicenseStatus) {
+                0 { 'No activado / Not activated' }
+                1 { 'Activado / Activated' }
+                2 { 'Periodo de gracia inicial / Initial grace period' }
+                3 { 'Periodo de gracia adicional / Additional grace period' }
+                4 { 'Periodo de gracia no genuino / Non-genuine grace period' }
+                5 { 'Requiere activacion / Notification' }
+                6 { 'Periodo de gracia extendido / Extended grace period' }
+                default { 'Estado desconocido / Unknown status' }
+            }
+            $script:WindowsActivationStatus.Text = "$status | $($product.Name) | $($product.Description)"
+        } catch {
+            $script:WindowsActivationStatus.Text = 'No se pudo consultar / Unable to query'
+        }
+    }
+    $window.FindName('BtnRefreshActivation').Add_Click({ Update-CWActivationStatus })
+    Update-CWActivationStatus
     $btnSelectAll   = $window.FindName('BtnSelectAll')
     $btnUnselectAll = $window.FindName('BtnUnselectAll')
     $btnApply       = $window.FindName('BtnApply')
