@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:1e0603c7591aa08221f1215c1d373cea575f8925 -->
+### **docs: record v3.9 Debloat UI fixes**
+
+- `~ CHANGELOG.md` (+10 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/1e0603c7591aa08221f1215c1d373cea575f8925)
+
 ## v3.9 – Debloat UI y selección
 
 - Tarjetas redondeadas y columnas compactas de altura independiente.
