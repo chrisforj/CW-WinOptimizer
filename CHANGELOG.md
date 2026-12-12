@@ -1,3 +1,9 @@
+## v9.13.3 - SMART LIVE sin recarga visual
+- Conserva tarjetas visibles y actualiza valores y etiquetas existentes; reconstruye solo al cambiar inventario.
+- Evita alternar estado de analisis durante consultas automaticas.
+- Pendiente validacion visual y rendimiento Windows.
+- Commit: 51dff507d1d253a7360102c55cc54114934f13ab.
+
 ## v9.13.3 - Monitor SMART en vivo
 - Intervalo de consulta de 1 segundo en pestaña Discos; comprobacion de finalizacion cada 200 ms.
 - Conserva lectura real y evita consultas superpuestas. Pendiente prueba de rendimiento Windows.
