@@ -1,0 +1,68 @@
+name: Actualizar historial de cambios
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  update-changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Registrar cambios del push
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const commits = context.payload.commits || [];
+            if (commits.length === 0) {
+              core.info('El push no contiene commits para registrar.');
+              return;
+            }
+
+            const date = new Date().toISOString().slice(0, 10);
+            const entries = [];
+
+            for (const commit of commits) {
+              const shortSha = commit.id.slice(0, 7);
+              const message = (commit.message || 'Actualización sin descripción').split('\n')[0];
+              const files = [
+                ...(commit.added || []).map(f => `+ ${f}`),
+                ...(commit.modified || []).map(f => `~ ${f}`),
+                ...(commit.removed || []).map(f => `- ${f}`)
+              ];
+
+              entries.push(
+                `### ${message}\n` +
+                `- **Fecha:** ${date}\n` +
+                `- **Commit:** [${shortSha}](${commit.url})\n` +
+                (files.length ? `- **Archivos:**\n${files.map(f => `  - \`${f}\``).join('\n')}\n` : '- **Archivos:** sin detalle disponible\n')
+              );
+            }
+
+            const header = '# Historial de cambios — CW-WinOptimizer\n\n' +
+              'Registro generado automáticamente a partir de los commits realizados en la rama `main`.\n\n';
+            let current = fs.existsSync('CHANGELOG.md')
+              ? fs.readFileSync('CHANGELOG.md', 'utf8')
+              : header;
+
+            if (!current.startsWith('# Historial de cambios')) current = header + current;
+            const section = `## ${date}\n\n${entries.join('\n')}\n`;
+            fs.writeFileSync('CHANGELOG.md', section + current.replace(header, '').replace(/^## .*?\n\n/, ''), 'utf8');
+
+      - name: Guardar CHANGELOG en GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git diff --cached --quiet && exit 0
+          git commit -m "docs: actualizar historial de cambios [skip ci]"
+          git push
