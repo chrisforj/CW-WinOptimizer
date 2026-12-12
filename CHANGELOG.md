@@ -1,3 +1,8 @@
+## v9.13.3 - Porcentaje visual Debloat
+- Porcentaje medido de descarga alineado a la derecha; puntos suspensivos cuando no hay medicion y 100% al completar.
+- Pendiente compilacion y prueba visual Windows.
+- Commit: 433c3ee0e67e5afe6b872296a9da19394c65e892.
+
 ## v9.13.3 - Compatibilidad multimarcas (pruebas)
 - Amplia seleccion de sensores GPU AMD Radeon, Intel y NVIDIA y proveedores WMI opcionales.
 - Aisla errores de lectura por dispositivo. Conserva LibreHardwareMonitor 0.9.6 y NVIDIA-SMI.
