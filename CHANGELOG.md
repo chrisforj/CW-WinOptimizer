@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.5 – Corregir banner de consola CWTECH
+
+- Se eliminó el bloque ASCII duplicado que se había insertado junto a la función del banner.
+- Se conserva un único banner con seis letras en el orden correcto: C W T E C H.
+- Se mantiene la W con diseño diferenciado para que no se confunda con una V.
+- Se actualizó la versión interna del optimizador a 3.5.
+
+
+
 <!-- commit:f83edf2b4c1ad48719d1c02cdcf98116e4f082dc -->
 ### **docs: record v3.4 CWTECH banner W correction**
 
