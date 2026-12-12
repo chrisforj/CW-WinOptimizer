@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.10 | Panel de sensores ajustable
+#  Version 9.11 | Control de altura de sensores
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.10'
+$script:Version     = '9.11'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1562,7 +1562,7 @@ function Build-GUI {
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
                 <StackPanel>
                   <TextBlock Text="TODAS LAS TEMPERATURAS DETECTADAS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/>
-                  <ListView x:Name="TemperatureList" Height="240" MinHeight="100" MaxHeight="650" Background="#181818" Foreground="White" BorderBrush="#555555" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                  <ListView x:Name="TemperatureList" Height="340" MinHeight="100" MaxHeight="650" Background="#181818" Foreground="White" BorderBrush="#555555" ScrollViewer.VerticalScrollBarVisibility="Auto">
                     <ListView.View><GridView>
                       <GridViewColumn Header="Componente" DisplayMemberBinding="{Binding Hardware}" Width="210"/>
                       <GridViewColumn Header="Sensor" DisplayMemberBinding="{Binding Sensor}" Width="230"/>
@@ -1570,6 +1570,11 @@ function Build-GUI {
                     </GridView></ListView.View>
                   </ListView>
                   <Thumb x:Name="TemperatureResize" Height="12" Margin="0,4,0,0" Cursor="SizeNS" Background="#80651D" ToolTip="Arrastra para ajustar la altura / Drag to resize"/>
+                  <Grid Margin="0,5,0,0">
+                    <TextBlock Text="Achicar / Smaller" Foreground="#AAAAAA" HorizontalAlignment="Left"/>
+                    <TextBlock Text="Agrandar / Larger" Foreground="#AAAAAA" HorizontalAlignment="Right"/>
+                  </Grid>
+                  <Slider x:Name="TemperatureSizeSlider" Minimum="100" Maximum="650" Value="{Binding Height, ElementName=TemperatureList, Mode=TwoWay}" TickFrequency="10" Margin="0,4,0,4" ToolTip="Ajustar altura / Adjust height"/>
                   <TextBlock Text="Se muestran las lecturas que exponga el hardware y LibreHardwareMonitor: temperaturas, carga, frecuencia, ventiladores, potencia y voltaje, si están disponibles." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,7,0,0"/>
                 </StackPanel>
               </Border>
