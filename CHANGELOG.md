@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:1cc7d8df32eeab9c6aed9356dcfea98d814dd99f -->
+### **docs: document v2.9 JSON settings import and export**
+
+- `~ CHANGELOG.md` (+11 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/1cc7d8df32eeab9c6aed9356dcfea98d814dd99f)
+
 ## v2.9 – Exportar e importar configuración JSON
 
 - Se agregó la sección «Configuración» dentro de la aplicación.
