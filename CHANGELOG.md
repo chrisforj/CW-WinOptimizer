@@ -1,3 +1,10 @@
+## v9.5 – Restauracion del tema oscuro
+
+- Conserva y restaura los colores originales al alternar temas.
+- Evita modificar elementos internos de plantillas WPF.
+- Mantiene las correcciones UTF-8 y sensores de v9.4.
+- Pendiente de prueba visual en Windows.
+
 ## v9.4 – Correcciones visuales
 
 - Guarda el script en UTF-8 con BOM para lectura desde archivo en Windows PowerShell 5.1.
