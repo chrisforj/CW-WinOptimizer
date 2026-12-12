@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0b201964777e93c314750dc224bcb57796383218 -->
+### **feat: add JSON settings export and import (v2.9)**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+81 / -3)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0b201964777e93c314750dc224bcb57796383218)
+
 <!-- commit:595feddafcef0931f28bf25ed92ce9f4183416c8 -->
 ### **docs: add v2.8 live clock and date to changelog**
 
