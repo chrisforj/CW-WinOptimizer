@@ -821,7 +821,13 @@ function Set-CWLanguage {
         foreach ($property in @('Text','Content','Header','ToolTip')) {
             try {
                 $value = $control.$property
-                if ($value -is [string] -and $map['es'].ContainsKey($value)) { $control.$property = $map[$Language][$value] }
+                if ($value -is [string]) {
+                    if ($Language -eq 'en' -and $map['es'].ContainsKey($value)) { $control.$property = $map['en'][$value] }
+                    elseif ($Language -eq 'es') {
+                        $reverse = $map['en'].GetEnumerator() | Where-Object { $_.Value -ceq $value } | Select-Object -First 1
+                        if ($reverse) { $control.$property = [string]$reverse.Key }
+                    }
+                }
             } catch { }
         }
     }
