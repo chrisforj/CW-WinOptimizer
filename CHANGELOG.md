@@ -1,3 +1,8 @@
+## v9.10 - Panel de sensores ajustable
+- Altura inicial de la lista de sensores ampliada de 150 a 240 unidades WPF.
+- Control de arrastre vertical con limites de 100 y 650 unidades.
+- Commit: 1569e3a1c2502dbf45a9d093b6470402e0874850.
+
 ## v9.9 - Barra de acciones contextual
 - Botones inferiores visibles solo en Privacidad, Desbloat, Gaming y Servicios.
 - Consola de actividad conservada en todas las pestanas.
