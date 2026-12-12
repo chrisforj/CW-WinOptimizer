@@ -1776,6 +1776,22 @@ function Build-GUI {
             if ($LASTEXITCODE -eq 0) { $line = $bcd | Where-Object { $_ -match '^\s*testsigning\s+' } | Select-Object -First 1; if ($line) { $ts = ($line -replace '^\s*testsigning\s+','').Trim() } else { $ts = 'Not explicitly configured' } }
         } catch {}
         $script:DiagControls[2].Text = "Secure Boot: $sb`nTest signing: $ts`nVirtualization-based security: $vbs`nMemory integrity: $mi"
+        try {
+            $gpuDevices = @(Get-CimInstance Win32_PnPEntity -Filter "PNPClass='Display'" -ErrorAction Stop)
+            foreach ($gpuDevice in $gpuDevices) {
+                $resources = @(Get-CimAssociatedInstance -InputObject $gpuDevice -Association Win32_PnPAllocatedResource -ErrorAction SilentlyContinue | Where-Object { $_.CimClass.CimClassName -eq 'Win32_DeviceMemoryAddress' })
+                $large = @($resources | Where-Object { $_.EndingAddress -ge $_.StartingAddress -and ([decimal]$_.EndingAddress - [decimal]$_.StartingAddress + 1) -gt 256MB })
+                if ($large.Count) { $script:DiagControls[0].Text += "`nPCIe large memory ($($gpuDevice.Name)): Detected (ReBAR not confirmed)" }
+            }
+        } catch {}
+        try {
+            $monitors = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction Stop | Where-Object Active)
+            foreach ($monitor in $monitors) {
+                $name = -join @($monitor.UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
+                if (-not $name) { $name = 'N/D' }
+                $script:DiagControls[0].Text += "`nMonitor: $name"
+            }
+        } catch {}
         $tpm = $null
         try { $tpm = Get-CimInstance -Namespace root/cimv2/Security/MicrosoftTpm -ClassName Win32_Tpm -ErrorAction Stop } catch {}
         $script:DiagControls[2].Text += "`nTPM: $(if ($tpm.SpecVersion) { ($tpm.SpecVersion -split ',')[0] } else { 'N/D' })"
@@ -1895,6 +1911,8 @@ function Build-GUI {
             $lines.Add("Motherboard: $($board.Manufacturer) $($board.Product)")
             $lines.Add("BIOS: $biosVersion")
             $lines.Add("OS: $($os.Caption) | $($cv.DisplayVersion) | Build $($os.BuildNumber) | $($os.OSArchitecture)")
+            Update-CWDiagnostics
+            foreach ($diag in $script:DiagControls) { $lines.Add($diag.Text) }
             [System.Windows.Clipboard]::SetText(($lines -join [Environment]::NewLine))
             Write-Log 'System info copied / Informacion del sistema copiada.' 'Green'
         } catch { Write-Log "System info: $($_.Exception.Message)" 'Yellow' }
