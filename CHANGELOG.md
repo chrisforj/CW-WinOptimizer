@@ -1,3 +1,9 @@
+## v6.5 – Reinstalación de WinRAR
+
+- Reconoce variantes del nombre registrado de WinRAR con versión y arquitectura.
+- Conserva el identificador RARLab.WinRAR y el comando de instalación exacto.
+- Pendiente de prueba en Windows.
+
 ## v6.4 – Referencia GitHub
 
 - Reconoce el SHA-256 publicado para FACEIT Demo Auto Manager v1.1.0.
