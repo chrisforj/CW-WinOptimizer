@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 3.0 | Banner CWTech en consola al iniciar
+#  Version 3.1 | Banner CWTech con letras separadas
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '3.0'
+$script:Version     = '3.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -52,6 +52,15 @@ $script:IsDarkTheme = $true
 
 # Banner de inicio: colores fijos para conservar el aspecto en cualquier tema.
 function Show-CWTechBanner {
+    Write-Host ''
+    Write-Host '   C  W   T  E  C  H' -ForegroundColor Cyan
+    Write-Host ''
+    Write-Host '       CW-WinOptimizer' -ForegroundColor White
+    Write-Host ("       Version {0}  |  {1}" -f $script:Version, (Get-Date -Format 'dd/MM/yyyy HH:mm:ss')) -ForegroundColor Yellow
+    Write-Host '       Optimizador para Windows' -ForegroundColor Gray
+    Write-Host ''
+}
+Show-CWTechBanner
     $art = @(
         '   _____ __        ______         __',
         '  / ___// /  /\   /_  __/__  _____/ /_',
@@ -1641,7 +1650,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 3.0: banner CWTech con version y fecha/hora al iniciar.' 'Gray'
+Write-Log 'Version 3.1: banner CWTech con letras separadas y mejor legibilidad.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
