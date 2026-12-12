@@ -593,6 +593,10 @@ function Install-CWHardwareSensorLibrary {
     $sensorDir = Join-Path $script:ConfigDir 'HardwareMonitor'
     $dllPath = Join-Path $sensorDir 'LibreHardwareMonitorLib.dll'
     if (Test-Path -LiteralPath $dllPath) { return $dllPath }
+    if (Test-Path -LiteralPath $sensorDir) {
+        $cached = Get-ChildItem -LiteralPath $sensorDir -Filter 'LibreHardwareMonitorLib.dll' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($cached) { return $cached.FullName }
+    }
 
     $zipPath = Join-Path $env:TEMP 'CW-LibreHardwareMonitor-0.9.6.zip'
     $downloadUrl = 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip'
@@ -708,6 +712,25 @@ function Get-HardwareTemperatures {
         Write-Log "Aviso leyendo sensores: $($_.Exception.Message)" 'Yellow'
     } finally {
         $script:CurrentSensorRows = $null
+    }
+    # Optional read-only fallback from an already running hardware monitor.
+    if ($null -eq $result.CPU) {
+        if (-not $script:CWCpuProbeAt -or [datetime]::UtcNow -ge $script:CWCpuProbeAt) {
+            $script:CWCpuProbeAt = [datetime]::UtcNow.AddSeconds(15)
+            $script:CWCpuExternalTemp = $null
+            foreach ($ns in @('root\LibreHardwareMonitor','root\OpenHardwareMonitor')) {
+                try {
+                    $rows = @(Get-CimInstance -Namespace $ns -ClassName Sensor -Filter "SensorType = 'Temperature'" -OperationTimeoutSec 2 -ErrorAction Stop)
+                    $cpu = $rows | Where-Object { $_.Identifier -match '^/(amdcpu|intelcpu|cpu)/' -and $_.Name -match 'Package|Tctl|Tdie|Core' -and $_.Value -gt 0 -and $_.Value -lt 130 } | Sort-Object @{Expression={if ($_.Name -match 'Package|Tctl|Tdie') {0} else {1}}} | Select-Object -First 1
+                    if ($cpu) { $script:CWCpuExternalTemp = [math]::Round([double]$cpu.Value,1); break }
+                } catch {}
+            }
+            if (-not $script:CWCpuExternalTemp -and -not $script:CWCpuMissingLogged) {
+                Write-Log 'CPU: no valid temperature from hardware library or optional WMI providers. Check sensor library compatibility.' 'Yellow'
+                $script:CWCpuMissingLogged = $true
+            }
+        }
+        if ($null -ne $script:CWCpuExternalTemp) { $result.CPU = $script:CWCpuExternalTemp }
     }
     if ($null -eq $result.GPU) {
         try {
