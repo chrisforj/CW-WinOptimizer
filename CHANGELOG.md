@@ -503,6 +503,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:40f75564109c1ab019e5dbe9c972266a6558105d -->
+### **fix(debloat): verify installed package and report WinGet exit details v9.13.3**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+17 / -1)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/40f75564109c1ab019e5dbe9c972266a6558105d)
+
 <!-- commit:56eddfeffb397e8e3868815d4d50cac80db0e6c4 -->
 ### **docs: record measured Debloat download progress**
 
