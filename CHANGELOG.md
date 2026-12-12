@@ -1,3 +1,8 @@
+## En desarrollo (v9.11) - Copiar informacion del sistema
+- Boton en INICIO para copiar CPU, GPU, driver, RAM, placa madre, BIOS, Windows y modo de pantalla disponible.
+- Sin claves ni numeros de serie.
+- Commit: e34c6e33a177237b4085fd6c1967b3d88e8eeb8b.
+
 ## En desarrollo (v9.11) - Correccion de temperaturas
 - CPU y GPU seleccionan exclusivamente sensores Temperature.
 - GPU prioriza el nucleo y no sustituye su temperatura por carga, frecuencia, memoria o hotspot.
