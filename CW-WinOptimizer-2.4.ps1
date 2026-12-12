@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.9 | Reinstalacion WinGet
+#  Version 6.0 | Instalador local
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.9'
+$script:Version     = '6.0'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1901,8 +1901,22 @@ function Build-GUI {
                                         $picker = New-Object Microsoft.Win32.OpenFileDialog
                                         $picker.Filter = 'Installers (*.exe;*.msi)|*.exe;*.msi'
                                         if ($picker.ShowDialog() -eq $true) {
-                                            [void][System.Windows.MessageBox]::Show($picker.FileName,'Verify installer / Verificar instalador')
-                                            Start-Process explorer.exe -ArgumentList ('/select,"' + $picker.FileName + '"')
+                                            $file = Get-Item -LiteralPath $picker.FileName -ErrorAction Stop
+                                            if ($file.PSIsContainer -or $file.Extension -notin @('.exe','.msi')) { throw 'Invalid installer' }
+                                            $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+                                            if ($signature.Status -ne 'Valid') {
+                                                [void][System.Windows.MessageBox]::Show('Firma digital no valida o ausente. / Missing or invalid digital signature.','CW-WinOptimizer')
+                                                return
+                                            }
+                                            $publisher = $signature.SignerCertificate.Subject
+                                            $prompt = "Install / Instalar: $($file.FullName)" + [Environment]::NewLine + "Publisher / Fabricante: $publisher"
+                                            if ([System.Windows.MessageBox]::Show($prompt,'CW-WinOptimizer','YesNo','Question','No') -eq 'Yes') {
+                                                if ($file.Extension -eq '.msi') {
+                                                    Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList ('/i "' + $file.FullName + '"') -ErrorAction Stop
+                                                } else {
+                                                    Start-Process -FilePath $file.FullName -ErrorAction Stop
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -2126,7 +2140,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.9: reinstalacion WinGet por identificador conocido.' 'Gray'
+Write-Log 'Version 6.0: apertura de instaladores locales firmados.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
