@@ -569,6 +569,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:685a56bc2f93bc0ef2ed740f2b437b93f83e22fe -->
+### **docs: record BOM fix**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/685a56bc2f93bc0ef2ed740f2b437b93f83e22fe)
+
 <!-- commit:4812af3b8319e1ddb4575d601538c08c2be3c22f -->
 ### **docs: record SMART card redesign**
 
