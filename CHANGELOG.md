@@ -515,6 +515,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:14ce4c70628edf6c6c892c9ef4aaaeeafa617942 -->
+### **docs: record CPU sensor fallback**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/14ce4c70628edf6c6c892c9ef4aaaeeafa617942)
+
 <!-- commit:ee16e42dcfd93a92f550e63a2f7463ef8195f841 -->
 ### **docs: record sensor compatibility and WinGet fixes**
 
