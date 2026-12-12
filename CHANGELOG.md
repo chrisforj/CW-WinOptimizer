@@ -4,6 +4,17 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v2.8 – Reloj y fecha en tiempo real
+
+- Se agregó un reloj digital en la parte superior de la aplicación.
+- La hora se muestra en formato de 24 horas y se actualiza automáticamente cada segundo.
+- Se agregó la fecha completa junto al reloj.
+- La fecha respeta el idioma activo: español de Argentina o inglés del Reino Unido.
+- El reloj toma la hora local configurada en Windows.
+- El reloj se mantiene integrado con los temas claro y oscuro.
+
+
+
 <!-- commit:232f44976685b22fb81a3949acb991e119b3b0b0 -->
 ### **docs: document v2.7 language selector changes**
 
