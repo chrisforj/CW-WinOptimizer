@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 2.8 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
+#  Version 2.9 | Exportar e importar configuración JSON
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '2.8'
+$script:Version     = '2.9'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -871,6 +871,7 @@ function Set-CWLanguage {
         'TODAS LAS TEMPERATURAS DETECTADAS'='ALL DETECTED TEMPERATURES'; 'TODOS LOS SENSORES DETECTADOS'='ALL DETECTED SENSORS'; 'Componente'='Component'; 'Sensor'='Sensor'; 'Lectura'='Reading'
         'Se muestran las lecturas que exponga el hardware y LibreHardwareMonitor: temperaturas, carga, frecuencia, ventiladores, potencia y voltaje, si están disponibles.'='Hardware and LibreHardwareMonitor readings are shown when available: temperatures, load, clocks, fans, power and voltage.'
         'Las lecturas se actualizan automaticamente cada 1 segundo. Las temperaturas requieren LibreHardwareMonitorLib.dll compatible.'='Readings update every second. Temperatures require a compatible LibreHardwareMonitorLib.dll.'
+        'Configuracion'='Settings'; 'EXPORTAR CONFIGURACION JSON'='EXPORT SETTINGS JSON'; 'IMPORTAR CONFIGURACION JSON'='IMPORT SETTINGS JSON'; 'Guarda o recupera tus preferencias de la aplicacion en un archivo JSON. La importacion no ejecuta ni aplica cambios de Windows.'='Save or restore app preferences in a JSON file. Import does not execute or apply Windows tweaks.'; 'Configuracion exportada correctamente.'='Settings exported successfully.'; 'Configuracion importada. Revisa las casillas antes de aplicar cambios.'='Settings imported. Review the checkboxes before applying changes.'; 'El archivo JSON no es valido o no corresponde a CW-WinOptimizer.'='The JSON file is invalid or does not belong to CW-WinOptimizer.';
         'INFORME DEL SISTEMA'='SYSTEM REPORT'; 'Genera un reporte HTML con el hardware detectado, uso de CPU/RAM y lecturas de sensores disponibles.'='Generate an HTML report with detected hardware, CPU/RAM usage and available sensor readings.'
         'EXPORTAR INFORME HTML'='EXPORT HTML REPORT'; 'Marcar todo'='Select all'; 'Desmarcar todo'='Deselect all'; 'APLICAR SELECCION'='APPLY SELECTION'; 'DESHACER SELECCION'='UNDO SELECTION'
         'Deshacer todo (registro)'='Undo all (registry)'; 'Desinstalar TODO bloat'='REMOVE ALL BLOATWARE'; 'LIMPIAR TEMPORALES'='CLEAN TEMP FILES'
@@ -1260,6 +1261,71 @@ function Set-CWTheme {
 # -----------------------------------------------------------------------------
 # 5. GUI (WPF)
 # -----------------------------------------------------------------------------
+
+function Export-CWAppSettings {
+    try {
+        $dialog = New-Object Microsoft.Win32.SaveFileDialog
+        $dialog.Title = 'Exportar configuracion CW-WinOptimizer'
+        $dialog.Filter = 'Archivo JSON (*.json)|*.json'
+        $dialog.FileName = 'CW-WinOptimizer-config.json'
+        if ($dialog.ShowDialog() -ne $true) { return }
+        $selected = @()
+        foreach ($entry in $script:CheckBoxes.GetEnumerator()) {
+            if ($entry.Value.IsChecked -eq $true) { $selected += [string]$entry.Key }
+        }
+        $payload = [ordered]@{
+            App = 'CW-WinOptimizer'
+            SchemaVersion = 1
+            ExportedAt = (Get-Date).ToString('o')
+            Settings = [ordered]@{
+                Language = [string]$script:Language
+                DarkTheme = [bool]$script:IsDarkTheme
+                SelectedTweaks = @($selected)
+            }
+        }
+        $json = $payload | ConvertTo-Json -Depth 6
+        Set-Content -LiteralPath $dialog.FileName -Value $json -Encoding UTF8
+        [System.Windows.MessageBox]::Show('Configuracion exportada correctamente.','CW-WinOptimizer','OK','Information') | Out-Null
+        Write-Log "Configuracion exportada: $($dialog.FileName)" 'Green'
+    } catch {
+        Write-Log "Error exportando configuracion: $($_.Exception.Message)" 'Red'
+        [System.Windows.MessageBox]::Show($_.Exception.Message,'Error de exportacion','OK','Error') | Out-Null
+    }
+}
+
+function Import-CWAppSettings {
+    try {
+        $dialog = New-Object Microsoft.Win32.OpenFileDialog
+        $dialog.Title = 'Importar configuracion CW-WinOptimizer'
+        $dialog.Filter = 'Archivo JSON (*.json)|*.json'
+        $dialog.Multiselect = $false
+        if ($dialog.ShowDialog() -ne $true) { return }
+        $raw = Get-Content -LiteralPath $dialog.FileName -Raw -ErrorAction Stop
+        if ([string]::IsNullOrWhiteSpace($raw) -or $raw.Length -gt 1MB) { throw 'Archivo vacio o demasiado grande.' }
+        $data = $raw | ConvertFrom-Json -ErrorAction Stop
+        if ($data.App -ne 'CW-WinOptimizer' -or [int]$data.SchemaVersion -ne 1 -or
+            $null -eq $data.Settings -or $null -eq $data.Settings.SelectedTweaks -or
+            $data.Settings.Language -notin @('es','en') -or
+            $data.Settings.DarkTheme -isnot [bool]) {
+            throw 'El archivo JSON no es valido o no corresponde a CW-WinOptimizer.'
+        }
+        # Solo restaura preferencias visuales y casillas. No ejecuta acciones Apply.
+        foreach ($cb in $script:CheckBoxes.Values) { $cb.IsChecked = $false }
+        foreach ($id in @($data.Settings.SelectedTweaks)) {
+            $key = [string]$id
+            if ($script:CheckBoxes.ContainsKey($key)) { $script:CheckBoxes[$key].IsChecked = $true }
+        }
+        Set-CWTheme -Window $script:MainWindow -Dark ([bool]$data.Settings.DarkTheme)
+        Set-CWLanguage -Language ([string]$data.Settings.Language)
+        Update-CWClock
+        [System.Windows.MessageBox]::Show('Configuracion importada. Revisa las casillas antes de aplicar cambios.','CW-WinOptimizer','OK','Information') | Out-Null
+        Write-Log "Configuracion importada: $($dialog.FileName). No se aplicaron tweaks automaticamente." 'Green'
+    } catch {
+        Write-Log "Error importando configuracion: $($_.Exception.Message)" 'Red'
+        [System.Windows.MessageBox]::Show($_.Exception.Message,'Error de importacion','OK','Error') | Out-Null
+    }
+}
+
 function Build-GUI {
     $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -1377,6 +1443,14 @@ function Build-GUI {
             <Button x:Name="BtnExportReport" Content="EXPORTAR INFORME HTML" Width="220" Height="36" HorizontalAlignment="Left"/>
           </StackPanel></ScrollViewer>
         </TabItem>
+        <TabItem Header="Configuracion">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
+            <TextBlock Text="CONFIGURACION DE LA APLICACION" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+            <TextBlock Text="Guarda o recupera tus preferencias de la aplicacion en un archivo JSON. La importacion no ejecuta ni aplica cambios de Windows." TextWrapping="Wrap" Margin="0,0,0,14"/>
+            <Button x:Name="BtnExportSettings" Content="EXPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+            <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
         <TabItem Header="Info">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="12">
@@ -1440,6 +1514,8 @@ function Build-GUI {
     $btnBloatAll    = $window.FindName('BtnBloatAll')
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
     $btnExportReport = $window.FindName('BtnExportReport')
+    $btnExportSettings = $window.FindName('BtnExportSettings')
+    $btnImportSettings = $window.FindName('BtnImportSettings')
     $script:ClockText = $window.FindName('ClockText')
     $script:DateText = $window.FindName('DateText')
     Update-CWClock
@@ -1496,6 +1572,8 @@ function Build-GUI {
     })
 
     if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
+    if ($btnExportSettings) { $btnExportSettings.Add_Click({ Export-CWAppSettings }) }
+    if ($btnImportSettings) { $btnImportSettings.Add_Click({ Import-CWAppSettings }) }
     if ($languageToggle) {
         $languageToggle.Add_Click({
             if ($script:Language -eq 'es') {
@@ -1545,7 +1623,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 2.8: reloj y fecha en tiempo real, selector de idioma con una sola bandera fija y temas claro/oscuro.' 'Gray'
+Write-Log 'Version 2.9: exportacion e importacion segura de preferencias mediante JSON.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
