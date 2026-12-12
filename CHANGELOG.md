@@ -1,3 +1,10 @@
+## v5.9 – Reinstalación WinGet
+
+- Botón Reinstalar con confirmación para siete nombres de programas asociados a identificadores WinGet conocidos.
+- Conserva opciones de búsqueda para otros programas.
+- Muestra resultado y código de salida; no verifica instalación ni cambia estado automáticamente.
+- Pendiente: fuentes oficiales adicionales, ejecución de instaladores locales y pruebas Windows.
+
 ## v5.8 – Opciones de recuperación
 
 - Búsqueda WinGet por nombre sin sufijo de versión.
