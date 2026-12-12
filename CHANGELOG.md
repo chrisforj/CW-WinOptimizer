@@ -1,3 +1,8 @@
+## v9.8 - Reproductor centrado
+- Barra superior con columnas laterales simetricas y controles de musica centrados.
+- Reloj, idioma, actualizaciones y tema alineados a la derecha.
+- Commit: 5a48a52c0168e3e1407b0b7500593fc1de7253b7.
+
 ## v9.7 - Interfaz adaptable y reproductor compacto
 - Controles de musica compactos, pista anterior/siguiente y menu de volumen.
 - Inicio maximizado y menor altura de consola y paneles termicos.
