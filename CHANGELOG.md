@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.0 – Banner CWTech en consola
+
+- Se agregó un banner ASCII con el nombre CWTech al iniciar el optimizador.
+- Se muestra en la consola de PowerShell antes de abrir la interfaz gráfica.
+- Incluye la versión actual y la fecha/hora local de Windows.
+- Los colores del banner son fijos y no cambian al alternar entre tema claro y oscuro.
+
+
+
 <!-- commit:1cc7d8df32eeab9c6aed9356dcfea98d814dd99f -->
 ### **docs: document v2.9 JSON settings import and export**
 
