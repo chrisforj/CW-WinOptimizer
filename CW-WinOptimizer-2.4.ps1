@@ -1868,7 +1868,24 @@ public static class CWHagsNative {
         $biosCim = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
         $bios = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS' -ErrorAction SilentlyContinue
         $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
-        $fw = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control' -ErrorAction SilentlyContinue).PEFirmwareType
+        $fw = 0
+        try {
+            if (-not ('CWFirmwareNative' -as [type])) {
+                Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public static class CWFirmwareNative {
+    [DllImport("kernel32.dll", SetLastError=true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetFirmwareType(out uint firmwareType);
+}
+'@ -ErrorAction Stop
+            }
+            [uint32]$nativeFirmware = 0
+            if ([CWFirmwareNative]::GetFirmwareType([ref]$nativeFirmware)) { $fw = $nativeFirmware }
+        } catch {}
+        if ($fw -notin 1,2) {
+            $fw = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control' -ErrorAction SilentlyContinue).PEFirmwareType
+        }
         $mode = switch ($fw) { 1 {'Legacy'} 2 {'UEFI'} default {'N/D'} }
         $virt = if ($null -eq $cpu.VirtualizationFirmwareEnabled) { $unknown } else { [string]$cpu.VirtualizationFirmwareEnabled }
         $script:DiagControls[0].Text = "BIOS: $(if ($biosCim.SMBIOSBIOSVersion) { $biosCim.SMBIOSBIOSVersion } elseif ($bios.BIOSVersion) { $bios.BIOSVersion } else { 'N/D' })`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
