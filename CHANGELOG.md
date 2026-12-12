@@ -1,3 +1,9 @@
+## v9.2 – Corrección del selector de música
+
+- Corrige el ámbito del evento Tracks eliminando GetNewClosure.
+- Usa el botón emisor como PlacementTarget del menú.
+- Conserva las cuatro pistas y el diseño. Pendiente de prueba en Windows.
+
 ## v9.1 – Reproductor uniforme
 
 - Reproductor con controles alineados, botones oscuros y bordes dorados redondeados.
