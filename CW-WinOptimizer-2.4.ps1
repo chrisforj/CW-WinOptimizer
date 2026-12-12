@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.9'
+$script:Version     = '9.0'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2405,25 +2405,6 @@ function Build-GUI {
         $script:MusicPlay.Content = 'Pause'
         $script:MusicTitle.Text = $script:MusicName
     }
-    $window.FindName('MusicOpen').Add_Click({
-        $picker = New-Object Microsoft.Win32.OpenFileDialog
-        $picker.Filter = 'Audio (*.mp3;*.m4a)|*.mp3;*.m4a'
-        if ($picker.ShowDialog()) {
-            try {
-                $script:MusicPlayer.Close()
-                $script:MusicPlaying = $false
-                $script:MusicPlay.Content = 'Play'
-                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:MusicPath))
-                $ext = [IO.Path]::GetExtension($picker.FileName).ToLowerInvariant()
-                if ($ext -notin @('.mp3','.m4a')) { return }
-                $script:MusicPath = Join-Path $env:LOCALAPPDATA ('CW-WinOptimizer\background' + $ext)
-                if ($picker.FileName -ne $script:MusicPath) { Copy-Item -LiteralPath $picker.FileName -Destination $script:MusicPath -Force -ErrorAction Stop }
-                $script:MusicName = [IO.Path]::GetFileNameWithoutExtension($picker.FileName)
-                @{Extension=$ext;Name=$script:MusicName} | ConvertTo-Json | Set-Content -LiteralPath $script:MusicConfig -Encoding UTF8
-                & $script:StartMusic
-            } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
-        }
-    })
     $script:MusicPlay.Add_Click({
         if ($script:MusicPlaying) { $script:MusicPlayer.Pause(); $script:MusicPlaying = $false; $script:MusicPlay.Content = 'Play' }
         elseif ($script:MusicPlayer.Source) { $script:MusicPlayer.Play(); $script:MusicPlaying = $true; $script:MusicPlay.Content = 'Pause' }
@@ -2438,7 +2419,10 @@ function Build-GUI {
         $script:MusicPlayer.Volume = $sender.Value / 100
         $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
     })
-    $defaultAudio = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\CW-Arcane-Ambient.wav'
+    $script:SelectBuiltInMusic = {
+    param([int]$track)
+    $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient')
+    $defaultAudio = Join-Path $env:LOCALAPPDATA ('CW-WinOptimizer\CW-track-' + $track + '.wav')
     if (-not (Test-Path -LiteralPath $defaultAudio -PathType Leaf)) {
         try {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($defaultAudio))
@@ -2460,7 +2444,13 @@ function Build-GUI {
                 $writer.Write([Text.Encoding]::ASCII.GetBytes('data'))
                 $writer.Write([int](2 * $length))
                 $chords = @(@(45,52,57,60),@(41,48,55,60),@(48,55,59,64),@(43,50,57,62))
+                if ($track -eq 1) { $chords = @(@(38,45,50,53),@(34,41,46,50),@(36,43,48,51),@(33,40,45,48)) }
+                if ($track -eq 2) { $chords = @(@(48,55,60,64),@(43,50,55,59),@(45,52,57,60),@(41,48,53,57)) }
+                if ($track -eq 3) { $chords = @(@(42,49,54,57),@(45,52,57,61),@(40,47,52,56),@(47,54,59,62)) }
                 $melody = @(69,72,76,74,67,72,77,76,71,76,79,74,69,74,77,71)
+                if ($track -eq 1) { $melody = @(62,65,69,65,58,62,65,62,60,63,67,63,57,60,64,60) }
+                if ($track -eq 2) { $melody = @(72,76,79,76,71,74,79,74,69,72,76,72,65,69,72,69) }
+                if ($track -eq 3) { $melody = @(66,73,69,73,69,76,73,76,64,71,68,71,71,78,74,78) }
                 $tau = 2 * [Math]::PI
                 for ($i=0; $i -lt $length; $i++) {
                     $t = $i / $rate
@@ -2486,9 +2476,31 @@ function Build-GUI {
     }
     if (Test-Path -LiteralPath $defaultAudio -PathType Leaf) {
         $script:MusicPath = $defaultAudio
-        $script:MusicName = 'CW Arcane Ambient'
+        $script:MusicName = $names[$track]
+        $script:MusicPlayer.Close()
+        & $script:StartMusic
+        Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\built-in-track.txt') -Value $track -ErrorAction SilentlyContinue
     }
-    & $script:StartMusic
+    }
+    $trackIndex = 0
+    try { $saved = [int](Get-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\built-in-track.txt') -ErrorAction Stop); if ($saved -in 0,1,2,3) { $trackIndex = $saved } } catch {}
+    $musicMenu = $window.FindName('MusicOpen')
+    $musicMenu.Content = 'Tracks'
+    $musicMenu.Add_Click({
+        $menu = New-Object System.Windows.Controls.ContextMenu
+        $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient')
+        for ($j=0; $j -lt $names.Count; $j++) {
+            $item = New-Object System.Windows.Controls.MenuItem
+            $item.Header = $names[$j]
+            $item.Tag = $j
+            $item.Add_Click({ param($sender,$e) & $script:SelectBuiltInMusic ([int]$sender.Tag) })
+            [void]$menu.Items.Add($item)
+        }
+        $menu.PlacementTarget = $window.FindName('MusicOpen')
+        $menu.IsOpen = $true
+    }.GetNewClosure())
+    & $script:SelectBuiltInMusic $trackIndex
+
     $window.Add_Closed({
         if ($script:MusicPlayer) { $script:MusicPlayer.Close() }
         if ($script:ActivityTimer) { $script:ActivityTimer.Stop() }
