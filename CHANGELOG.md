@@ -3,6 +3,16 @@
 Este historial se genera automáticamente cada vez que publicás cambios en la rama `main`.
 
 <!-- AUTO-CHANGELOG -->
+
+<!-- commit:19ece03b94b9966b6c677bbca05569a966263c61 -->
+### **docs: record v3.1 CWTech banner readability fix**
+
+- `~ CHANGELOG.md` (+7 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/19ece03b94b9966b6c677bbca05569a966263c61)
+
 ## v3.1 – Mejorar legibilidad del banner CWTech
 
 - Se reemplazó el dibujo poco legible por el texto «C  W   T  E  C  H» en celeste.
