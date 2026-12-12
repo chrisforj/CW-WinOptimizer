@@ -2490,14 +2490,56 @@ Get-CWDiagnosticData'
                 $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) °C"} else {'N/D'}
                 $wear = if ($null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 100) {"$($disk.Wear)%"} else {'N/D'}
                 $hours = if ($null -ne $disk.Hours -and $disk.Hours -ge 0 -and $disk.Hours -lt 4294967295) {"$($disk.Hours) h"} else {'N/D'}
-                $label = New-Object Windows.Controls.TextBlock
-                $label.Tag = 'CWDebloatDynamic'
                 $health = switch ([string]$disk.Health) { 'Healthy' {if ($en) {'Healthy'} else {'Correcto'}} 'Warning' {if ($en) {'Warning'} else {'Advertencia'}} 'Unhealthy' {if ($en) {'Unhealthy'} else {'Deficiente'}} default {'N/D'} }
-                $label.Text = if ($en) { "Health: $health`nTemperature: $temp`nWear: $wear`nPower-on hours: $hours" } else { "Estado: $health`nTemperatura: $temp`nDesgaste: $wear`nHoras de funcionamiento: $hours" }
-                $label.Margin='0,8,0,0'; $label.TextWrapping='Wrap'
-                [void]$stack.Children.Add($label); $card.Child=$stack; [void]$script:CWDisksCards.Children.Add($card)
+                $title.Text = $disk.Name
+                $title.FontSize = 16
+                $meta = New-Object Windows.Controls.TextBlock
+                $meta.Text = "$($disk.Media) / $($disk.Bus) - $($disk.Size) GB"
+                $meta.Margin = '0,8,0,6'
+                [void]$stack.Children.Add($meta)
+                $grid = New-Object Windows.Controls.Primitives.UniformGrid
+                $grid.Columns = 2
+                $fields = @(
+                    @{Label=$(if ($en) {'Temperature'} else {'Temperatura'}); Value=$temp; Size=26}
+                    @{Label=$(if ($en) {'Health'} else {'Estado'}); Value=$health; Size=16}
+                    @{Label=$(if ($en) {'Power-on hours'} else {'Horas de funcionamiento'}); Value=$hours; Size=16}
+                    @{Label=$(if ($en) {'Reported wear'} else {'Desgaste informado'}); Value=$wear; Size=16}
+                )
+                foreach ($field in $fields) {
+                    $cell = New-Object Windows.Controls.StackPanel
+                    $cell.Margin = '0,6,12,10'
+                    $label = New-Object Windows.Controls.TextBlock
+                    $label.Text = $field.Label
+                    $label.FontSize = 13
+                    $label.Tag = 'CWDebloatDynamic'
+                    $label.TextWrapping = 'Wrap'
+                    $value = New-Object Windows.Controls.TextBlock
+                    $value.Text = $field.Value
+                    $value.FontSize = $field.Size
+                    $value.FontWeight = 'SemiBold'
+                    $value.Tag = 'CWDebloatDynamic'
+                    $value.Margin = '0,5,0,0'
+                    if ($field.Value -eq $health -and $field.Label -in @('Health','Estado')) {
+                        $value.Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
+                    }
+                    [void]$cell.Children.Add($label)
+                    [void]$cell.Children.Add($value)
+                    [void]$grid.Children.Add($cell)
+                }
+                [void]$stack.Children.Add($grid)
+                $stamp = New-Object Windows.Controls.TextBlock
+                $stamp.Tag = 'CWDebloatDynamic'
+                $stamp.Text = $(if ($en) {'Last reading: '} else {'Ultima lectura: '}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
+                $stamp.Margin = '0,4,0,0'
+                [void]$stack.Children.Add($stamp)
+                $card.MaxWidth = 780
+                $card.HorizontalAlignment = 'Stretch'
+                $card.Child = $stack
+                [void]$script:CWDisksCards.Children.Add($card)
             }
-            $script:CWDisksStatus.Text = "$($rows.Count) SSD / HDD | " + $(if ($en) {"Last reading: "} else {"Ultima lectura: "}) + $script:CWDisksReadAt.ToString("HH:mm:ss")
+            $script:CWDisksStatus.Tag = "CWDebloatDynamic"
+            $script:CWDisksStatus.Foreground = [Windows.Media.Brushes]::SeaGreen
+            $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {"Actualizacion automatica"}) + " | $($rows.Count) SSD / HDD"
     }
     $script:CWDisksTab = $window.FindName('CWDisksTab')
     $script:CWDisksButton.Tag='CWDebloatDynamic'
