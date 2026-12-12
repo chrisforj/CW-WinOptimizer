@@ -1,3 +1,9 @@
+## v8.3 – Reproductor en encabezado central
+
+- Reubica el panel musical entre el logo y los controles de idioma y horario.
+- Reduce su ancho a 250 px y conserva los controles MP3 existentes.
+- Pendiente de comprobacion visual en Windows.
+
 ## v8.2 – Reproductor compacto
 
 - Panel negro y dorado con bordes redondeados, icono musical y controles en dos filas.
