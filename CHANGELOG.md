@@ -4,6 +4,12 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.3 – Banner ASCII CWTECH con letras grandes
+
+- Se reemplazó el texto separado por un diseño ASCII de seis letras grandes.
+- El banner ahora representa claramente C, W, T, E, C y H.
+- Se conserva el color celeste y la información de versión y fecha/hora.
+
 <!-- commit:212e61c366f924ea3d52ea8efeacc80a3e1be039 -->
 ### **docs: record v3.2 CWTech banner spacing**
 
