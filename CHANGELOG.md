@@ -453,6 +453,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:161a03473c64001cd530ca1a7a8b9ec9d1b5fcea -->
+### **fix: restrict sidebar hover to header border rather than tab content**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+1 / -1)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/161a03473c64001cd530ca1a7a8b9ec9d1b5fcea)
+
 <!-- commit:dfaca848438b72b4ec66a774476086bbde21c218 -->
 ### **feat: diagnostic row gold LED hover in light and dark themes**
 
