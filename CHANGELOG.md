@@ -464,6 +464,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0ecaac6f2d1d8bf6928558ede514bea3e0720c4d -->
+### **docs: record Debloat v9.13**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0ecaac6f2d1d8bf6928558ede514bea3e0720c4d)
+
 <!-- commit:e3ec25830f8b6d4f4d654053f6c8647c33df4540 -->
 ### **fix(diagnostics): keep visible text fallback when dynamic row rendering fails v9.12.3**
 
