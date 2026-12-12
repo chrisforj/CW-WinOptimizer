@@ -1,3 +1,10 @@
+## v7.3 – Detección ampliada de errores
+
+- Incluye avisos de sensores, dashboard, recursos, energía, historial e inventario según mensajes registrados.
+- Registra códigos WinGet distintos de cero y excepciones de recuperación/desinstalación.
+- Conserva estado rojo y detalle del último error durante la sesión.
+- No distingue todos los códigos de cancelación ni detecta excepciones silenciadas; pendiente de pruebas Windows.
+
 ## v7.2 – Indicador de errores
 
 - LED rojo y texto Error cuando Write-Log registra un mensaje rojo.
