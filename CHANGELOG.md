@@ -614,6 +614,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:4d009f30984fabcdbf2051c07348ea30fb9e8b26 -->
+### **docs: record v9.13.5 login design**
+
+- `~ CHANGELOG.md` (+7 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/4d009f30984fabcdbf2051c07348ea30fb9e8b26)
+
 <!-- commit:91149baf58163a1e92b2ade41d2568b0971e1c48 -->
 ### **Document metallic logo reflection**
 
