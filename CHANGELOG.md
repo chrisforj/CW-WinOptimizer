@@ -1,3 +1,9 @@
+## v9.11 - Control de altura de sensores
+- Deslizador Achicar/Agrandar vinculado a la altura del listado.
+- Altura inicial de 340 unidades WPF; rango de 100 a 650.
+- Se conserva el control de arrastre vertical.
+- Commit: 34f7b655af96fd27eb10613c57ab685885fed17a.
+
 ## v9.10 - Panel de sensores ajustable
 - Altura inicial de la lista de sensores ampliada de 150 a 240 unidades WPF.
 - Control de arrastre vertical con limites de 100 y 650 unidades.
