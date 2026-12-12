@@ -1,6 +1,6 @@
-﻿# =============================================================================
+# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 3.5 | Banner CWTECH: se elimina el dibujo duplicado que confundia la W
+#  Version 3.6 | Banner CWTECH: se elimina el dibujo duplicado que confundia la W
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '3.5'
+$script:Version     = '3.6'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1646,7 +1646,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 3.5: banner CWTECH unico; W claramente diferenciada y sin dibujo duplicado.' 'Gray'
+Write-Log 'Version 3.6: banner CWTECH unico; W claramente diferenciada y sin dibujo duplicado.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
