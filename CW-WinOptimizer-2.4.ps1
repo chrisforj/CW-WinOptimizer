@@ -926,7 +926,7 @@ function Set-CWLanguage {
         '● Muy liviano (16,9 MB)'='● Very light (16.9 MB)'; '● Liviano (250,3 MB)'='● Light (250.3 MB)'; '● Mediano (780,5 MB)'='● Medium (780.5 MB)'; '● Pesado (2,45 GB)'='● Heavy (2.45 GB)'; '● Sin datos (N/D)'='● Unknown (N/A)'
 
         'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
-        'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
+        'Instalar'='Install'; 'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'ACTUALIZAR'='REFRESH'; 'COPIAR INFO'='COPY INFO'; 'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'; 'ESTADO DE WINDOWS'='WINDOWS STATUS'
@@ -2530,7 +2530,30 @@ Get-CWDiagnosticData'
                     elseif ($item.Appx -match 'YourPhone|CrossDevice') { 'Ecosistema Microsoft' }
                     elseif ($item.Appx -match 'Calculator|Alarms|Notepad|Paint|Photos|QuickAssist|ScreenSketch|SoundRecorder|Camera|Clipchamp|Zune|StickyNotes|Todos') { 'Utilidades y productividad' }
                     else { 'Aplicaciones Microsoft' }
-                $debloatGroups[$group].Children.Add($cb) | Out-Null
+                $appRow = New-Object Windows.Controls.DockPanel
+                $installButton = New-Object Windows.Controls.Button
+                $installButton.Content = 'Instalar'
+                $installButton.Tag = [string]$item.Appx
+                $installButton.Margin = '6,2,0,2'
+                $installButton.Padding = '8,3'
+                $installButton.Add_Click({
+                    param($sender,$eventArgs)
+                    $package = [string]$sender.Tag
+                    if ([string]::IsNullOrWhiteSpace($package)) { return }
+                    $en = $script:Language -eq 'en'
+                    $message = if ($en) { "Open Microsoft Store to install $package?" } else { "Abrir Microsoft Store para instalar $package?" }
+                    if ([Windows.MessageBox]::Show($message,'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
+                    try {
+                        $query = [Uri]::EscapeDataString($package)
+                        Start-Process ("ms-windows-store://search/?query=" + $query) -ErrorAction Stop
+                    } catch {
+                        Start-Process ("https://apps.microsoft.com/search?query=" + [Uri]::EscapeDataString($package))
+                    }
+                })
+                [Windows.Controls.DockPanel]::SetDock($installButton,'Right')
+                [void]$appRow.Children.Add($installButton)
+                [void]$appRow.Children.Add($cb)
+                [void]$debloatGroups[$group].Children.Add($appRow)
             } else { $panel.Children.Add($cb) | Out-Null }
             $script:CheckBoxes[$item.Id] = $cb
         }
