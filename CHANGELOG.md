@@ -107,6 +107,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:deff1f5b211f979dae3a5c8deee9d207e8a32d5e -->
+### **docs: record v5.7 JSON fix**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/deff1f5b211f979dae3a5c8deee9d207e8a32d5e)
+
 <!-- commit:ec100f5789ad58de949c4473b46d8a2e2b87b81d -->
 ### **docs: record v5.6 inventory detection**
 
