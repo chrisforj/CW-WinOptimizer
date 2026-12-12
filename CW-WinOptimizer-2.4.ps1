@@ -844,6 +844,12 @@ function Set-CWLanguage {
         }
     }
     if ($script:GamingControls -and $script:GamingControls['AppsList']) { Refresh-CWBackgroundApps }
+
+    # El indicador del idioma se actualiza desde aqui para que nunca lo sobrescriba
+    # la traduccion general de controles.
+    if ($script:LanguageToggle -is [System.Windows.Controls.ContentControl]) {
+        $script:LanguageToggle.Content = if ($Language -eq 'es') { 'EN' } else { 'ES' }
+    }
 }
 
 function Set-CWGameMode {
@@ -1393,9 +1399,6 @@ function Build-GUI {
         $script:LanguageToggle.Add_Click({
             $nextLanguage = if ($script:Language -eq 'es') { 'en' } else { 'es' }
             Set-CWLanguage -Language $nextLanguage
-            if ($script:LanguageToggle -and $script:LanguageToggle -is [System.Windows.Controls.ContentControl]) {
-                $script:LanguageToggle.Content = if ($nextLanguage -eq 'es') { 'EN' } else { 'ES' }
-            }
         })
     }
 
