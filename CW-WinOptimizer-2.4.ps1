@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.0 | Instalador local
+#  Version 6.1 | Confirmacion visual
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.0'
+$script:Version     = '6.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1910,7 +1910,34 @@ function Build-GUI {
                                             }
                                             $publisher = $signature.SignerCertificate.Subject
                                             $prompt = "Install / Instalar: $($file.FullName)" + [Environment]::NewLine + "Publisher / Fabricante: $publisher"
-                                            if ([System.Windows.MessageBox]::Show($prompt,'CW-WinOptimizer','YesNo','Question','No') -eq 'Yes') {
+                                            $confirm = New-Object System.Windows.Window
+                                            $confirm.Title = 'CW-WinOptimizer'
+                                            $confirm.Width = 520; $confirm.SizeToContent = 'Height'; $confirm.WindowStartupLocation = 'CenterScreen'
+                                            $confirm.Background = '#101722'
+                                            $body = New-Object System.Windows.Controls.StackPanel
+                                            $body.Margin = '20'
+                                            $heading = New-Object System.Windows.Controls.TextBlock
+                                            $heading.Text = if ($script:Language -eq 'en') { 'Confirm installation' } else { 'Confirmar instalacion' }
+                                            $heading.Foreground = '#D4AF37'; $heading.FontSize = 22; $heading.FontWeight = 'Bold'
+                                            [void]$body.Children.Add($heading)
+                                            $details = New-Object System.Windows.Controls.TextBlock
+                                            $details.Text = $prompt; $details.Foreground = '#FFFFFF'; $details.TextWrapping = 'Wrap'; $details.Margin = '0,12,0,16'
+                                            [void]$body.Children.Add($details)
+                                            $buttons = New-Object System.Windows.Controls.StackPanel
+                                            $buttons.Orientation = 'Horizontal'; $buttons.HorizontalAlignment = 'Right'
+                                            $cancel = New-Object System.Windows.Controls.Button
+                                            $cancel.Content = if ($script:Language -eq 'en') { 'Cancel' } else { 'Cancelar' }
+                                            $cancel.IsCancel = $true; $cancel.Padding = '16,10'; $cancel.Margin = '0,0,8,0'
+                                            [void]$buttons.Children.Add($cancel)
+                                            $install = New-Object System.Windows.Controls.Button
+                                            $install.Content = ([string][char]0x2193) + '  ' + $(if ($script:Language -eq 'en') { 'Install' } else { 'Instalar' })
+                                            $install.Background = '#163B29'; $install.Foreground = '#4ADE80'; $install.FontWeight = 'Bold'; $install.Padding = '20,10'
+                                            $install.Tag = $confirm
+                                            $install.Add_Click({ param($sender,$eventArgs) $sender.Tag.DialogResult = $true })
+                                            [void]$buttons.Children.Add($install)
+                                            [void]$body.Children.Add($buttons)
+                                            $confirm.Content = $body
+                                            if ($confirm.ShowDialog() -eq $true) {
                                                 if ($file.Extension -eq '.msi') {
                                                     Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList ('/i "' + $file.FullName + '"') -ErrorAction Stop
                                                 } else {
@@ -2140,7 +2167,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.0: apertura de instaladores locales firmados.' 'Gray'
+Write-Log 'Version 6.1: confirmacion visual de instalacion local.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
