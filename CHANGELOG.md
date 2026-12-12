@@ -4,6 +4,16 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.9 – Debloat UI y selección
+
+- Tarjetas redondeadas y columnas compactas de altura independiente.
+- Barra de selección exclusiva de Debloat, detección de instaladas del usuario actual.
+- Marcar/desmarcar todo limitado a la pestaña activa.
+- Contraste de pestaña activa y confirmación de desinstalación.
+- Pendiente de prueba WPF en Windows; reinstalación aún no implementada.
+- [Commit](https://github.com/chrisforj/CW-WinOptimizer/commit/6975fc4b29b64ea40350a6a731ec1f0b69efd8e8)
+
+
 <!-- commit:069372c146dc35b26ce7d31a01168f4afc28e116 -->
 ### **docs: record v3.8 initial Debloat implementation**
 
