@@ -31,7 +31,12 @@ jobs:
           Install-Module ps2exe -RequiredVersion 1.0.17 -Scope CurrentUser -Force
           Import-Module ps2exe
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Invoke-ps2exe -inputFile CW-WinOptimizer-2.4.ps1 -outputFile dist/CW-WinOptimizer.exe -x64 -STA -requireAdmin -title CW-WinOptimizer
+          $source = Get-Content -LiteralPath 'CW-WinOptimizer-2.4.ps1' -Raw -Encoding UTF8
+          $match = [regex]::Match($source, '(?m)^\s*\$iconBase64\s*=\s*@''\r?\n([A-Za-z0-9+/=\r\n]+)\r?\n''@')
+          if (!$match.Success) { throw 'Embedded CW icon not found' }
+          $iconPath = Join-Path $PWD 'CW-WinOptimizer.ico'
+          [IO.File]::WriteAllBytes($iconPath, [Convert]::FromBase64String($match.Groups[1].Value))
+          Invoke-ps2exe -iconFile $iconPath -inputFile CW-WinOptimizer-2.4.ps1 -outputFile dist/CW-WinOptimizer.exe -x64 -STA -requireAdmin -title CW-WinOptimizer
           if (!(Test-Path dist/CW-WinOptimizer.exe)) { throw 'Build failed' }
           (Get-FileHash dist/CW-WinOptimizer.exe -Algorithm SHA256).Hash | Set-Content dist/SHA256.txt
       - uses: actions/upload-artifact@v4
