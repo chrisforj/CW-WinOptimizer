@@ -1333,9 +1333,14 @@ function Set-CWTheme {
             }
         }
         elseif ($control -is [System.Windows.Controls.Border]) {
+            if ($control.Tag -eq 'CWDebloatRow') {
+                $control.Background = [Windows.Media.Brushes]::Transparent
+                $control.BorderBrush = $brushConverter.ConvertFromString($(if ($Dark) {'#383838'} else {'#DDDDDD'}))
+                continue
+            }
             if ($control.Tag -eq 'CWDebloatCard') {
-                $control.Background = $brushConverter.ConvertFromString($(if ($Dark) { '#14243A' } else { '#EDF5FF' }))
-                $control.BorderBrush = $brushConverter.ConvertFromString('#3979B9')
+                $control.Background = $brushConverter.ConvertFromString($(if ($Dark) { '#1C1C1C' } else { '#FFFFFF' }))
+                $control.BorderBrush = $brushConverter.ConvertFromString($(if ($Dark) {'#383838'} else {'#DDDDDD'}))
                 continue
             }
             $control.Background = $brushConverter.ConvertFromString($surface)
@@ -2464,7 +2469,7 @@ Get-CWDiagnosticData'
     }
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
     if ($btnThemeToggle) {
-        $btnThemeToggle.Add_Click({ Set-CWTheme -Window $script:MainWindow -Dark (-not $script:IsDarkTheme) })
+        $btnThemeToggle.Add_Click({ Set-CWTheme -Window $script:MainWindow -Dark (-not $script:IsDarkTheme); if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows } })
     }
     $initialDark = $true
     try {
@@ -2559,16 +2564,17 @@ Get-CWDiagnosticData'
                     elseif ($item.Appx -match 'Calculator|Alarms|Notepad|Paint|Photos|QuickAssist|ScreenSketch|SoundRecorder|Camera|Clipchamp|Zune|StickyNotes|Todos') { 'Utilidades y productividad' }
                     else { 'Aplicaciones Microsoft' }
                 $appRow = New-Object Windows.Controls.Border
-                $appRow.BorderThickness = '1'
-                $appRow.CornerRadius = '12'
-                $appRow.Margin = '0,0,0,4'
+                $appRow.BorderThickness = '0,0,0,1'
+                $appRow.CornerRadius = '0'
+                $appRow.Margin = '0'
+                $appRow.Tag = 'CWDebloatRow'
                 $appRow.MinHeight = 76
                 $appRow.BorderBrush = [Windows.Media.Brushes]::DimGray
                 $appRow.Padding = '14,12,14,12'
                 $appRow.Background = [Windows.Media.Brushes]::Transparent
                 $layout = New-Object Windows.Controls.DockPanel
                 $installButton = New-Object Windows.Controls.Button
-                $installButton.MinWidth = 105
+                $installButton.MinWidth = 90
                 $installButton.Padding = '10,6'
                 $installButton.Margin = '10,0,0,0'
                 $installButton.VerticalAlignment = 'Center'
@@ -2588,7 +2594,11 @@ Get-CWDiagnosticData'
                     'Paint|ScreenSketch' { 0xE790; break }
                     'Xbox|GamingApp' { 0xE7FC; break }
                     'SoundRecorder|ZuneMusic' { 0xE720; break }
-                    'YourPhone' { 0xE8EA; break }
+                    'YourPhone|CrossDevice' { 0xE8EA; break }
+                    'communicationsapps|Outlook' { 0xE715; break }
+                    '549981C3F5F10|Teams|Skype' { 0xE8BD; break }
+                    'Weather' { 0xE9C9; break }
+                    'GetHelp|QuickAssist' { 0xE897; break }
                     default { 0xE7B8 }
                 }
                 $icon.Text = [string][char]$glyph
@@ -2646,9 +2656,8 @@ Get-CWDiagnosticData'
 
                 $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false}
                 $installButton.Tag = $entry
-                $appRow.Tag = $entry
-                $appRow.Add_MouseEnter({param($sender,$e) $sender.BorderBrush=[Windows.Media.Brushes]::DimGray})
-                $appRow.Add_MouseLeave({param($sender,$e) $sender.BorderBrush=[Windows.Media.Brushes]::DimGray})
+                $appRow.Tag = 'CWDebloatRow'
+                
                 if (-not (Get-Variable CWDebloatRows -Scope Script -ErrorAction SilentlyContinue)) { $script:CWDebloatRows = @() }
                 $script:CWDebloatRows += $entry
                 $installButton.Add_Click({
@@ -2734,6 +2743,7 @@ Get-CWDiagnosticData'
                     $entry.Button.IsEnabled = $true
                 } elseif ($entry.Package -in @('Microsoft.549981C3F5F10','Microsoft.Windows.DevHome','Microsoft.WindowsMaps')) {
                     $entry.Button.Content = if ($en) {'Discontinued'} else {'Discontinuado'}
+                    $entry.Status.Text = if ($en) {'Discontinued application'} else {'Aplicacion discontinuada'}
                 }
             }
             if ($entry.Button.IsEnabled) { $entry.Button.ToolTip = $null }
@@ -2771,6 +2781,7 @@ Get-CWDiagnosticData'
     # Los controles dinamicos se crean despues de la primera aplicacion del tema.
     # Volvemos a aplicar el tema para que sus textos no queden con LightGray fijo.
     Set-CWTheme -Window $window -Dark $script:IsDarkTheme
+    Update-CWDebloatRows
 
     $btnSelectAll.Add_Click({
         $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
