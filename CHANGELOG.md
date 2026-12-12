@@ -532,6 +532,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:7feba1952d77316ccf26158675dc8537eadba676 -->
+### **docs: record Debloat performance test revision**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/7feba1952d77316ccf26158675dc8537eadba676)
+
 <!-- commit:82a862df7fc6010011de7358c704527ed9b4267e -->
 ### **docs: record Debloat percentage layout**
 
