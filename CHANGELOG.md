@@ -1,5 +1,11 @@
 
 
+## v9.13.8 — Despedida
+- Pantalla Black & Gold tras cerrar la sesion local, con logo, barra de despedida de 2,8 segundos y cierre automatico.
+- Informa si no se pudo confirmar el cierre remoto; sonido de sistema opcional.
+- Commit: 32739009e3bf4620c84fea6c8d2e676e51d67406.
+
+
 ## v9.13.7 — Mi cuenta
 - Ventana personalizada de cierre de sesión con logo, etiquetas FREE/PRO, licencia verificada y vencimiento ART.
 - Temas claro/oscuro, bordes redondeados, iluminación hover y sonido de sistema opcional.
