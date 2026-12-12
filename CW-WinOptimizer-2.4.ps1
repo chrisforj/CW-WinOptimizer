@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.4 | Correcciones visuales
+#  Version 9.5 | Restauracion de temas
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.4'
+$script:Version     = '9.5'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1210,6 +1210,35 @@ function Set-CWTheme {
     if ($null -eq $Window) { return }
 
     $script:IsDarkTheme = $Dark
+    # Restore original local brush values, including unset values inherited from styles.
+    if ($Dark) {
+        foreach ($entry in @($script:CWThemeOriginals)) {
+            if ($null -eq $entry) { continue }
+            if ($entry.Value -eq [System.Windows.DependencyProperty]::UnsetValue) {
+                $entry.Control.ClearValue($entry.Property)
+            } else {
+                $entry.Control.SetValue($entry.Property, $entry.Value)
+            }
+        }
+        $script:CWThemeOriginals = @()
+        $themeButton = $Window.FindName('BtnThemeToggle')
+        if ($themeButton) { $themeButton.Content = [string][char]0x263E }
+        return
+    }
+    if (@($script:CWThemeOriginals).Count -gt 0) { return }
+    $script:CWThemeOriginals = @()
+    foreach ($element in @($Window) + @(Get-CWVisualChildren -Parent $Window)) {
+        if ($element -isnot [System.Windows.FrameworkElement] -or $element.TemplatedParent) { continue }
+        foreach ($property in @(
+            $(if ($element -is [System.Windows.Controls.Control]) { [System.Windows.Controls.Control]::ForegroundProperty; [System.Windows.Controls.Control]::BackgroundProperty; [System.Windows.Controls.Control]::BorderBrushProperty })
+            $(if ($element -is [System.Windows.Controls.TextBlock]) { [System.Windows.Controls.TextBlock]::ForegroundProperty })
+            $(if ($element -is [System.Windows.Controls.Border]) { [System.Windows.Controls.Border]::BackgroundProperty; [System.Windows.Controls.Border]::BorderBrushProperty })
+            $(if ($element -is [System.Windows.Controls.Panel]) { [System.Windows.Controls.Panel]::BackgroundProperty })
+        )) {
+            if ($null -eq $property) { continue }
+            $script:CWThemeOriginals += [PSCustomObject]@{ Control = $element; Property = $property; Value = $element.ReadLocalValue($property) }
+        }
+    }
     $brushConverter = New-Object System.Windows.Media.BrushConverter
     $bg         = if ($Dark) { '#101010' } else { '#F1F1F1' }
     $surface    = if ($Dark) { '#202020' } else { '#FFFFFF' }
@@ -1240,7 +1269,7 @@ function Set-CWTheme {
     # Reaplica los colores desde una paleta fija. No consulta el color anterior:
     # así los cambios repetidos entre temas no acumulan colores incorrectos.
     foreach ($control in @(Get-CWVisualChildren -Parent $Window)) {
-        if ($null -eq $control) { continue }
+        if ($null -eq $control -or $control.TemplatedParent) { continue }
         if (@($flagButtons | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
         if (@($flagVisuals | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
 
