@@ -20,7 +20,9 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     } else {
         $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1?nocache=' + [guid]::NewGuid().ToString()
-        $adminArgs = "-NoProfile -ExecutionPolicy Bypass -Command `"$rawScript = '$rawScript'; $scriptText = (Invoke-WebRequest -UseBasicParsing -Uri $rawScript -Headers @{'Cache-Control'='no-cache'}).Content; $scriptText = $scriptText.TrimStart([char]0xFEFF); Invoke-Expression $scriptText`""
+        $elevatedCommand = '$scriptText = (Invoke-WebRequest -UseBasicParsing -Uri "' + $rawScript + '" -Headers @{"Cache-Control"="no-cache"}).Content; $scriptText = $scriptText.TrimStart([char]0xFEFF); Invoke-Expression $scriptText'
+        $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($elevatedCommand))
+        $adminArgs = "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encodedCommand"
     }
     Start-Process powershell.exe -ArgumentList $adminArgs -Verb RunAs
     exit
