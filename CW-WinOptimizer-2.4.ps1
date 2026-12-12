@@ -986,6 +986,9 @@ function Set-CWLanguage {
     if ($script:GamingControls -and $script:GamingControls['AppsList']) { Refresh-CWBackgroundApps }
 
     # Actualiza el icono vectorial de la bandera segun el idioma activo.
+    if ($script:DiagAutoCombo) {
+        $script:DiagAutoCombo.Items[0].Content = if ($Language -eq 'en') { 'Disabled' } else { 'Desactivado' }
+    }
     Set-CWLanguageFlag -Language $Language
     if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Update-CWDiagnostics
@@ -1603,7 +1606,7 @@ function Build-GUI {
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
             <TextBlock Text="DIAGNOSTICO DEL SISTEMA" FontSize="20" FontWeight="Bold" Foreground="#D4AF37" Margin="0,0,0,12"/>
             <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="BIOS Y HARDWARE" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows0"/><TextBlock x:Name="Diag0" Visibility="Collapsed"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="RENDIMIENTO" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows1"/><TextBlock x:Name="Diag1" Visibility="Collapsed"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="SEGURIDAD DE WINDOWS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows2"/><TextBlock x:Name="Diag2" Visibility="Collapsed"/></StackPanel></Border>
-            <WrapPanel><Button x:Name="BtnDiagRefresh" Content="ACTUALIZAR" Padding="12,6" Margin="0,0,8,0"/><Button x:Name="BtnDiagCopy" Content="COPIAR INFO" Padding="12,6"/></WrapPanel>
+            <WrapPanel><Button x:Name="BtnDiagRefresh" Content="ACTUALIZAR" Padding="12,6" Margin="0,0,8,0"/><Button x:Name="BtnDiagCopy" Content="COPIAR INFO" Padding="12,6"/><TextBlock x:Name="DiagAutoLabel" Text="Auto Refresh" VerticalAlignment="Center" Margin="12,0,6,0"/><ComboBox x:Name="DiagAutoInterval" Width="140" VerticalAlignment="Center" SelectedIndex="0"><ComboBoxItem Content="Desactivado" Tag="0"/><ComboBoxItem Content="5 s" Tag="5"/><ComboBoxItem Content="10 s" Tag="10"/><ComboBoxItem Content="30 s" Tag="30"/><ComboBoxItem Content="1 min" Tag="60"/><ComboBoxItem Content="5 min" Tag="300"/><ComboBoxItem Content="10 min" Tag="600"/><ComboBoxItem Content="20 min" Tag="1200"/><ComboBoxItem Content="30 min" Tag="1800"/></ComboBox></WrapPanel>
           </StackPanel></ScrollViewer>
         </TabItem>
         <TabItem Header="Privacidad" Tag="&#xEA18;">
@@ -1964,6 +1967,28 @@ public static class CWFirmwareNative {
         }
 
     }
+    $script:DiagAutoCombo = $window.FindName('DiagAutoInterval')
+    $script:DiagAutoTimer = New-Object System.Windows.Threading.DispatcherTimer
+    function script:Sync-CWDiagAutoTimer {
+        $script:DiagAutoTimer.Stop()
+        $item = $script:DiagAutoCombo.SelectedItem
+        if ($item -and $script:MainTabsControl.SelectedIndex -eq 1) {
+            $seconds = [int]$item.Tag
+            if ($seconds -gt 0) {
+                $script:DiagAutoTimer.Interval = [TimeSpan]::FromSeconds($seconds)
+                $script:DiagAutoTimer.Start()
+            }
+        }
+    }
+    $script:DiagAutoTimer.Add_Tick({
+        $script:DiagAutoTimer.Stop()
+        try {
+            if ($script:MainTabsControl.SelectedIndex -eq 1) { Update-CWDiagnostics }
+        } catch {} finally { Sync-CWDiagAutoTimer }
+    })
+    $script:DiagAutoCombo.Add_SelectionChanged({ Sync-CWDiagAutoTimer })
+    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender) { Sync-CWDiagAutoTimer } })
+    $window.Add_Closed({ $script:DiagAutoTimer.Stop() })
     $window.FindName('BtnDiagRefresh').Add_Click({ Update-CWDiagnostics })
     $window.FindName('BtnDiagCopy').Add_Click({ Update-CWDiagnostics; [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1) { Update-CWDiagnostics } })
