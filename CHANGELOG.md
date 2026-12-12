@@ -1,3 +1,8 @@
+## v9.13.3 - LIVE individual por disco
+- Cabecera verde bilingue con icono e indicador LIVE dentro de cada tarjeta SMART.
+- Conserva actualizacion de valores sin reconstruir tarjetas. Pendiente prueba Windows.
+- Commit: 75d7eb0933a20a85ada64ce58232e492f8c4310d.
+
 ## v9.13.3 - Cabecera SMART LIVE
 - Cabecera verde bilingue de monitoreo en tiempo real con indicador LIVE tras lectura y OFF ante error.
 - Conserva tarjetas y consultas existentes. Pendiente validacion visual Windows.
