@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.12.3'
+$script:Version     = '9.13'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2558,16 +2558,39 @@ Get-CWDiagnosticData'
                     elseif ($item.Appx -match 'YourPhone|CrossDevice') { 'Ecosistema Microsoft' }
                     elseif ($item.Appx -match 'Calculator|Alarms|Notepad|Paint|Photos|QuickAssist|ScreenSketch|SoundRecorder|Camera|Clipchamp|Zune|StickyNotes|Todos') { 'Utilidades y productividad' }
                     else { 'Aplicaciones Microsoft' }
-                $appRow = New-Object Windows.Controls.DockPanel
+                $appRow = New-Object Windows.Controls.Border
+                $appRow.BorderThickness = '0,0,0,1'
+                $appRow.BorderBrush = [Windows.Media.Brushes]::DimGray
+                $appRow.Padding = '10,12,10,12'
+                $appRow.Background = [Windows.Media.Brushes]::Transparent
+                $layout = New-Object Windows.Controls.DockPanel
                 $installButton = New-Object Windows.Controls.Button
-                $installButton.Content = 'Instalar'
-                $installButton.Tag = [string]$item.Appx
-                $installButton.Margin = '6,2,0,2'
-                $installButton.Padding = '8,3'
-                $installButton.Add_Click({
-                    param($sender,$eventArgs)
-                    $package = [string]$sender.Tag
-                    $en = $script:Language -eq 'en'
+                $installButton.MinWidth = 105
+                $installButton.Padding = '10,6'
+                $installButton.Margin = '10,0,0,0'
+                $installButton.VerticalAlignment = 'Center'
+                [Windows.Controls.DockPanel]::SetDock($installButton,'Right')
+                [void]$layout.Children.Add($installButton)
+                $icon = New-Object Windows.Controls.TextBlock
+                $icon.FontFamily = 'Segoe MDL2 Assets'
+                $icon.Text = [string][char]0xE7B8
+                $icon.Margin = '0,0,10,0'
+                $icon.VerticalAlignment = 'Center'
+                [Windows.Controls.DockPanel]::SetDock($icon,'Left')
+                [void]$layout.Children.Add($icon)
+                $details = New-Object Windows.Controls.StackPanel
+                $cb.FontWeight = 'SemiBold'
+                [void]$details.Children.Add($cb)
+                $status = New-Object Windows.Controls.TextBlock
+                $status.Margin = '0,3,0,4'
+                [void]$details.Children.Add($status)
+                $bar = New-Object Windows.Controls.ProgressBar
+                $bar.Height = 4
+                $bar.Foreground = [Windows.Media.Brushes]::Goldenrod
+                $bar.Visibility = 'Collapsed'
+                [void]$details.Children.Add($bar)
+                [void]$layout.Children.Add($details)
+                $appRow.Child = $layout
                     $ids = @{
                         'Microsoft.WindowsCalculator'='9WZDNCRFHVN5'
                         'Microsoft.Windows.Photos'='9WZDNCRFJBH4'
@@ -2584,63 +2607,88 @@ Get-CWDiagnosticData'
                         'Microsoft.YourPhone'='9NMPJ99VJBWV'
                         'Microsoft.WindowsFeedbackHub'='9NBLGGH4R32N'
                     }
-                    if (-not $ids.ContainsKey($package)) {
-                        [Windows.MessageBox]::Show($(if ($en) {'Direct installation is not configured for this app.'} else {'Instalacion directa no configurada para esta aplicacion.'}),'CW-WinOptimizer') | Out-Null
-                        return
-                    }
-                    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
-                    if (-not $winget) {
-                        [Windows.MessageBox]::Show('WinGet no disponible / unavailable','CW-WinOptimizer') | Out-Null
-                        return
-                    }
-                    $message = if ($en) { "Install $package directly with WinGet?" } else { "Instalar $package directamente con WinGet?" }
-                    if ([Windows.MessageBox]::Show($message,'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
+
+                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false}
+                $installButton.Tag = $entry
+                $appRow.Tag = $entry
+                $appRow.Add_MouseEnter({param($sender,$e) $sender.BorderBrush=[Windows.Media.Brushes]::Goldenrod})
+                $appRow.Add_MouseLeave({param($sender,$e) $sender.BorderBrush=[Windows.Media.Brushes]::DimGray})
+                if (-not (Get-Variable CWDebloatRows -Scope Script -ErrorAction SilentlyContinue)) { $script:CWDebloatRows = @() }
+                $script:CWDebloatRows += $entry
+                $installButton.Add_Click({
+                    param($sender,$e)
+                    $entry = $sender.Tag
+                    if ($entry.Busy) { return }
+                    $en = $script:Language -eq 'en'
+                    $remove = $entry.Installed
+                    if (-not $remove -and -not $entry.Id) { return }
+                    $verb = if ($remove) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { if ($en) {'Install'} else {'Instalar'} }
+                    if ([Windows.MessageBox]::Show(($verb+' '+$entry.Package+'?'),'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
                     try {
-                        $button = $sender
-                        $bar = New-Object Windows.Controls.ProgressBar
-                        $bar.Width = 80
-                        $bar.Height = 5
-                        $bar.Foreground = [Windows.Media.Brushes]::Gold
-                        $bar.IsIndeterminate = $true
-                        $row = $button.Parent
-                        [Windows.Controls.DockPanel]::SetDock($bar,'Right')
-                        $row.Children.Insert(0,$bar)
-                        $button.IsEnabled = $false
-                        $button.Content = if ($en) {'Installing...'} else {'Instalando...'}
-                        $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$ids[$package],'--exact','--source','msstore','--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
-                        $timer = New-Object Windows.Threading.DispatcherTimer
-                        $timer.Interval = [TimeSpan]::FromMilliseconds(500)
-                        $timer.Tag = [pscustomobject]@{Process=$proc;Button=$button;Bar=$bar;Row=$row;Package=$package}
-                        $timer.Add_Tick({
-                            param($t,$e)
-                            $state = $t.Tag
-                            if (-not $state.Process.HasExited) { return }
-                            $t.Stop()
-                            $code = $state.Process.ExitCode
-                            $state.Process.Dispose()
-                            $state.Row.Children.Remove($state.Bar)
-                            $state.Button.IsEnabled = $true
-                            $installed = @(Get-AppxPackage -Name $state.Package -ErrorAction SilentlyContinue).Count -gt 0
-                            $state.Button.Content = if ($installed) { if ($script:Language -eq 'en') {'Installed'} else {'Instalado'} } else { if ($script:Language -eq 'en') {'Install'} else {'Instalar'} }
-                            if ($installed) { Write-Log ("Debloat: instalado " + $state.Package) 'Green' }
-                            else { Write-Log ("Debloat: instalacion no confirmada, codigo " + $code + " - " + $state.Package) 'Red' }
-                        })
-                        $timer.Start()
-                    } catch {
-                        if ($bar -and $row) { $row.Children.Remove($bar) }
-                        $sender.IsEnabled = $true
-                        $sender.Content = if ($en) {'Install'} else {'Instalar'}
-                        Write-Log ("Debloat: " + $_.Exception.Message) 'Red'
-                    }
+                        if ($remove) {
+                            $worker = [PowerShell]::Create()
+                            [void]$worker.AddScript({param($name) Get-AppxPackage -Name $name -ErrorAction Stop | Remove-AppxPackage -ErrorAction Stop}).AddArgument($entry.Package)
+                            $entry | Add-Member -NotePropertyName Worker -NotePropertyValue $worker -Force
+                            $entry | Add-Member -NotePropertyName Async -NotePropertyValue ($worker.BeginInvoke()) -Force
+                        } else {
+                            $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
+                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$entry.Id,'--exact','--source','msstore','--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
+                            $entry | Add-Member -NotePropertyName Process -NotePropertyValue $proc -Force
+                        }
+                        $entry.Busy = $true
+                        $entry | Add-Member -NotePropertyName Removing -NotePropertyValue $remove -Force
+                        $entry.Button.IsEnabled = $false
+                        $entry.Status.Text = if ($remove) {'Desinstalando... / Removing...'} else {'Instalando... / Installing...'}
+                        $entry.Bar.Visibility = 'Visible'
+                        $entry.Bar.IsIndeterminate = $true
+                    } catch { Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
                 })
-                [Windows.Controls.DockPanel]::SetDock($installButton,'Right')
-                [void]$appRow.Children.Add($installButton)
-                [void]$appRow.Children.Add($cb)
                 [void]$debloatGroups[$group].Children.Add($appRow)
             } else { $panel.Children.Add($cb) | Out-Null }
             $script:CheckBoxes[$item.Id] = $cb
         }
     }
+    function script:Update-CWDebloatRows {
+        $installed = @(Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object Name)
+        foreach ($entry in $script:CWDebloatRows) {
+            if ($entry.Busy) { continue }
+            $entry.Installed = $installed -contains $entry.Package
+            $en = $script:Language -eq 'en'
+            $entry.Status.Text = if ($entry.Installed) { if ($en) {'Installed'} else {'Instalado'} } else { if ($en) {'Not installed'} else {'No instalado'} }
+            $entry.Status.Foreground = if ($entry.Installed) { [Windows.Media.Brushes]::SeaGreen } else { [Windows.Media.Brushes]::Gray }
+            $entry.Button.Content = if ($entry.Installed) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { if ($en) {'Install'} else {'Instalar'} }
+            $entry.Button.Foreground = if ($entry.Installed) { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::MediumSeaGreen }
+            $entry.Button.IsEnabled = $entry.Installed -or [bool]$entry.Id
+        }
+    }
+    $script:CWDebloatTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:CWDebloatTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:CWDebloatTimer.Add_Tick({
+        $changed = $false
+        foreach ($entry in $script:CWDebloatRows) {
+            if (-not $entry.Busy) { continue }
+            try {
+                if ($entry.Removing) {
+                    if (-not $entry.Async.IsCompleted) { continue }
+                    try { [void]$entry.Worker.EndInvoke($entry.Async) } finally { $entry.Worker.Dispose() }
+                } else {
+                    if (-not $entry.Process.HasExited) { continue }
+                    $code = $entry.Process.ExitCode
+                    $entry.Process.Dispose()
+                    if ($code -ne 0) { Write-Log ("Debloat WinGet exit code: "+$code) 'Yellow' }
+                }
+            } catch { Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
+            $entry.Busy = $false
+            $entry.Bar.IsIndeterminate = $false
+            $entry.Bar.Visibility = 'Collapsed'
+            $changed = $true
+        }
+        if ($changed) { Update-CWDebloatRows }
+    })
+    $script:CWDebloatTimer.Start()
+    $window.Add_Closed({ $script:CWDebloatTimer.Stop() })
+    $script:MainTabsControl.Add_SelectionChanged({param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 3) { Update-CWDebloatRows } })
+    Update-CWDebloatRows
     # Los controles dinamicos se crean despues de la primera aplicacion del tema.
     # Volvemos a aplicar el tema para que sus textos no queden con LightGray fijo.
     Set-CWTheme -Window $window -Dark $script:IsDarkTheme
