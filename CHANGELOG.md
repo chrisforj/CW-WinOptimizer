@@ -1,3 +1,10 @@
+## v6.0 – Instalador local
+
+- Abre instaladores EXE y MSI locales con firma Authenticode válida y confirmación del usuario.
+- Muestra ruta y firmante; bloquea archivos sin firma válida.
+- No verifica la correspondencia entre instalador y programa ni el resultado final de instalación.
+- Pendiente de pruebas Windows.
+
 ## v5.9 – Reinstalación WinGet
 
 - Botón Reinstalar con confirmación para siete nombres de programas asociados a identificadores WinGet conocidos.
