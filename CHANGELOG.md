@@ -2282,3 +2282,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Apertura del optimizador tras validar licencia activa FREE o PRO; plan en título de ventana.
 - Sin restricciones premium todavía; pendiente prueba Windows.
 - Commit: `b5d743630771e324449b4180780c35ba615172e7`.
+
+- Insignia de licencia verificada en cabecera principal: PRO dorada y FREE gris. Commit `20227e5056e8a4d341ae165bbc0ee143829238a2`. Pendiente prueba visual en Windows.
