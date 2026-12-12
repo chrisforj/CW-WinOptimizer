@@ -410,6 +410,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:d426a59a2cdf5179d5856eefe9ee0cade934a484 -->
+### **docs: record compact Windows card**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/d426a59a2cdf5179d5856eefe9ee0cade934a484)
+
 <!-- commit:4b2b537d74ef81dd76a128d92282df7f2a6ed190 -->
 ### **docs: record Windows activation status feature**
 
