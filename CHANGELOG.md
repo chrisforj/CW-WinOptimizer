@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8f00702b42030951151a0edad24dcc4e94922baf -->
+### **docs: record v4.1 direct uninstall**
+
+- `~ CHANGELOG.md` (+9 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8f00702b42030951151a0edad24dcc4e94922baf)
+
 ## v4.1 – Desinstalación directa
 
 - Desinstalación individual y múltiple mediante comandos EXE/MSI compatibles registrados en Windows.
