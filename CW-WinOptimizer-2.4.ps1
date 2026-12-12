@@ -478,7 +478,8 @@ function Invoke-CleanTemporaryFiles {
 # 4. ACCIONES
 # -----------------------------------------------------------------------------
 function Invoke-Apply {
-    $selected = @($script:CheckBoxes.GetEnumerator() | Where-Object { $_.Value.IsChecked })
+    param([string]$Section)
+    $selected = @($script:CheckBoxes.GetEnumerator() | Where-Object { $_.Value.IsChecked -and (-not $Section -or $_.Key -in @($script:Catalog | Where-Object Tab -eq $Section | ForEach-Object Id)) })
     if ($selected.Count -eq 0) {
         Write-Log 'No hay elementos seleccionados.' 'Yellow'
         return
@@ -510,7 +511,8 @@ function Invoke-Apply {
 }
 
 function Invoke-UndoSelected {
-    $selected = @($script:CheckBoxes.GetEnumerator() | Where-Object { $_.Value.IsChecked })
+    param([string]$Section)
+    $selected = @($script:CheckBoxes.GetEnumerator() | Where-Object { $_.Value.IsChecked -and (-not $Section -or $_.Key -in @($script:Catalog | Where-Object Tab -eq $Section | ForEach-Object Id)) })
     if ($selected.Count -eq 0) {
         Write-Log 'No hay elementos seleccionados para deshacer.' 'Yellow'
         return
@@ -1873,9 +1875,9 @@ function Build-GUI {
     $script:MainTabsControl.Add_SelectionChanged({
         param($sender,$e)
         if ($e.Source -ne $sender) { return }
-        $script:ActionBar.Visibility = if ($sender.SelectedIndex -in 2,3,4,5) { 'Visible' } else { 'Collapsed' }
+        $script:ActionBar.Visibility = 'Collapsed'
     })
-    $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 2,3,4,5) { 'Visible' } else { 'Collapsed' }
+    $script:ActionBar.Visibility = 'Collapsed'
     $script:Language = 'es'
     $script:DiagControls = @(0..2 | ForEach-Object { $window.FindName("Diag$_") })
     function script:Get-CWDisplayModes {
@@ -2808,6 +2810,30 @@ public static class CWNativeNvme {
     foreach ($tabName in @('Privacidad','Desbloat','Gaming','Servicios')) {
         $panel = $panelMap[$tabName]
         $items = $script:Catalog | Where-Object Tab -eq $tabName
+        if ($tabName -ne 'Desbloat') {
+            $CWSectionActions = New-Object Windows.Controls.WrapPanel
+            $CWSectionActions.Margin = '8,8,8,12'
+            foreach ($action in @('Marcar todo','Desmarcar todo','APLICAR SELECCION','DESHACER SELECCION')) {
+                $sectionButton = New-Object Windows.Controls.Button
+                $sectionButton.Content = $action
+                $sectionButton.Tag = @{Section=$tabName; Action=$action}
+                $sectionButton.Margin = '0,0,8,6'
+                $sectionButton.Padding = '12,8,12,8'
+                $sectionButton.BorderBrush = [Windows.Media.Brushes]::Goldenrod
+                $sectionButton.Add_Click({
+                    param($sender,$eventArgs)
+                    $section = $sender.Tag.Section
+                    switch ($sender.Tag.Action) {
+                        'Marcar todo' { foreach ($item in $script:Catalog) { if ($item.Tab -eq $section) { $script:CheckBoxes[$item.Id].IsChecked = $true } } }
+                        'Desmarcar todo' { foreach ($item in $script:Catalog) { if ($item.Tab -eq $section) { $script:CheckBoxes[$item.Id].IsChecked = $false } } }
+                        'APLICAR SELECCION' { Invoke-Apply -Section $section }
+                        'DESHACER SELECCION' { Invoke-UndoSelected -Section $section }
+                    }
+                })
+                [void]$CWSectionActions.Children.Add($sectionButton)
+            }
+            [void]$panel.Children.Add($CWSectionActions)
+        }
         if ($tabName -eq 'Desbloat') {
             $debloatGroups = @{}
             $heading = New-Object System.Windows.Controls.TextBlock
