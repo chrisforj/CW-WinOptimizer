@@ -2359,3 +2359,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Indicador HTTPS del login con escudo, tres estados y consulta asíncrona de salud de Supabase cada 30 segundos tras respuesta. Commit `eb70fa9756028280b1cd5e73489163063b4f317a`. Pendiente prueba Windows.
 
 - Logo original en login con retroiluminación dorada pulsante, sin alterar colores. Commit `7e7128cd361d9059d8f8777ada009bcfda252ee0`. Pendiente prueba visual Windows.
+
+- Login: transparencia del fondo oscuro conectado a los bordes del logo, conservando el archivo original y el pulso dorado. Commit `2fa7b77917f6b9ab45dc57c114eb43aeb6fbf022`. Pendiente prueba visual.
