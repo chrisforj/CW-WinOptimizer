@@ -2425,8 +2425,7 @@ Get-CWDiagnosticData'
     $script:CWDisksButton = $window.FindName('BtnCWScanDisks')
     $script:CWDisksButton.Add_Click({
         if ($script:CWDisksWorker) { return }
-        $script:CWDisksButton.IsEnabled = $false
-        $script:CWDisksStatus.Text = if ($script:Language -eq 'en') {'Scanning...'} else {'Analizando...'}
+        if ($null -eq $script:CWDisksLastRows) { $script:CWDisksStatus.Text = if ($script:Language -eq 'en') {'Scanning...'} else {'Analizando...'} }
         $script:CWDisksWorker = [PowerShell]::Create()
         [void]$script:CWDisksWorker.AddScript({
             foreach ($disk in @(Get-PhysicalDisk -ErrorAction Stop)) {
@@ -2521,8 +2520,17 @@ public static class CWNativeNvme {
         $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
         if ($null -eq $script:CWDisksLastRows) { return }
         $rows = @($script:CWDisksLastRows)
-        $script:CWDisksCards.Children.Clear()
+        $signature = ($rows | ForEach-Object { "$($_.Name)|$($_.Bus)|$($_.Size)" }) -join ';'
+        if ($script:CWDisksSignature -ne $signature -or $script:CWDisksViews.Count -ne $rows.Count) {
+            $script:CWDisksCards.Children.Clear()
+            $script:CWDisksViews = @()
+            $script:CWDisksSignature = $signature
+        }
+        $index = 0
             foreach ($disk in $rows) {
+                if ($index -lt $script:CWDisksViews.Count) {
+                    $view = $script:CWDisksViews[$index]
+                } else { $view = $null }
                 $card = New-Object Windows.Controls.Border
                 $card.CornerRadius='12'; $card.BorderThickness='1'; $card.BorderBrush=[Windows.Media.Brushes]::Goldenrod; $card.Padding='14'; $card.Margin='0,0,0,10'
                 $stack = New-Object Windows.Controls.StackPanel
@@ -2548,6 +2556,19 @@ public static class CWNativeNvme {
                     @{Label=$(if ($en) {'Power-on hours'} else {'Horas de funcionamiento'}); Value=$hours; Size=16}
                     @{Label=$(if ($en) {'Reported wear'} else {'Desgaste informado'}); Value=$wear; Size=16}
                 )
+                if ($view) {
+                    for ($j=0; $j -lt $fields.Count; $j++) {
+                        if ($view.Labels[$j].Text -ne $fields[$j].Label) { $view.Labels[$j].Text = $fields[$j].Label }
+                        if ($view.Values[$j].Text -ne $fields[$j].Value) { $view.Values[$j].Text = $fields[$j].Value }
+                    }
+                    $view.Values[1].Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
+                    $view.Meta.Text = $meta.Text
+                    $view.Stamp.Text = $(if ($en) {'Last reading: '} else {'Ultima lectura: '}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
+                    $index++
+                    continue
+                }
+                $labels = @()
+                $values = @()
                 foreach ($field in $fields) {
                     $cell = New-Object Windows.Controls.StackPanel
                     $cell.Margin = '0,6,12,10'
@@ -2565,6 +2586,8 @@ public static class CWNativeNvme {
                     if ($field.Value -eq $health -and $field.Label -in @('Health','Estado')) {
                         $value.Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
                     }
+                    $labels += $label
+                    $values += $value
                     [void]$cell.Children.Add($label)
                     [void]$cell.Children.Add($value)
                     [void]$grid.Children.Add($cell)
@@ -2580,10 +2603,12 @@ public static class CWNativeNvme {
                 $card.HorizontalAlignment = 'Left'
                 $card.Child = $stack
                 [void]$script:CWDisksCards.Children.Add($card)
+                $script:CWDisksViews += @{Labels=$labels; Values=$values; Meta=$meta; Stamp=$stamp}
+                $index++
             }
             $script:CWDisksStatus.Tag = "CWDebloatDynamic"
             $script:CWDisksStatus.Foreground = [Windows.Media.Brushes]::SeaGreen
-            $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {"Actualizacion automatica"}) + " | $($rows.Count) SSD / HDD | SMART UI 2 | " + $script:CWDisksReadAt.ToString("HH:mm:ss")
+            $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {"Actualizacion automatica"}) + " | $($rows.Count) SSD / HDD | SMART LIVE | " + $script:CWDisksReadAt.ToString("HH:mm:ss")
     }
     $script:CWDisksTab = $window.FindName('CWDisksTab')
     $script:CWDisksButton.Tag='CWDebloatDynamic'
