@@ -199,6 +199,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:2b759af70ba45eed31e4bc4faa106a8de8ef51e1 -->
+### **docs: record v7.1 header layout**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/2b759af70ba45eed31e4bc4faa106a8de8ef51e1)
+
 <!-- commit:6f23f9805dd04e2aab2c9ab2c3fbaf0b24b5496b -->
 ### **docs: record v7.0 LED animation**
 
