@@ -380,6 +380,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:b41cf12d0683dfa6ba5ebe00c73c21abd85f077b -->
+### **docs: changelog v9.7**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/b41cf12d0683dfa6ba5ebe00c73c21abd85f077b)
+
 <!-- commit:ab510416d85e8ec6efc41208722870f622f625fd -->
 ### **ci: embed original CW icon into Windows executable**
 
