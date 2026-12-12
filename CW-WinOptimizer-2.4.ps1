@@ -1560,6 +1560,7 @@ function Build-GUI {
           <TextBlock Text="CW WinUtil-Optimizer" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
           <StackPanel Orientation="Horizontal">
             <TextBlock Text="v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
+            <Button x:Name="CWAccountButton" Content="Mi cuenta / Account" Margin="6,0,0,0" Padding="5,1" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
             <Border x:Name="CWLicenseBadge" Background="#D4AF37" BorderBrush="#F4D77A" BorderThickness="1" CornerRadius="4" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center">
               <TextBlock x:Name="CWLicenseBadgeText" Text="$($script:CWVerifiedPlan)" Foreground="#151515" FontSize="11" FontWeight="Bold"/>
             </Border>
@@ -4220,7 +4221,7 @@ $script:Base = 'https://hfjmylamcavlnqzyyudp.supabase.co'
 $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [xml]$xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer - Login" Width="420" Height="490" WindowStartupLocation="CenterScreen" Background="#151515" Foreground="#EEEEEE">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer - Login" Width="420" Height="560" WindowStartupLocation="CenterScreen" Background="#151515" Foreground="#EEEEEE">
 <StackPanel Margin="30">
 <TextBlock Text="CW TECH" Foreground="#D4AF37" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"/>
 <TextBlock Text="CW-WinOptimizer | FREE / PRO" HorizontalAlignment="Center" Margin="0,8,0,24"/>
@@ -4228,6 +4229,8 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <TextBox x:Name="Email" Height="32" Margin="0,5,0,12"/>
 <TextBlock Text="Contraseña / Password"/>
 <PasswordBox x:Name="Password" Height="32" Margin="0,5,0,15"/>
+<CheckBox x:Name="RememberAccount" Content="Recordar mi cuenta" Foreground="#EEEEEE" Margin="0,0,0,7"/>
+<CheckBox x:Name="AutoLogin" Content="Iniciar sesión automáticamente" Foreground="#EEEEEE" IsEnabled="False" Margin="0,0,0,12"/>
 <Button x:Name="Login" Content="INICIAR SESIÓN / SIGN IN" Background="#D4AF37" Height="36" Margin="0,0,0,8"/>
 <Button x:Name="Register" Content="CREAR CUENTA / SIGN UP" Height="32" Margin="0,0,0,8"/>
 <Button x:Name="Logout" Content="CERRAR SESIÓN / SIGN OUT" Height="32" IsEnabled="False"/>
@@ -4244,45 +4247,71 @@ $register = $w.FindName('Register')
 $logout = $w.FindName('Logout')
 $script:Token = $null
 $script:CWVerifiedPlan = $null
+$script:CWAccountEmail = ''
+$script:CWExpires = $null
+$remember = $w.FindName('RememberAccount')
+$auto = $w.FindName('AutoLogin')
+$remember.Add_Checked({ $auto.IsEnabled = $true })
+$remember.Add_Unchecked({ $auto.IsChecked = $false; $auto.IsEnabled = $false })
+$script:CWSessionPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\session.dat'
+Add-Type -AssemblyName System.Security
+function Clear-CWSession {
+    Remove-Item -LiteralPath $script:CWSessionPath -Force -ErrorAction SilentlyContinue
+}
+function Save-CWSession($response) {
+    if (-not $remember.IsChecked) { Clear-CWSession; return }
+    try {
+        $data = @{email=$script:CWAccountEmail; auto=[bool]$auto.IsChecked; refresh= $(if ($auto.IsChecked) { $response.refresh_token } else { '' })} | ConvertTo-Json -Compress
+        $bytes = [Text.Encoding]::UTF8.GetBytes($data)
+        $protected = [Security.Cryptography.ProtectedData]::Protect($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWSessionPath))
+        [IO.File]::WriteAllBytes($script:CWSessionPath,$protected)
+    } catch { Clear-CWSession; Write-Warning 'No se pudo guardar la sesión.' }
+}
+function Confirm-CWSession($response) {
+    if (-not $response.access_token) { throw 'No session' }
+    $headers = @{apikey=$script:PublicKey; Authorization=('Bearer '+$response.access_token)}
+    $license = @(Invoke-RestMethod -Uri ($script:Base+'/rest/v1/licenses?select=plan,active,expires_at') -Headers $headers -TimeoutSec 15 -ErrorAction Stop)
+    if ($license.Count -ne 1) { throw 'No license' }
+    $l = $license[0]
+    if (-not $l.active -or $l.plan -notin @('free','pro') -or ($null -ne $l.expires_at -and [DateTimeOffset]::Parse($l.expires_at) -le [DateTimeOffset]::UtcNow)) { throw 'Licencia inactiva o vencida' }
+    $script:Token = $response.access_token
+    $script:CWAccountEmail = [string]$response.user.email
+    $script:CWExpires = $l.expires_at
+    $script:CWVerifiedPlan = $l.plan.ToUpperInvariant()
+    Save-CWSession $response
+}
 function Invoke-CWAuth([bool]$signup) {
     if (-not $email.Text.Trim() -or -not $password.Password) { $status.Text = 'Ingresá correo y contraseña.'; return }
     $body = @{email=$email.Text.Trim();password=$password.Password} | ConvertTo-Json -Compress
     $password.Clear()
-    $headers = @{apikey=$script:PublicKey}
-    $stage = 'Autenticación'
     try {
         $endpoint = if ($signup) { '/auth/v1/signup' } else { '/auth/v1/token?grant_type=password' }
-        $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
-        if ($signup) { $status.Text = 'Si corresponde, revisá tu correo para confirmar el registro.'; return }
-        $script:Token = $response.access_token
-        if (-not $script:Token) { throw 'No session' }
-        $stage = 'Consulta de licencia'
-        $headers.Authorization = 'Bearer '+$script:Token
-        $rawLicense = Invoke-RestMethod -Uri ($script:Base+'/rest/v1/licenses?select=plan,active,expires_at') -Headers $headers -TimeoutSec 15 -ErrorAction Stop
-        $license = @($rawLicense)
-        if ($license.Count -ne 1) { throw 'No license' }
-        $l = $license[0]
-        $valid = $l.active -and ($null -eq $l.expires_at -or [DateTimeOffset]::Parse($l.expires_at) -gt [DateTimeOffset]::UtcNow)
-        $status.Text = if ($valid) { 'Sesión iniciada | '+$l.plan.ToUpperInvariant() } else { 'Licencia inactiva o vencida.' }
-        if (-not $valid -or $l.plan -notin @('free','pro')) { $script:Token = $null; return }
-        $script:CWVerifiedPlan = $l.plan.ToUpperInvariant()
+        $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
+        if ($signup) { $status.Text = 'Revisá tu correo para confirmar el registro.'; return }
+        Confirm-CWSession $response
         $w.Close()
-    } catch { $script:Token = $null; $code = ''
-        if ($_.Exception.Response) { $code = ' HTTP ' + [int]$_.Exception.Response.StatusCode }
-        $status.Text = $stage + ': ' + $code + ' - ' + $_.Exception.Message }
+    } catch { $script:Token = $null; $status.Text = 'No se pudo iniciar sesión o validar la licencia.' }
 }
 $login.Add_Click({ Invoke-CWAuth $false })
 $register.Add_Click({ Invoke-CWAuth $true })
-$logout.Add_Click({
-    try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null } catch {}
-    $script:Token = $null
-    $status.Text = 'Sesión cerrada.'
-    $login.IsEnabled = $true
-    $register.IsEnabled = $true
-    $logout.IsEnabled = $false
-})
-$w.Add_Closed({ $script:Token = $null })
-[void]$w.ShowDialog()
+$logout.Content = 'OLVIDAR CUENTA / FORGET ACCOUNT'
+$logout.IsEnabled = $true
+$logout.Add_Click({ Clear-CWSession; $email.Clear(); $password.Clear(); $remember.IsChecked = $false; $status.Text = 'Cuenta olvidada.' })
+if (Test-Path -LiteralPath $script:CWSessionPath) {
+    try {
+        $bytes = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($script:CWSessionPath),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+        $saved = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
+        $email.Text = [string]$saved.email
+        $remember.IsChecked = $true
+        $auto.IsChecked = [bool]$saved.auto
+        if ($saved.auto -and $saved.refresh) {
+            $response = Invoke-RestMethod -Uri ($script:Base+'/auth/v1/token?grant_type=refresh_token') -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body (@{refresh_token=$saved.refresh}|ConvertTo-Json -Compress) -TimeoutSec 15 -ErrorAction Stop
+            Confirm-CWSession $response
+        }
+    } catch { Clear-CWSession; $auto.IsChecked = $false; $status.Text = 'Iniciá sesión nuevamente.' }
+}
+if (-not $script:CWVerifiedPlan) { [void]$w.ShowDialog() }
 if (-not $script:CWVerifiedPlan) { return }
 
 # Welcome transition after successful authentication.
@@ -4338,4 +4367,17 @@ Write-Log "Version $script:Version : correcciones visuales y sensores." 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
+$cwAccountButton = $window.FindName('CWAccountButton')
+if ($cwAccountButton) {
+    $cwAccountButton.Add_Click({
+        $expiry = if ($script:CWExpires) { [string]$script:CWExpires } else { 'Sin vencimiento / No expiry' }
+        $answer = [Windows.MessageBox]::Show($window, ($script:CWAccountEmail + "`n" + $script:CWVerifiedPlan + "`n" + $expiry + "`n`nCerrar sesión y salir? / Sign out and exit?"), 'CW TECH - Mi cuenta', 'YesNo', 'Question')
+        if ($answer -eq [Windows.MessageBoxResult]::Yes) {
+            Clear-CWSession
+            try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout?scope=local') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null } catch { Write-Warning 'Remote logout unavailable; local session removed.' }
+            $script:Token = $null
+            $window.Close()
+        }
+    })
+}
 $window.ShowDialog() | Out-Null
