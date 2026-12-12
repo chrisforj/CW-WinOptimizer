@@ -2188,3 +2188,7 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - **Fecha:** 2026-12-12
 - [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e34b1bae47b8e1bd8d0ae5137b8d174ed41503c6)
 
+
+## v9.13.4 — Bandera argentina
+- Icono vectorial argentino para español, conservando el icono inglés y los colores originales.
+- Commit: `9a18ab914ad060c9cca334f3c39391302ce46e44`.
