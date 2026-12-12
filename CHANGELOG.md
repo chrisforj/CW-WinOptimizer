@@ -2326,3 +2326,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Recordar cuenta, inicio automático con refresh token cifrado DPAPI CurrentUser, validación de licencia al iniciar y botón Mi cuenta con cierre de sesión. Pendiente pruebas Windows. Commit `0fc1c320704fbfd2d58a859db23c94d67bc8ea85`.
 
 - Rediseño horizontal del login Black & Gold con bordes redondeados, casillas doradas y botones personalizados; conserva autenticación y autologin. Commit `1cd18529ab5e09f162b166bb129c94d02a3ce0d3`. Pendiente prueba visual Windows.
+
+- LED dorado individual animado al pasar el cursor por los botones del login. Commit `c1971a63cc2ba01e0fad9f8c2c044d68ec532697`. Pendiente prueba visual Windows.
