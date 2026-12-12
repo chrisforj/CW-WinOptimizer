@@ -1,3 +1,9 @@
+## v5.3 – Tarjetas de historial
+
+- Diseño oscuro con tarjetas, icono genérico, nombre, peso, estado y fecha.
+- Botón verde de búsqueda WinGet por programa y filtro de búsqueda.
+- Pendiente: reinstalación directa, tema claro y validación Windows.
+
 ## v5.2 – Historial de desinstalaciones
 
 - Historial JSON local para desinstalaciones con código cero y entrada original ausente.
