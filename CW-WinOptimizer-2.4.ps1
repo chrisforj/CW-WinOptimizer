@@ -4232,8 +4232,8 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <StackPanel>
 <Button x:Name="CloseLogin" Content="&#x2715;" HorizontalAlignment="Right" Width="28" Height="24" Margin="0,0,0,-24" BorderThickness="0" ToolTip="Cerrar / Close"/>
 <Grid Width="180" Height="140" HorizontalAlignment="Center" Margin="0,5,0,0">
-<Ellipse x:Name="CWLogoGlow" Width="180" Height="140" Opacity="0.65" IsHitTestVisible="False"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#FFFFD700" Offset="0"/><GradientStop Color="#CCD4AF37" Offset="0.48"/><GradientStop Color="#00D4AF37" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
-<Image x:Name="CWLoginLogo" Width="80" Height="80" Stretch="Uniform"/>
+<Ellipse x:Name="CWLogoGlow" Width="76" Height="76" Stroke="#FFFFD75A" StrokeThickness="2" Opacity="0.8" IsHitTestVisible="False"><Ellipse.Effect><DropShadowEffect Color="#FFD700" BlurRadius="14" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect></Ellipse>
+<Image x:Name="CWLoginLogo" Width="80" Height="80" Stretch="Uniform" Panel.ZIndex="1"/>
 </Grid>
 <TextBlock Text="CW TECH" Foreground="#D4AF37" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
 <TextBlock Text="CW-WinOptimizer | FREE / PRO" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,15,0,24"/>
@@ -4298,7 +4298,7 @@ try {
         }
         $cwLogo.Source = [Windows.Media.Imaging.BitmapSource]::Create($cwWidth,$cwHeight,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$cwPixels,$cwStride)
         $cwPulse = [Windows.Media.Animation.DoubleAnimation]::new()
-        $cwPulse.From = 0.60
+        $cwPulse.From = 0.45
         $cwPulse.To = 1.0
         $cwPulse.Duration = [Windows.Duration]::new([TimeSpan]::FromSeconds(1.5))
         $cwPulse.AutoReverse = $true
