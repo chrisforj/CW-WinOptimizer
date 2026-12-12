@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v4.1 – Desinstalación directa
+
+- Desinstalación individual y múltiple mediante comandos EXE/MSI compatibles registrados en Windows.
+- Confirmación previa, punto de restauración y exclusión básica de componentes protegidos.
+- Registro de códigos de salida y actualización del inventario.
+- Pendiente: pruebas en Windows, análisis de residuos y acceso a ubicación.
+- [Commit](https://github.com/chrisforj/CW-WinOptimizer/commit/dedf1e3c24273a72219c4a98137b69958dc9c226)
+
+
 <!-- commit:b52d49fac270714014f52b53b7b4af12c5999636 -->
 ### **docs: record v4.0 installed programs inventory**
 
