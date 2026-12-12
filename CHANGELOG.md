@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:7ee57b8ac0f54cc914208c5b59eb7d8e048702ca -->
+### **docs: record v3.7 elevation cache fix**
+
+- `~ CHANGELOG.md` (+9 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/7ee57b8ac0f54cc914208c5b59eb7d8e048702ca)
+
 ## v3.7 – Corregir actualización al elevar permisos
 
 - Se corrigió la autoelevación para volver a descargar el script con un parámetro `nocache` único y una solicitud sin caché.
