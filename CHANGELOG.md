@@ -1,3 +1,9 @@
+## v9.13.3 - Recuperacion Debloat (pruebas)
+- Recuperacion AppX si existe un manifiesto local de un paquete registrado en Windows.
+- Reemplazos explicitos Outlook y Teams, estados y errores visibles; conserva hover y progreso.
+- Pendiente compilacion y pruebas funcionales en Windows.
+- Commit: 5cda265805dcfee9aa85f6a4c12f54ff8a3e2e9d.
+
 ## v9.13.3 - Revision de pruebas Debloat
 - Amplia el catalogo de identificadores de reinstalacion de 18 a 28; disponibilidad y deteccion pendientes de pruebas Windows.
 - Hover dorado dirigido al borde del boton, sin iluminar toda la fila; flecha de instalacion.
