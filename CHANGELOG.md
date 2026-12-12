@@ -1,3 +1,9 @@
+## v7.1 – Estado debajo del nombre
+
+- Aplica la opción 1: LED y estado debajo de la versión, alineados a la izquierda.
+- Conserva animación WPF, idiomas y colores por tema.
+- Pendiente de pruebas visuales en Windows.
+
 ## v7.0 – Animación LED
 
 - Sustituye el parpadeo por una animación WPF de opacidad con transición sinusoidal de 850 ms por fase.
