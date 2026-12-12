@@ -1,3 +1,9 @@
+## v9.0 – Selector de musica
+
+- Boton Tracks con cuatro variantes instrumentales originales generadas localmente.
+- Guarda la pista elegida y conserva volumen, pausa y repeticion.
+- Sustituye el selector de archivos externos. Pendiente de prueba Windows.
+
 ## v8.9 – CW Arcane Ambient
 
 - Genera una pista instrumental original WAV de 32 segundos en el primer inicio.
