@@ -479,6 +479,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:36606e8c1808aeae428dd06d6a40ff6cf23c34f3 -->
+### **fix(debloat): expand reinstall catalog and isolate hover to action button (v9.13.3)**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+14 / -4)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/36606e8c1808aeae428dd06d6a40ff6cf23c34f3)
+
 <!-- commit:3bd4dd84a2bb2469f083646e441fbe82065db95b -->
 ### **docs: record Debloat package mappings v9.13.3**
 
