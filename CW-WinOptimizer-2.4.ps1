@@ -603,9 +603,17 @@ function Initialize-HardwareSensors {
 function Add-TemperatureSensorsFromHardware {
     param(
         [Parameter(Mandatory=$true)]$Hardware,
-        [Parameter(Mandatory=$true)][AllowEmptyCollection()][System.Collections.Generic.List[object]]$SensorRows,
+        [object]$SensorRows,
         [string]$ParentName = ''
     )
+    # PowerShell puede desenvolver una lista generica vacia al enlazar parametros.
+    # Recibimos el argumento como object y recuperamos la lista original si viene envuelta.
+    if ($SensorRows -is [array] -and $SensorRows.Count -eq 1 -and $SensorRows[0] -is [System.Collections.Generic.List[object]]) {
+        $SensorRows = $SensorRows[0]
+    }
+    if ($null -eq $SensorRows) {
+        $SensorRows = New-Object 'System.Collections.Generic.List[object]'
+    }
     try { $Hardware.Update() } catch { }
     $hardwareName = [string]$Hardware.Name
     if ([string]::IsNullOrWhiteSpace($hardwareName)) { $hardwareName = [string]$Hardware.HardwareType }
@@ -621,17 +629,16 @@ function Add-TemperatureSensorsFromHardware {
         })
     }
     foreach ($sub in @($Hardware.SubHardware)) {
-        Add-TemperatureSensorsFromHardware -Hardware $sub -SensorRows $SensorRows -ParentName $hardwareName
+        Add-TemperatureSensorsFromHardware -Hardware $sub -SensorRows (,$SensorRows) -ParentName $hardwareName
     }
 }
-
 function Get-HardwareTemperatures {
     $rows = New-Object 'System.Collections.Generic.List[object]'
     $result = [ordered]@{ CPU = $null; GPU = $null; Sensors = @() }
     if (-not $script:SensorComputer -and -not (Initialize-HardwareSensors)) { return [PSCustomObject]$result }
     try {
         foreach ($hardware in @($script:SensorComputer.Hardware)) {
-            Add-TemperatureSensorsFromHardware -Hardware $hardware -SensorRows $rows
+            Add-TemperatureSensorsFromHardware -Hardware $hardware -SensorRows (,$rows)
         }
         $result.Sensors = @($rows | Sort-Object Hardware, Sensor -Unique)
         $cpuRows = @($result.Sensors | Where-Object { $_.Type -match 'Cpu' })
