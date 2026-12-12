@@ -4,6 +4,14 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.4 – Corregir la letra W del banner CWTECH
+
+- Se rediseñó el banner con letras de bloque individuales para evitar que la W se confunda con una V.
+- Se conserva el orden correcto: C W T E C H.
+- Se mantienen el color celeste, la versión y la fecha/hora local.
+
+
+
 <!-- commit:8701ec52a9c93cee7e8e1be86359116a03dc5b1b -->
 ### **docs: record v3.3 CWTECH ASCII banner**
 
