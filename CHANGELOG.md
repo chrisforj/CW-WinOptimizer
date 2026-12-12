@@ -1,3 +1,9 @@
+## v8.1 – Musica de fondo
+
+- Reproductor MP3 local con seleccion de archivo, autoplay, bucle, pausa, silencio y volumen inicial 20%.
+- Guarda copia local del MP3 seleccionado para siguientes sesiones; no incluye canciones.
+- Controles Play/Pause y Mute/Unmute en ingles; pendiente de pruebas Windows.
+
 ## v8.0 – Tooltip de estado
 
 - Mensaje flotante oscuro sobre LED y texto, con título, descripción y estado en color.
