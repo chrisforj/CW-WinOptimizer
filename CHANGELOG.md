@@ -548,6 +548,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:b18c13e8b1a34441ee0ac166a9dc628fc98ac79e -->
+### **docs: record Debloat action label fix**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/b18c13e8b1a34441ee0ac166a9dc628fc98ac79e)
+
 <!-- commit:774fd5ce3b3d89229fcd6982addce56e73268143 -->
 ### **docs: record WinGet stage progress correction**
 
