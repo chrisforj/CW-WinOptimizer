@@ -565,6 +565,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:4812af3b8319e1ddb4575d601538c08c2be3c22f -->
+### **docs: record SMART card redesign**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/4812af3b8319e1ddb4575d601538c08c2be3c22f)
+
 <!-- commit:982460b2020cbbebac70213a4f3bbc4f1e619236 -->
 ### **docs: record disk SMART and sidebar fixes**
 
