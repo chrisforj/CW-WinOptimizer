@@ -427,6 +427,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:a5b825414c18e80e75d112b6c97122de07dbb84b -->
+### **feat: sidebar icons and read-only system diagnostics**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+53 / -17)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/a5b825414c18e80e75d112b6c97122de07dbb84b)
+
 <!-- commit:03f71416e2e83c627902807998e506fc21a3acfa -->
 ### **docs: monitor and BIOS detection changes**
 
