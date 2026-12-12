@@ -1386,12 +1386,16 @@ function Build-GUI {
 
     if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
     if ($languageToggle) {
-        $languageToggle.Content = 'EN'
-        $languageToggle.Add_Click({
-            param($sender, $eventArgs)
+        # Guardamos una referencia estable al boton: el parametro $sender del evento
+        # puede no llegar como el control WPF esperado en algunos entornos PowerShell.
+        $script:LanguageToggle = $languageToggle
+        $script:LanguageToggle.Content = 'EN'
+        $script:LanguageToggle.Add_Click({
             $nextLanguage = if ($script:Language -eq 'es') { 'en' } else { 'es' }
             Set-CWLanguage -Language $nextLanguage
-            $sender.Content = if ($nextLanguage -eq 'es') { 'EN' } else { 'ES' }
+            if ($script:LanguageToggle -and $script:LanguageToggle -is [System.Windows.Controls.ContentControl]) {
+                $script:LanguageToggle.Content = if ($nextLanguage -eq 'es') { 'EN' } else { 'ES' }
+            }
         })
     }
 
