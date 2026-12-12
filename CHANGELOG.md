@@ -1,3 +1,10 @@
+## v4.6 – Revision de carpetas
+
+- Permite revisar y confirmar carpetas de instalación registradas cuyo nombre difiere del programa.
+- Conserva restricciones de Program Files, componentes protegidos, enlaces y otras instalaciones registradas.
+- Confirmación con No por defecto.
+- Pendiente: escaneo AppData/ProgramData, ventana unificada y pruebas Windows.
+
 ## v4.5 – Diagnóstico de carpetas
 
 - Detalla las comprobaciones de elegibilidad de carpetas residuales.
