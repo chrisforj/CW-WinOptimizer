@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.0'
+$script:Version     = '9.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1421,23 +1421,42 @@ function Build-GUI {
 
         </StackPanel>
       </StackPanel>
-                <Border Grid.Column="1" VerticalAlignment="Center" Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="9" Padding="8" Margin="8,0" Width="250" HorizontalAlignment="Center">
-            <StackPanel>
-              <DockPanel LastChildFill="True">
-                <Button x:Name="MusicPlay" DockPanel.Dock="Right" Content="Play" Foreground="#D4AF37" Background="#252525" Padding="7,3"/>
-                <Button x:Name="MusicOpen" DockPanel.Dock="Right" Content="..." ToolTip="Elegir audio / Choose audio" Margin="3,0" Padding="5,2"/>
-                <Border DockPanel.Dock="Left" Background="#292317" CornerRadius="7" Padding="8" Margin="0,0,7,0"><TextBlock Text="&#9835;" FontSize="22" Foreground="#D4AF37"/></Border>
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock x:Name="MusicTitle" Text="Musica / Music" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="MP3 / M4A | Auto repeat" Foreground="#AAAAAA" FontSize="10"/>
-                </StackPanel>
-              </DockPanel>
-              <DockPanel Margin="0,6,0,0" LastChildFill="True">
-                <Button x:Name="MusicMute" DockPanel.Dock="Left" Content="Mute" Foreground="#D4AF37" Background="#252525" Padding="5,1"/>
-                <TextBlock x:Name="MusicPercent" DockPanel.Dock="Right" Text="20%" Foreground="#D4AF37" VerticalAlignment="Center"/>
-                <Slider x:Name="MusicVolume" Minimum="0" Maximum="100" Value="20" Margin="7,0" VerticalAlignment="Center"/>
-              </DockPanel>
-            </StackPanel>
+                <Border Grid.Column="1" VerticalAlignment="Center" Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="9" Padding="9" Margin="8,0" Width="286" HorizontalAlignment="Center">
+            <Border.Resources>
+              <Style x:Key="MusicControlStyle" TargetType="Button">
+                <Setter Property="Foreground" Value="#D4AF37"/>
+                <Setter Property="Background" Value="#252525"/>
+                <Setter Property="BorderBrush" Value="#80651D"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Template">
+                  <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="MusicButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="5,2">
+                      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="MusicButtonBorder" Property="Background" Value="#40351C"/></Trigger>
+                      <Trigger Property="IsPressed" Value="True"><Setter TargetName="MusicButtonBorder" Property="Background" Value="#594723"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate></Setter.Value>
+                </Setter>
+              </Style>
+            </Border.Resources>
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/><ColumnDefinition Width="48"/><ColumnDefinition Width="48"/></Grid.ColumnDefinitions>
+              <Border Grid.Row="0" Grid.Column="0" Background="#292317" CornerRadius="6" Width="32" Height="32"><TextBlock Text="&#9835;" FontSize="20" Foreground="#D4AF37" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+              <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="2,0,5,0">
+                <TextBlock x:Name="MusicTitle" Text="Music" Foreground="White" FontWeight="SemiBold" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="Original | Auto repeat" Foreground="#AAAAAA" FontSize="10"/>
+              </StackPanel>
+              <Button Grid.Row="0" Grid.Column="2" x:Name="MusicOpen" Style="{StaticResource MusicControlStyle}" Content="Tracks" Margin="0,0,4,0" ToolTip="Elegir pista / Choose track"/>
+              <Button Grid.Row="0" Grid.Column="3" x:Name="MusicPlay" Style="{StaticResource MusicControlStyle}" Content="Play"/>
+              <Button Grid.Row="1" Grid.Column="0" x:Name="MusicMute" Style="{StaticResource MusicControlStyle}" Content="Mute" Margin="0,7,0,0"/>
+              <Slider Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="MusicVolume" Minimum="0" Maximum="100" Value="20" Margin="9,7,7,0" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="1" Grid.Column="3" x:Name="MusicPercent" Text="20%" Foreground="#D4AF37" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,7,0,0"/>
+            </Grid>
           </Border>
       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
