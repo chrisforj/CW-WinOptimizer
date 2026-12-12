@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.1'
+$script:Version     = '9.2'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2506,6 +2506,7 @@ function Build-GUI {
     $musicMenu = $window.FindName('MusicOpen')
     $musicMenu.Content = 'Tracks'
     $musicMenu.Add_Click({
+        param($sender,$e)
         $menu = New-Object System.Windows.Controls.ContextMenu
         $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient')
         for ($j=0; $j -lt $names.Count; $j++) {
@@ -2515,9 +2516,9 @@ function Build-GUI {
             $item.Add_Click({ param($sender,$e) & $script:SelectBuiltInMusic ([int]$sender.Tag) })
             [void]$menu.Items.Add($item)
         }
-        $menu.PlacementTarget = $window.FindName('MusicOpen')
+        $menu.PlacementTarget = $sender
         $menu.IsOpen = $true
-    }.GetNewClosure())
+    })
     & $script:SelectBuiltInMusic $trackIndex
 
     $window.Add_Closed({
