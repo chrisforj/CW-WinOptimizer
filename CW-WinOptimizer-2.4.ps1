@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.6'
+$script:Version     = '8.7'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2439,6 +2439,16 @@ function Build-GUI {
         $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
     })
     $defaultAudio = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\El Federal.m4a'
+    if (-not (Test-Path -LiteralPath $defaultAudio -PathType Leaf)) {
+        try {
+            $downloads = Join-Path $env:USERPROFILE 'Downloads'
+            $source = Join-Path $downloads 'El Federal - La Mona Jimenez Y Gustavo Cordera.m4a'
+            if (Test-Path -LiteralPath $source -PathType Leaf) {
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($defaultAudio))
+                Copy-Item -LiteralPath $source -Destination $defaultAudio -ErrorAction Stop
+            }
+        } catch { Write-Log ("Audio setup: " + $_.Exception.Message) 'Yellow' }
+    }
     if (Test-Path -LiteralPath $defaultAudio -PathType Leaf) {
         $script:MusicPath = $defaultAudio
         $script:MusicName = 'El Federal'
