@@ -1,3 +1,8 @@
+## v4.9 – Leyenda de peso
+
+- Leyenda bilingüe de colores y rangos encima del buscador de programas.
+- Pendiente de validar colores tras aplicar temas en Windows.
+
 ## v4.8 – Detalles de programas
 
 - Unidades automáticas MB/GB y orden numérico por tamaño.
