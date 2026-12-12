@@ -458,6 +458,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e3ec25830f8b6d4f4d654053f6c8647c33df4540 -->
+### **fix(diagnostics): keep visible text fallback when dynamic row rendering fails v9.12.3**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+22 / -4)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e3ec25830f8b6d4f4d654053f6c8647c33df4540)
+
 <!-- commit:b75e35843a9adc3368589a580d4017c84a968f99 -->
 ### **docs: record diagnostics fix v9.12.2**
 
