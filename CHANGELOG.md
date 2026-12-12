@@ -1,3 +1,10 @@
+## v7.5 – Prueba LED
+
+- Botón Probar LED / Test LED junto al estado.
+- Simula el estado rojo y permite finalizar la prueba sin modificar Windows.
+- Conserva errores reales y registra la simulación por separado.
+- Pendiente de pruebas Windows.
+
 ## v7.4 – Logo circular
 
 - Recorte circular WPF del logo del encabezado, con esquinas transparentes.
