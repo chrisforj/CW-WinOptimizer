@@ -2570,6 +2570,37 @@ Get-CWDiagnosticData'
             $subtitle.Text = 'Selecciona las aplicaciones que deseas gestionar.'
             $subtitle.Margin = New-Object System.Windows.Thickness 8,0,8,12
             $panel.Children.Add($subtitle) | Out-Null
+            $optCard = New-Object Windows.Controls.Border
+            $optCard.Tag = 'CWDebloatCard'
+            $optCard.CornerRadius = '14'
+            $optCard.Padding = '14'
+            $optCard.Margin = '8,0,8,12'
+            $optCard.BorderThickness = '1'
+            $optLayout = New-Object Windows.Controls.DockPanel
+            $optActive = New-Object Windows.Controls.TextBlock
+            $optActive.FontWeight = 'SemiBold'
+            $optActive.VerticalAlignment = 'Center'
+            [Windows.Controls.DockPanel]::SetDock($optActive,'Right')
+            [void]$optLayout.Children.Add($optActive)
+            $optIcon = New-Object Windows.Controls.TextBlock
+            $optIcon.Text = [string][char]0x26A1
+            $optIcon.FontSize = 23
+            $optIcon.Margin = '0,0,12,0'
+            $optIcon.VerticalAlignment = 'Center'
+            [Windows.Controls.DockPanel]::SetDock($optIcon,'Left')
+            [void]$optLayout.Children.Add($optIcon)
+            $optText = New-Object Windows.Controls.StackPanel
+            $optTitle = New-Object Windows.Controls.TextBlock
+            $optTitle.FontWeight = 'Bold'
+            $optTitle.FontSize = 15
+            $optSubtitle = New-Object Windows.Controls.TextBlock
+            $optSubtitle.Margin = '0,4,0,0'
+            [void]$optText.Children.Add($optTitle)
+            [void]$optText.Children.Add($optSubtitle)
+            [void]$optLayout.Children.Add($optText)
+            $optCard.Child = $optLayout
+            [void]$panel.Children.Add($optCard)
+            $script:CWDebloatOpt = @{Title=$optTitle; Subtitle=$optSubtitle; Active=$optActive; Icon=$optIcon; Layout=$optLayout; Text=$optText}
             $toolbar = New-Object System.Windows.Controls.WrapPanel
             foreach ($action in @('Predeterminado','Seleccionar instaladas','Seleccionar todo','Limpiar seleccion')) {
                 $button = New-Object System.Windows.Controls.Button
@@ -2729,6 +2760,11 @@ Get-CWDiagnosticData'
                 $bar.Foreground = [Windows.Media.Brushes]::Goldenrod
                 $bar.Visibility = 'Collapsed'
                 [void]$details.Children.Add($bar)
+                $optNote = New-Object Windows.Controls.TextBlock
+                $optNote.FontSize = 12
+                $optNote.Margin = '0,6,0,0'
+                $optNote.Visibility = 'Collapsed'
+                [void]$details.Children.Add($optNote)
                 [void]$layout.Children.Add($details)
                 $appRow.Child = $layout
                     $ids = @{
@@ -2762,7 +2798,7 @@ Get-CWDiagnosticData'
                         'Microsoft.PowerAutomateDesktop'='Microsoft.PowerAutomateDesktop'
                     }
 
-                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Percent=$percent; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null; OutputLength=-1; StartedAt=$null}
+                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Percent=$percent; Bar=$bar; OptNote=$optNote; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null; OutputLength=-1; StartedAt=$null}
                 $installButton.Tag = $entry
                 $appRow.Tag = 'CWDebloatRow'
                 
@@ -2809,6 +2845,9 @@ Get-CWDiagnosticData'
                         $entry.Bar.Foreground = [Windows.Media.Brushes]::Goldenrod
                         $entry.Status.Foreground = [Windows.Media.Brushes]::Goldenrod
                         $entry.Status.Text = if ($remove) { if ($en) {'Removing...'} else {'Desinstalando...'} } else { if ($en) {'Preparing...'} else {'Preparando...'} }
+                        $entry.OptNote.Text = ([string][char]0x26A1) + $(if ($en) {' Optimized background operation'} else {' Operacion optimizada en segundo plano'})
+                        $entry.OptNote.Foreground = [Windows.Media.Brushes]::Goldenrod
+                        $entry.OptNote.Visibility = 'Visible'
                         $entry.Bar.Visibility = 'Visible'
                         $entry.Bar.IsIndeterminate = $true
                     } catch { Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
@@ -2820,6 +2859,16 @@ Get-CWDiagnosticData'
     }
     function script:Update-CWDebloatRows {
         param([switch]$UseCache)
+        if ($script:CWDebloatOpt) {
+            $enOpt = $script:Language -eq 'en'
+            $o = $script:CWDebloatOpt
+            $o.Title.Text = if ($enOpt) {'OPTIMIZED INSTALLATION'} else {'INSTALACION OPTIMIZADA'}
+            $o.Subtitle.Text = if ($enOpt) {'Background processing'} else {'Procesamiento en segundo plano'}
+            $o.Active.Text = if ($enOpt) {'ACTIVE'} else {'ACTIVO'}
+            $o.Title.Foreground = $o.Icon.Foreground = [Windows.Media.Brushes]::Goldenrod
+            $o.Active.Foreground = [Windows.Media.Brushes]::SeaGreen
+            $o.Layout.Background = $o.Text.Background = [Windows.Media.Brushes]::Transparent
+        }
         if (-not $UseCache -or -not $script:CWDebloatCacheAt) {
             $script:CWDebloatInstalledCache = @(Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object Name)
             $script:CWDebloatLocalCache = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)
@@ -2884,7 +2933,7 @@ Get-CWDiagnosticData'
         $refreshOnly = $false
         foreach ($entry in $script:CWDebloatRows) {
             if (-not $entry.Busy) {
-                if ($entry.CompletedUntil -and [datetime]::UtcNow -ge $entry.CompletedUntil) { $entry.CompletedUntil=$null; $entry.Percent.Text=''; $entry.Bar.Visibility='Collapsed'; $refreshOnly=$true }
+                if ($entry.CompletedUntil -and [datetime]::UtcNow -ge $entry.CompletedUntil) { $entry.CompletedUntil=$null; $entry.Percent.Text=''; $entry.OptNote.Visibility='Collapsed'; $entry.Bar.Visibility='Collapsed'; $refreshOnly=$true }
                 continue
             }
             try {
