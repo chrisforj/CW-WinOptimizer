@@ -1026,6 +1026,7 @@ function Set-CWLanguage {
         if ($null -eq $control) { continue }
         # El boton de idioma se gestiona aparte: nunca traducir ni sobrescribir su Content.
         if ($script:LanguageToggle -and [object]::ReferenceEquals($control, $script:LanguageToggle)) { continue }
+        if ($control -eq $script:CWDisksTab) { continue }
         if ($control -is [Windows.FrameworkElement] -and ($control.Tag -eq 'CWDebloatDynamic' -or ($control.Tag -and $control.Tag.PSObject.Properties['Package'] -and $control.Tag.PSObject.Properties['Button']))) { continue }
         $controlId = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($control)
         foreach ($property in @('Text','Content','Header','ToolTip')) {
@@ -2434,7 +2435,25 @@ Get-CWDiagnosticData'
                 if ($null -eq $smart) { try { $smart = $disk | Get-StorageReliabilityCounter -ErrorAction Stop } catch {} }
                 $hours = $smart.PowerOnHours
                 if ($null -eq $hours) { try { $counter = Get-CimAssociatedInstance -InputObject $disk -ResultClassName MSFT_StorageReliabilityCounter -ErrorAction Stop | Select-Object -First 1; $hours = $counter.PowerOnHours } catch {} }
-                [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$disk.HealthStatus; Temperature=$smart.Temperature; Wear=$smart.Wear; Hours=$hours}
+                $temperature = $smart.Temperature
+                $wear = $smart.Wear
+                $source = 'Windows'
+                $tool = Get-Command smartctl.exe -CommandType Application -ErrorAction SilentlyContinue
+                $exe = if ($tool) { $tool.Source } else { Join-Path $env:ProgramFiles 'smartmontools\bin\smartctl.exe' }
+                if (Test-Path -LiteralPath $exe) {
+                    try {
+                        $physical = @(Get-Disk -ErrorAction Stop | Where-Object { $_.SerialNumber -and $disk.SerialNumber -and $_.SerialNumber.Trim() -eq $disk.SerialNumber.Trim() })
+                        if ($physical.Count -eq 1) {
+                            $json = (& $exe -a -j ("/dev/pd"+$physical[0].Number) 2>$null | Out-String) | ConvertFrom-Json -ErrorAction Stop
+                            if ($json.serial_number -and $json.serial_number.Trim() -eq $disk.SerialNumber.Trim()) {
+                                if ($null -ne $json.power_on_time.hours) { $hours = $json.power_on_time.hours; $source = 'SMART' }
+                                if ($json.temperature.current -gt 0 -and $json.temperature.current -lt 130) { $temperature = $json.temperature.current; $source = 'SMART' }
+                                if ($null -ne $json.nvme_smart_health_information_log.percentage_used) { $wear = $json.nvme_smart_health_information_log.percentage_used }
+                            }
+                        }
+                    } catch {}
+                }
+                [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$disk.HealthStatus; Temperature=$temperature; Wear=$wear; Hours=$hours; Source=$source}
             }
         })
         $script:CWDisksAsync = $script:CWDisksWorker.BeginInvoke()
@@ -2448,6 +2467,7 @@ Get-CWDiagnosticData'
         try {
             $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync))
             $script:CWDisksLastRows = $rows
+            $script:CWDisksReadAt = Get-Date
             Render-CWDisks
         } catch { $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
         finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
@@ -2477,11 +2497,11 @@ Get-CWDiagnosticData'
                 $label.Margin='0,8,0,0'; $label.TextWrapping='Wrap'
                 [void]$stack.Children.Add($label); $card.Child=$stack; [void]$script:CWDisksCards.Children.Add($card)
             }
-            $script:CWDisksStatus.Text = "$($rows.Count) SSD / HDD"
+            $script:CWDisksStatus.Text = "$($rows.Count) SSD / HDD | " + $(if ($en) {"Last reading: "} else {"Ultima lectura: "}) + $script:CWDisksReadAt.ToString("HH:mm:ss")
     }
     $script:CWDisksTab = $window.FindName('CWDisksTab')
     $script:CWDisksButton.Tag='CWDebloatDynamic'
-    $script:CWDisksTab.Tag='CWDebloatDynamic'
+    $script:CWDisksTab.Tag=[string][char]0xE7F1
     $script:CWDisksAuto = New-Object Windows.Threading.DispatcherTimer
     $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(10)
     $script:CWDisksAuto.Add_Tick({
@@ -2490,6 +2510,7 @@ Get-CWDiagnosticData'
         }
     })
     $script:CWDisksAuto.Start()
+    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedItem -eq $script:CWDisksTab -and -not $script:CWDisksWorker) { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } })
     Render-CWDisks
     $copySystemInfo = $window.FindName('BtnCopySystemInfo')
     $copySystemInfo.Add_Click({
