@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.1 | Leyenda bilingue
+#  Version 5.2 | Historial de desinstalaciones
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.1'
+$script:Version     = '5.2'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -909,6 +909,8 @@ function Set-CWLanguage {
     $script:Language = $Language
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
+        'Historial de desinstalaciones'='Uninstall history'
+
         '● Muy liviano (16,9 MB)'='● Very light (16.9 MB)'; '● Liviano (250,3 MB)'='● Light (250.3 MB)'; '● Mediano (780,5 MB)'='● Medium (780.5 MB)'; '● Pesado (2,45 GB)'='● Heavy (2.45 GB)'; '● Sin datos (N/D)'='● Unknown (N/A)'
 
         'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
@@ -1560,6 +1562,7 @@ function Build-GUI {
             </DataGrid>
             <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
               <Button x:Name="BtnOpenInstalledApps" Content="Desinstalar seleccionados" Padding="12,8"/>
+              <Button x:Name="BtnProgramHistory" Content="Historial de desinstalaciones" Padding="12,8" Margin="8,0,0,0"/>
               <TextBlock x:Name="ProgramsCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </Grid>
@@ -1771,6 +1774,59 @@ function Build-GUI {
         $script:ProgramsGrid.ItemsSource = @($script:InstalledPrograms | Where-Object { $_.Name.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 })
         $script:ProgramsCount.Text = [string]$script:ProgramsGrid.Items.Count
     })
+    $script:ProgramHistoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\uninstall-history.json'
+    $window.FindName('BtnProgramHistory').Add_Click({
+        $english = $script:Language -eq 'en'
+        $history = @()
+        if (Test-Path -LiteralPath $script:ProgramHistoryPath) {
+            try { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) } catch { Write-Log $_.Exception.Message 'Yellow'; return }
+        }
+        $dialog = New-Object System.Windows.Window
+        $dialog.Title = if ($english) { 'Uninstall history' } else { 'Historial de desinstalaciones' }
+        $dialog.Width = 780; $dialog.Height = 480
+        $dialog.Owner = $script:MainWindow
+        $dialog.WindowStartupLocation = 'CenterOwner'
+        $panel = New-Object System.Windows.Controls.DockPanel
+        $panel.Margin = '12'
+        $search = New-Object System.Windows.Controls.TextBox
+        $search.Margin = '0,0,0,8'
+        $search.ToolTip = if ($english) { 'Search' } else { 'Buscar' }
+        [System.Windows.Controls.DockPanel]::SetDock($search,'Top')
+        [void]$panel.Children.Add($search)
+        $button = New-Object System.Windows.Controls.Button
+        $button.Content = if ($english) { 'Find installer in WinGet' } else { 'Buscar instalador en WinGet' }
+        $button.Padding = '12,8'
+        [System.Windows.Controls.DockPanel]::SetDock($button,'Bottom')
+        [void]$panel.Children.Add($button)
+        $grid = New-Object System.Windows.Controls.DataGrid
+        $grid.IsReadOnly = $true; $grid.AutoGenerateColumns = $false; $grid.CanUserAddRows = $false; $grid.SelectionMode = 'Single'
+        $headers = if ($english) { @('Program','Version','Publisher','Size','Uninstalled') } else { @('Programa','Version','Fabricante','Peso','Desinstalado') }
+        $fields = @('Name','Version','Publisher','SizeText','RemovedAt')
+        for ($i=0; $i -lt $fields.Count; $i++) {
+            $column = New-Object System.Windows.Controls.DataGridTextColumn
+            $column.Header = $headers[$i]
+            $column.Binding = New-Object System.Windows.Data.Binding($fields[$i])
+            [void]$grid.Columns.Add($column)
+        }
+        $grid.ItemsSource = $history
+        [void]$panel.Children.Add($grid)
+        $search.Add_TextChanged({
+            $grid.ItemsSource = @($history | Where-Object { $_.Name.IndexOf($search.Text,[StringComparison]::OrdinalIgnoreCase) -ge 0 })
+        }.GetNewClosure())
+        $button.Add_Click({
+            $item = $grid.SelectedItem
+            if (-not $item) { return }
+            $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+            if (-not $winget) { [void][System.Windows.MessageBox]::Show('WinGet unavailable / WinGet no disponible'); return }
+            if ($item.Name -match '[\x00-\x1F"]') { return }
+            try {
+                $result = & $winget.Source search --name $item.Name --exact --source winget --disable-interactivity 2>&1 | Out-String
+                [void][System.Windows.MessageBox]::Show($result,'WinGet - verify package / verificar paquete')
+            } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+        }.GetNewClosure())
+        $dialog.Content = $panel
+        [void]$dialog.ShowDialog()
+    })
     $window.FindName('BtnOpenInstalledApps').Add_Click({
         $selected = @($script:ProgramsGrid.SelectedItems)
         if ($selected.Count -eq 0) { return }
@@ -1794,6 +1850,15 @@ function Build-GUI {
                 if ($arguments) { $params.ArgumentList = $arguments }
                 $process = Start-Process @params
                 Write-Log "Uninstall: $($app.Name) - Exit code: $($process.ExitCode)" 'Gray'
+                if ($process.ExitCode -eq 0 -and $app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath)) {
+                    try {
+                        $history = @()
+                        if (Test-Path -LiteralPath $script:ProgramHistoryPath) { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) }
+                        $history += [pscustomobject]@{Name=$app.Name;Version=$app.Version;Publisher=$app.Publisher;SizeText=$app.SizeText;RemovedAt=(Get-Date -Format 'dd/MM/yyyy HH:mm')}
+                        New-Item -ItemType Directory -Path (Split-Path -Parent $script:ProgramHistoryPath) -Force -ErrorAction Stop | Out-Null
+                        ConvertTo-Json -InputObject @($history) -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop
+                    } catch { Write-Log "History: $($_.Exception.Message)" 'Yellow' }
+                }
                 if ($process.ExitCode -eq 0 -and $app.RegistryPath -and (Test-Path -LiteralPath $app.RegistryPath)) {
                     $entry = Get-ItemProperty -LiteralPath $app.RegistryPath -ErrorAction Stop
                     $nativeKey = (Get-Item -LiteralPath $app.RegistryPath -ErrorAction Stop).Name
@@ -1914,7 +1979,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.1: ejemplos de peso y traduccion de leyenda.' 'Gray'
+Write-Log 'Version 5.2: historial y busqueda de instaladores.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
