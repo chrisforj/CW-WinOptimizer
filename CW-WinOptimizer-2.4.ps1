@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.6 | Historial de reinstalaciones
+#  Version 6.7 | Indicador de actividad
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.6'
+$script:Version     = '6.7'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1402,7 +1402,12 @@ function Build-GUI {
       <StackPanel Grid.Column="0" Orientation="Horizontal">
         <Image x:Name="LogoImage" Width="46" Height="46" Margin="0,0,12,0" Stretch="Uniform"/>
         <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="CW WINOPTIMIZER" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="CW WINOPTIMIZER" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
+            <Ellipse x:Name="ActivityLed" Width="11" Height="11" Fill="#22C55E" VerticalAlignment="Center" Margin="10,0,0,0" ToolTip="En funcionamiento / Running">
+              <Ellipse.Effect><DropShadowEffect Color="#22C55E" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Ellipse.Effect>
+            </Ellipse>
+          </StackPanel>
           <TextBlock Text="  v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
         </StackPanel>
       </StackPanel>
@@ -2218,8 +2223,19 @@ function Build-GUI {
     $script:ClockTimer.Interval = [TimeSpan]::FromSeconds(1)
     $script:ClockTimer.Add_Tick({ Update-CWClock })
     $script:ClockTimer.Start()
+    $script:ActivityLed = $window.FindName('ActivityLed')
+    $script:ActivityTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ActivityTimer.Interval = [TimeSpan]::FromMilliseconds(750)
+    $script:ActivityTimer.Add_Tick({
+        if ($script:ActivityLed) {
+            $script:ActivityLed.Opacity = if ($script:ActivityLed.Opacity -gt 0.5) { 0.25 } else { 1.0 }
+        }
+    })
+    $script:ActivityTimer.Start()
+
 
     $window.Add_Closed({
+        if ($script:ActivityTimer) { $script:ActivityTimer.Stop() }
         if ($script:InventoryTimer) { $script:InventoryTimer.Stop() }
         if ($script:ClockTimer) { $script:ClockTimer.Stop() }
         if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
@@ -2237,7 +2253,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.6: historial de reinstalaciones.' 'Gray'
+Write-Log 'Version 6.7: indicador de actividad.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
