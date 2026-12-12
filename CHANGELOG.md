@@ -581,6 +581,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e8202ab1a074a744f016354bcdba7eb31d664c09 -->
+### **docs: record native NVMe SMART reader**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e8202ab1a074a744f016354bcdba7eb31d664c09)
+
 <!-- commit:ebd92c919c56f88e37f5a9221b17900b9f283ade -->
 ### **docs: record SMART UI 2 revision**
 
