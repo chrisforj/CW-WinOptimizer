@@ -1,3 +1,7 @@
+## En desarrollo (v9.11) - Modo BIOS
+- Deteccion automatica del modo de arranque UEFI/Legacy mediante GetFirmwareType, con registro como respaldo (9c073f2).
+- Consulta de solo lectura; pendiente validacion en Windows.
+
 ## En desarrollo (v9.11) - HAGS y diagnostico
 - Consulta nativa WDDM 2.7 de HAGS, estados ES/EN y registro como evidencia secundaria (cfa4ef6).
 - Tema inicial segun Windows y refresco del idioma (e691a18).
