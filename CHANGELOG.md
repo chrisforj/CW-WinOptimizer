@@ -1,3 +1,8 @@
+## v9.13.3 - Monitor SMART en vivo
+- Intervalo de consulta de 1 segundo en pestaña Discos; comprobacion de finalizacion cada 200 ms.
+- Conserva lectura real y evita consultas superpuestas. Pendiente prueba de rendimiento Windows.
+- Commit: 5994c041f10aef025467050ea7dcad8de504b2b3.
+
 ## v9.13.3 - SMART NVMe nativo
 - Consulta de solo lectura del registro de salud NVMe mediante IOCTL_STORAGE_QUERY_PROPERTY; temperatura, horas y desgaste.
 - Identifica el disco por numero de serie y muestra la fuente de lectura. Conserva alternativas Windows y smartctl.
