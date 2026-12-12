@@ -4,6 +4,14 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.6 – Eliminar carácter BOM al inicio del script
+
+- Se guardó el archivo PowerShell en UTF-8 sin BOM para evitar que PowerShell interprete el carácter invisible antes del primer comentario como un comando.
+- Se incrementó la versión interna del optimizador a 3.6.
+- Se actualizaron los mensajes de versión correspondientes.
+
+
+
 <!-- commit:11f79e00198e93b8532a001ee0460ce6a3e280f0 -->
 ### **docs: record CWTECH banner correction v3.5**
 
