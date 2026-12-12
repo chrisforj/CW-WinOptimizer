@@ -1881,77 +1881,211 @@ public static class CWHagsNative {
     }
     $script:CWOptimized = $true
     $script:CWStaticDiag = $null
-    function script:Update-CWDiagnostics {
-        $unknown = 'N/D'
+    $script:CWDiagWorkerCode = '    function script:Get-CWDisplayModes {
+        if (-not (''CWDisplayMode'' -as [type])) {
+            Add-Type -TypeDefinition @''
+using System;
+using System.Runtime.InteropServices;
+public static class CWDisplayMode {
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+ static extern bool EnumDisplaySettings(string device, int mode, IntPtr data);
+ [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+ struct DISPLAY_DEVICE {
+  public int cb;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string DeviceName;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceString;
+  public int StateFlags;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceID;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceKey;
+ }
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+ static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE info, uint flags);
+ public static string MonitorId(string device) {
+  for(uint i=0;i<32;i++) {
+   DISPLAY_DEVICE d=new DISPLAY_DEVICE(); d.cb=Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+   if(!EnumDisplayDevices(device,i,ref d,1)) break;
+   if((d.StateFlags & 1)!=0) return d.DeviceID;
+  }
+  return null;
+ }
+ public static int[] Current(string device) {
+  IntPtr p=Marshal.AllocHGlobal(220);
+  try {
+   for(int i=0;i<220;i++) Marshal.WriteByte(p,i,0);
+   Marshal.WriteInt16(p,68,220);
+   if(!EnumDisplaySettings(device,-1,p)) return null;
+   return new int[]{Marshal.ReadInt32(p,172),Marshal.ReadInt32(p,176),Marshal.ReadInt32(p,184)};
+  } finally { Marshal.FreeHGlobal(p); }
+ }
+}
+''@
+        }
+        Add-Type -AssemblyName System.Windows.Forms
+        $monitorIds = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue | Where-Object Active)
+        foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
+            $name = $screen.DeviceName
+            $mode = $null
+            try {
+                $id = [CWDisplayMode]::MonitorId($screen.DeviceName)
+                if ($id) {
+                    $parts = $id -split ''#''
+                    if ($parts.Count -ge 3) {
+                        $instance = ''DISPLAY\'' + $parts[1] + ''\'' + $parts[2]
+                        $matched = @($monitorIds | Where-Object { ($_.InstanceName -replace ''_\d+$'','''') -eq $instance })
+                        if ($matched.Count -eq 1) {
+                            $friendly = -join @($matched[0].UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
+                            if ($friendly) { $name = $friendly }
+                        }
+                    }
+                }
+            } catch {}
+            try { $mode = [CWDisplayMode]::Current($screen.DeviceName) } catch {}
+            if ($mode -and $mode[2] -gt 1) { "$($name): $($mode[0])x$($mode[1]) | $($mode[2]) Hz" }
+            else { "$($name): $($screen.Bounds.Width)x$($screen.Bounds.Height) | N/D" }
+        }
+    }
+    function script:Get-CWHagsStatus {
+        try {
+            if (-not (''CWHagsNative'' -as [type])) {
+                Add-Type -TypeDefinition @''
+using System;
+using System.Runtime.InteropServices;
+public static class CWHagsNative {
+ [StructLayout(LayoutKind.Sequential)]
+ struct Luid { public uint Low; public int High; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct Adapter { public uint Handle; public Luid Id; public uint Sources; public uint Precise; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct EnumArgs { public uint Count; public IntPtr Adapters; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct Query { public uint Handle; public uint Type; public IntPtr Data; public uint Size; }
+ [DllImport("gdi32.dll")] static extern int D3DKMTEnumAdapters2(ref EnumArgs args);
+ [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref Query args);
+ [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref uint handle);
+ public static string Read() {
+  EnumArgs e = new EnumArgs();
+  D3DKMTEnumAdapters2(ref e);
+  if(e.Count==0 || e.Count>256) return "Unknown";
+  int stride=Marshal.SizeOf(typeof(Adapter)); uint capacity=e.Count;
+  e.Adapters=Marshal.AllocHGlobal(stride*(int)capacity);
+  IntPtr data=IntPtr.Zero;
+  try {
+   data=Marshal.AllocHGlobal(4);
+   if(D3DKMTEnumAdapters2(ref e)!=0 || e.Count>capacity) return "Unknown";
+   bool enabled=false,supported=false,failed=false,seen=false;
+   for(int i=0;i<(int)e.Count;i++) {
+    Adapter a=(Adapter)Marshal.PtrToStructure(IntPtr.Add(e.Adapters,i*stride),typeof(Adapter));
+    try {
+     Marshal.WriteInt32(data,0);
+     Query q=new Query {Handle=a.Handle,Type=70,Data=data,Size=4};
+     if(D3DKMTQueryAdapterInfo(ref q)!=0) {failed=true;continue;}
+     seen=true; int flags=Marshal.ReadInt32(data);
+     enabled |= (flags&2)!=0; supported |= (flags&1)!=0;
+    } finally {D3DKMTCloseAdapter(ref a.Handle);}
+   }
+   if(enabled) return "Enabled";
+   if(failed || !seen) return "Unknown";
+   return supported ? "Disabled" : "Unsupported";
+  } finally {if(data!=IntPtr.Zero) Marshal.FreeHGlobal(data); Marshal.FreeHGlobal(e.Adapters);}
+ }
+}
+''@ -ErrorAction Stop
+            }
+            return [CWHagsNative]::Read()
+        } catch { return ''Unknown'' }
+    }
+    function Get-CWDiagnosticData {
+        $data = @('''','''','''')
+        $unknown = ''N/D''
         if ($script:CWOptimized -and $null -ne $script:CWStaticDiag) {
-            $script:DiagControls[0].Text = $script:CWStaticDiag
+            $data[0] = $script:CWStaticDiag
         } else {
         $biosCim = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
-        $bios = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS' -ErrorAction SilentlyContinue
+        $bios = Get-ItemProperty ''HKLM:\HARDWARE\DESCRIPTION\System\BIOS'' -ErrorAction SilentlyContinue
         $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
         $fw = 0
         try {
-            if (-not ('CWFirmwareNative' -as [type])) {
-                Add-Type -TypeDefinition @'
+            if (-not (''CWFirmwareNative'' -as [type])) {
+                Add-Type -TypeDefinition @''
 using System.Runtime.InteropServices;
 public static class CWFirmwareNative {
     [DllImport("kernel32.dll", SetLastError=true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetFirmwareType(out uint firmwareType);
 }
-'@ -ErrorAction Stop
+''@ -ErrorAction Stop
             }
             [uint32]$nativeFirmware = 0
             if ([CWFirmwareNative]::GetFirmwareType([ref]$nativeFirmware)) { $fw = $nativeFirmware }
         } catch {}
         if ($fw -notin 1,2) {
-            $fw = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control' -ErrorAction SilentlyContinue).PEFirmwareType
+            $fw = (Get-ItemProperty ''HKLM:\SYSTEM\CurrentControlSet\Control'' -ErrorAction SilentlyContinue).PEFirmwareType
         }
-        $mode = switch ($fw) { 1 {'Legacy'} 2 {'UEFI'} default {'N/D'} }
+        $mode = switch ($fw) { 1 {''Legacy''} 2 {''UEFI''} default {''N/D''} }
         $virt = if ($null -eq $cpu.VirtualizationFirmwareEnabled) { $unknown } else { [string]$cpu.VirtualizationFirmwareEnabled }
-        $script:DiagControls[0].Text = "BIOS: $(if ($biosCim.SMBIOSBIOSVersion) { $biosCim.SMBIOSBIOSVersion } elseif ($bios.BIOSVersion) { $bios.BIOSVersion } else { 'N/D' })`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
-            if ($script:CWOptimized) { $script:CWStaticDiag = $script:DiagControls[0].Text }
+        $data[0] = "BIOS: $(if ($biosCim.SMBIOSBIOSVersion) { $biosCim.SMBIOSBIOSVersion } elseif ($bios.BIOSVersion) { $bios.BIOSVersion } else { ''N/D'' })`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
+            if ($script:CWOptimized) { $script:CWStaticDiag = $data[0] }
         }
-        $hags = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).HwSchMode
+        $hags = (Get-ItemProperty ''HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers'' -ErrorAction SilentlyContinue).HwSchMode
         $hs = Get-CWHagsStatus
-        if ($hs -eq 'Unknown') {
-            $hs = switch ($hags) { 2 {'Unknown (configured: on)'} 1 {'Unknown (configured: off)'} default {'Unknown'} }
+        if ($hs -eq ''Unknown'') {
+            $hs = switch ($hags) { 2 {''Unknown (configured: on)''} 1 {''Unknown (configured: off)''} default {''Unknown''} }
         }
-        $gm = (Get-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -ErrorAction SilentlyContinue).AutoGameModeEnabled
-        $gs = switch ($gm) { 1 {'Enabled (configured)'} 0 {'Disabled (configured)'} default {'Default / N/D'} }
-        $script:DiagControls[1].Text = "Hardware-accelerated GPU scheduling: $hs`nWindows Game Mode: $gs"
+        $gm = (Get-ItemProperty ''HKCU:\Software\Microsoft\GameBar'' -ErrorAction SilentlyContinue).AutoGameModeEnabled
+        $gs = switch ($gm) { 1 {''Enabled (configured)''} 0 {''Disabled (configured)''} default {''Default / N/D''} }
+        $data[1] = "Hardware-accelerated GPU scheduling: $hs`nWindows Game Mode: $gs"
         $sb = $unknown
         try { $sb = [string](Confirm-SecureBootUEFI -ErrorAction Stop) } catch {}
         $dg = Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction SilentlyContinue
-        $vbs = switch ($dg.VirtualizationBasedSecurityStatus) { 0 {'Disabled'} 1 {'Enabled, not running'} 2 {'Running'} default {'N/D'} }
-        $mi = if ($null -eq $dg) { $unknown } elseif ($dg.SecurityServicesRunning -contains 2) { 'Running' } elseif ($dg.SecurityServicesConfigured -contains 2) { 'Configured, not running' } else { 'Not running' }
+        $vbs = switch ($dg.VirtualizationBasedSecurityStatus) { 0 {''Disabled''} 1 {''Enabled, not running''} 2 {''Running''} default {''N/D''} }
+        $mi = if ($null -eq $dg) { $unknown } elseif ($dg.SecurityServicesRunning -contains 2) { ''Running'' } elseif ($dg.SecurityServicesConfigured -contains 2) { ''Configured, not running'' } else { ''Not running'' }
         $ts = $unknown
         try {
-            $bcd = & "$env:SystemRoot\System32\bcdedit.exe" /enum '{current}' 2>$null
-            if ($LASTEXITCODE -eq 0) { $line = $bcd | Where-Object { $_ -match '^\s*testsigning\s+' } | Select-Object -First 1; if ($line) { $ts = ($line -replace '^\s*testsigning\s+','').Trim() } else { $ts = 'Not explicitly configured' } }
+            $bcd = & "$env:SystemRoot\System32\bcdedit.exe" /enum ''{current}'' 2>$null
+            if ($LASTEXITCODE -eq 0) { $line = $bcd | Where-Object { $_ -match ''^\s*testsigning\s+'' } | Select-Object -First 1; if ($line) { $ts = ($line -replace ''^\s*testsigning\s+'','''').Trim() } else { $ts = ''Not explicitly configured'' } }
         } catch {}
-        $script:DiagControls[2].Text = "Secure Boot: $sb`nTest signing: $ts`nVirtualization-based security: $vbs`nMemory integrity: $mi"
+        $data[2] = "Secure Boot: $sb`nTest signing: $ts`nVirtualization-based security: $vbs`nMemory integrity: $mi"
         try {
-            $gpuDevices = @(Get-CimInstance Win32_PnPEntity -Filter "PNPClass='Display'" -ErrorAction Stop)
+            $gpuDevices = @(Get-CimInstance Win32_PnPEntity -Filter "PNPClass=''Display''" -ErrorAction Stop)
             foreach ($gpuDevice in $gpuDevices) {
-                $resources = @(Get-CimAssociatedInstance -InputObject $gpuDevice -Association Win32_PnPAllocatedResource -ErrorAction SilentlyContinue | Where-Object { $_.CimClass.CimClassName -eq 'Win32_DeviceMemoryAddress' })
+                $resources = @(Get-CimAssociatedInstance -InputObject $gpuDevice -Association Win32_PnPAllocatedResource -ErrorAction SilentlyContinue | Where-Object { $_.CimClass.CimClassName -eq ''Win32_DeviceMemoryAddress'' })
                 $large = @($resources | Where-Object { $_.EndingAddress -ge $_.StartingAddress -and ([decimal]$_.EndingAddress - [decimal]$_.StartingAddress + 1) -gt 256MB })
-                if ($large.Count) { $script:DiagControls[0].Text += "`nPCIe large memory ($($gpuDevice.Name)): Detected (ReBAR not confirmed)" }
+                if ($large.Count) { $data[0] += "`nPCIe large memory ($($gpuDevice.Name)): Detected (ReBAR not confirmed)" }
             }
         } catch {}
         try {
             $displays = @(Get-CWDisplayModes)
-            if ($displays.Count -eq 0) { $script:DiagControls[0].Text += "`nMonitor: N/D" }
-            foreach ($display in $displays) { $script:DiagControls[0].Text += "`nMonitor $display" }
+            if ($displays.Count -eq 0) { $data[0] += "`nMonitor: N/D" }
+            foreach ($display in $displays) { $data[0] += "`nMonitor $display" }
         } catch {
-            $script:DiagControls[0].Text += "`nMonitor: N/D"
+            $data[0] += "`nMonitor: N/D"
         }
-        if ($script:DiagControls[0].Text -match 'Detected \(ReBAR not confirmed\)') {
-            $script:DiagControls[0].Text = $script:DiagControls[0].Text.Replace('Resizable BAR: N/D (driver confirmation required)','Resizable BAR: Partial (driver confirmation required)')
+        if ($data[0] -match ''Detected \(ReBAR not confirmed\)'') {
+            $data[0] = $data[0].Replace(''Resizable BAR: N/D (driver confirmation required)'',''Resizable BAR: Partial (driver confirmation required)'')
         }
         $tpm = $null
         try { $tpm = Get-CimInstance -Namespace root/cimv2/Security/MicrosoftTpm -ClassName Win32_Tpm -ErrorAction Stop } catch {}
-        $script:DiagControls[2].Text += "`nTPM: $(if ($tpm.SpecVersion) { ($tpm.SpecVersion -split ',')[0] } else { 'N/D' })"
+        $data[2] += "`nTPM: $(if ($tpm.SpecVersion) { ($tpm.SpecVersion -split '','')[0] } else { ''N/D'' })"
+        return $data
+    }
+
+$script:CWOptimized = $false
+Get-CWDiagnosticData'
+    function script:Update-CWDiagnostics {
+        if ($script:CWDiagJob) { return }
+        try {
+            $script:CWDiagJob = [PowerShell]::Create()
+            [void]$script:CWDiagJob.AddScript($script:CWDiagWorkerCode)
+            $script:CWDiagAsync = $script:CWDiagJob.BeginInvoke()
+            $script:CWDiagPoll.Start()
+        } catch {
+            if ($script:CWDiagJob) { $script:CWDiagJob.Dispose(); $script:CWDiagJob = $null }
+            Write-Log "Diagnostic refresh failed: $($_.Exception.Message)" 'Yellow'
+        }
+    }
+    function script:Render-CWDiagnostics {
+        param($data)
+        for ($i=0; $i -lt 3; $i++) { $script:DiagControls[$i].Text = [string]$data[$i] }
         if ($script:Language -eq 'es') {
             $dict = [ordered]@{'Hardware-accelerated GPU scheduling'='Programacion GPU por hardware';'Windows Game Mode'='Modo Juego de Windows';'Virtualization-based security'='Seguridad basada en virtualizacion';'Memory integrity'='Integridad de memoria';'Virtualization firmware'='Virtualizacion de firmware';'BIOS Mode'='Modo BIOS';'Secure Boot'='Arranque seguro';'Test signing'='Firma de prueba';'PCIe large memory'='Memoria PCIe ampliada';'Display ' = 'Pantalla ';'Unknown (configured: on)'='No detectado (configurado: si)';'Unknown (configured: off)'='No detectado (configurado: no)';'Unknown'='No detectado';'Unsupported'='No compatible';'Partial'='Parcial';'driver confirmation required'='requiere confirmacion del controlador';'Detected (ReBAR not confirmed)'='Detectada (ReBAR no confirmado)';'Not explicitly configured'='Sin configuracion explicita';'Enabled, not running'='Activado, no ejecutandose';'Configured, not running'='Configurado, no ejecutandose';'Not running'='No ejecutandose';'Enabled (configured)'='Activado (configurado)';'Disabled (configured)'='Desactivado (configurado)';'Default / N/D'='Predeterminado / N/D';'Enabled'='Activado';'Disabled'='Desactivado';'Running'='En ejecucion';'True'='Si';'False'='No'}
             foreach ($control in $script:DiagControls) { foreach ($key in $dict.Keys) { $control.Text = $control.Text.Replace($key,$dict[$key]) } }
@@ -1987,6 +2121,19 @@ public static class CWFirmwareNative {
     $script:DiagAutoCountdown = $window.FindName('DiagAutoCountdown')
     $script:DiagAutoDot = $window.FindName('DiagAutoDot')
     $script:DiagAutoProgress = $window.FindName('DiagAutoProgress')
+    $script:CWDiagPoll = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CWDiagPoll.Interval = [TimeSpan]::FromMilliseconds(200)
+    $script:CWDiagPoll.Add_Tick({
+        if ($script:CWDiagJob -and $script:CWDiagAsync.IsCompleted) {
+            $script:CWDiagPoll.Stop()
+            try {
+                $result = @($script:CWDiagJob.EndInvoke($script:CWDiagAsync))
+                if ($result.Count -eq 3) { Render-CWDiagnostics $result; $script:DiagAutoFlashUntil = [datetime]::UtcNow.AddSeconds(1) }
+            } catch { Write-Log "Diagnostic refresh failed: $($_.Exception.Message)" 'Yellow' }
+            finally { $script:CWDiagJob.Dispose(); $script:CWDiagJob = $null; Sync-CWDiagAutoTimer }
+        }
+    })
+    $window.Add_Closed({ $script:CWDiagPoll.Stop(); if ($script:CWDiagJob) { $script:CWDiagJob.Dispose() } })
     $script:DiagAutoTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:DiagAutoTimer.Interval = [TimeSpan]::FromSeconds(1)
     $script:CWOptimizedButton = $window.FindName('BtnOptimized')
@@ -2056,7 +2203,7 @@ public static class CWFirmwareNative {
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender) { $script:DiagAutoFlashUntil = [datetime]::MinValue; Sync-CWDiagAutoTimer } })
     $window.Add_Closed({ $script:DiagAutoTimer.Stop() })
     $window.FindName('BtnDiagRefresh').Add_Click({ $script:CWStaticDiag = $null; Invoke-CWDiagRefresh })
-    $window.FindName('BtnDiagCopy').Add_Click({ Update-CWDiagnostics; [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
+    $window.FindName('BtnDiagCopy').Add_Click({ [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1) { Update-CWDiagnostics } })
     $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
     $script:WindowsLicenseChannel = $window.FindName('WindowsLicenseChannel')
