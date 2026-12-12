@@ -1,3 +1,8 @@
+## v9.9 - Barra de acciones contextual
+- Botones inferiores visibles solo en Privacidad, Desbloat, Gaming y Servicios.
+- Consola de actividad conservada en todas las pestanas.
+- Commit: 396617d632f0a1c1b3f9a8721e52bdc16d2449e1.
+
 ## v9.8 - Reproductor centrado
 - Barra superior con columnas laterales simetricas y controles de musica centrados.
 - Reloj, idioma, actualizaciones y tema alineados a la derecha.
