@@ -1069,6 +1069,7 @@ function Set-CWLanguage {
     }
     if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
     if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows -UseCache }
+    if (Get-Command Render-CWDisks -ErrorAction SilentlyContinue) { Render-CWDisks }
     Set-CWLanguageFlag -Language $Language
     if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Update-CWDiagnostics
@@ -1790,7 +1791,7 @@ function Build-GUI {
             </StackPanel>
           </Grid>
         </TabItem>
-        <TabItem Header="Discos / Drives" Tag="&#xE7F1;">
+        <TabItem x:Name="CWDisksTab" Header="Discos / Drives" Tag="&#xE7F1;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
             <TextBlock Text="SSD / HDD - SMART" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
             <Button x:Name="BtnCWScanDisks" Content="ACTUALIZAR / REFRESH" HorizontalAlignment="Left" Padding="12,8" Margin="0,12,0,12"/>
@@ -2424,13 +2425,16 @@ Get-CWDiagnosticData'
     $script:CWDisksButton.Add_Click({
         if ($script:CWDisksWorker) { return }
         $script:CWDisksButton.IsEnabled = $false
-        $script:CWDisksStatus.Text = 'Analizando / Scanning...'
+        $script:CWDisksStatus.Text = if ($script:Language -eq 'en') {'Scanning...'} else {'Analizando...'}
         $script:CWDisksWorker = [PowerShell]::Create()
         [void]$script:CWDisksWorker.AddScript({
             foreach ($disk in @(Get-PhysicalDisk -ErrorAction Stop)) {
                 $smart = $null
                 try { $smart = Get-StorageReliabilityCounter -PhysicalDisk $disk -ErrorAction Stop } catch {}
-                [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$disk.HealthStatus; Temperature=$smart.Temperature; Wear=$smart.Wear; Hours=$smart.PowerOnHours}
+                if ($null -eq $smart) { try { $smart = $disk | Get-StorageReliabilityCounter -ErrorAction Stop } catch {} }
+                $hours = $smart.PowerOnHours
+                if ($null -eq $hours) { try { $counter = Get-CimAssociatedInstance -InputObject $disk -ResultClassName MSFT_StorageReliabilityCounter -ErrorAction Stop | Select-Object -First 1; $hours = $counter.PowerOnHours } catch {} }
+                [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$disk.HealthStatus; Temperature=$smart.Temperature; Wear=$smart.Wear; Hours=$hours}
             }
         })
         $script:CWDisksAsync = $script:CWDisksWorker.BeginInvoke()
@@ -2443,7 +2447,18 @@ Get-CWDiagnosticData'
         $script:CWDisksTimer.Stop()
         try {
             $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync))
-            $script:CWDisksCards.Children.Clear()
+            $script:CWDisksLastRows = $rows
+            Render-CWDisks
+        } catch { $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
+        finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
+    })
+    function script:Render-CWDisks {
+        $en = $script:Language -eq 'en'
+        $script:CWDisksButton.Content = if ($en) {'REFRESH'} else {'ACTUALIZAR'}
+        $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
+        if ($null -eq $script:CWDisksLastRows) { return }
+        $rows = @($script:CWDisksLastRows)
+        $script:CWDisksCards.Children.Clear()
             foreach ($disk in $rows) {
                 $card = New-Object Windows.Controls.Border
                 $card.CornerRadius='12'; $card.BorderThickness='1'; $card.BorderBrush=[Windows.Media.Brushes]::Goldenrod; $card.Padding='14'; $card.Margin='0,0,0,10'
@@ -2452,18 +2467,30 @@ Get-CWDiagnosticData'
                 $title.Text = "$($disk.Name) - $($disk.Media) / $($disk.Bus) - $($disk.Size) GB"
                 $title.FontWeight='Bold'; $title.Foreground=[Windows.Media.Brushes]::Goldenrod
                 [void]$stack.Children.Add($title)
-                $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0) {"$($disk.Temperature) C"} else {'N/D'}
+                $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) °C"} else {'N/D'}
                 $wear = if ($null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 100) {"$($disk.Wear)%"} else {'N/D'}
-                $hours = if ($null -ne $disk.Hours) {"$($disk.Hours) h"} else {'N/D'}
+                $hours = if ($null -ne $disk.Hours -and $disk.Hours -ge 0 -and $disk.Hours -lt 4294967295) {"$($disk.Hours) h"} else {'N/D'}
                 $label = New-Object Windows.Controls.TextBlock
-                $label.Text = "SMART / Health: $($disk.Health)`nTemperatura / Temperature: $temp`nDesgaste / Wear: $wear`nHoras / Power-on hours: $hours"
+                $label.Tag = 'CWDebloatDynamic'
+                $health = switch ([string]$disk.Health) { 'Healthy' {if ($en) {'Healthy'} else {'Correcto'}} 'Warning' {if ($en) {'Warning'} else {'Advertencia'}} 'Unhealthy' {if ($en) {'Unhealthy'} else {'Deficiente'}} default {'N/D'} }
+                $label.Text = if ($en) { "Health: $health`nTemperature: $temp`nWear: $wear`nPower-on hours: $hours" } else { "Estado: $health`nTemperatura: $temp`nDesgaste: $wear`nHoras de funcionamiento: $hours" }
                 $label.Margin='0,8,0,0'; $label.TextWrapping='Wrap'
                 [void]$stack.Children.Add($label); $card.Child=$stack; [void]$script:CWDisksCards.Children.Add($card)
             }
             $script:CWDisksStatus.Text = "$($rows.Count) SSD / HDD"
-        } catch { $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
-        finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
+    }
+    $script:CWDisksTab = $window.FindName('CWDisksTab')
+    $script:CWDisksButton.Tag='CWDebloatDynamic'
+    $script:CWDisksTab.Tag='CWDebloatDynamic'
+    $script:CWDisksAuto = New-Object Windows.Threading.DispatcherTimer
+    $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(10)
+    $script:CWDisksAuto.Add_Tick({
+        if ($script:MainTabsControl.SelectedItem -eq $script:CWDisksTab -and -not $script:CWDisksWorker -and $script:MainWindow.WindowState -ne 'Minimized') {
+            $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+        }
     })
+    $script:CWDisksAuto.Start()
+    Render-CWDisks
     $copySystemInfo = $window.FindName('BtnCopySystemInfo')
     $copySystemInfo.Add_Click({
         try {
@@ -3850,6 +3877,9 @@ Get-CWDiagnosticData'
         if ($script:ActivityTimer) { $script:ActivityTimer.Stop() }
         if ($script:InventoryTimer) { $script:InventoryTimer.Stop() }
         if ($script:ClockTimer) { $script:ClockTimer.Stop() }
+        if ($script:CWDisksAuto) { $script:CWDisksAuto.Stop() }
+        if ($script:CWDisksTimer) { $script:CWDisksTimer.Stop() }
+        if ($script:CWDisksWorker) { $script:CWDisksWorker.Dispose() }
         if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
         if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
         if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
