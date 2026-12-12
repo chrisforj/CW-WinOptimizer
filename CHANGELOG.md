@@ -1,3 +1,10 @@
+## En desarrollo (v9.11) - HAGS y diagnostico
+- Consulta nativa WDDM 2.7 de HAGS, estados ES/EN y registro como evidencia secundaria (cfa4ef6).
+- Tema inicial segun Windows y refresco del idioma (e691a18).
+- Filas unificadas de monitores (af9d329).
+- Correccion de sintaxis de colores (8e072a1).
+- Pendiente validar en Windows y compilacion EXE.
+
 ## En desarrollo (v9.11) - Diagnostico avanzado
 - Menu lateral con iconos y diagnostico de solo lectura (a5b8254).
 - Filas de estado, colores, TPM y BIOS alternativa (564124c).
