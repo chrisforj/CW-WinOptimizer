@@ -4246,6 +4246,7 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <Button x:Name="Login" Content="INICIAR SESIÓN / SIGN IN" Background="#D4AF37" Foreground="#151515" BorderBrush="#D4AF37" FontWeight="Bold" Margin="0,0,0,10" IsDefault="True"/>
 <Button x:Name="Register" Content="CREAR CUENTA / SIGN UP" Margin="0,0,0,10"/>
 <Button x:Name="Logout" Content="OLVIDAR CUENTA / FORGET ACCOUNT" Height="39"/>
+<CheckBox x:Name="CWLoginSoundEnabled" Content="Efectos sonoros / Sound effects" IsChecked="True" Margin="0,12,0,0"/>
 <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="#D4AF37"/>
 <Border BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
 <StackPanel>
@@ -4310,6 +4311,60 @@ try {
 $email = $w.FindName('Email')
 $password = $w.FindName('Password')
 $status = $w.FindName('Status')
+$script:CWLoginSoundToggle = $w.FindName('CWLoginSoundEnabled')
+$script:CWLoginSoundPlayers = @{}
+$script:CWLoginSoundStreams = @{}
+$script:CWLoginSoundLast = [DateTime]::MinValue
+function New-CWLoginTone([double]$frequency,[int]$milliseconds,[double]$endFrequency) {
+    $rate = 22050
+    $count = [int]($rate*$milliseconds/1000)
+    $stream = [IO.MemoryStream]::new()
+    $writer = [IO.BinaryWriter]::new($stream,[Text.Encoding]::ASCII,$true)
+    $writer.Write([Text.Encoding]::ASCII.GetBytes('RIFF'))
+    $writer.Write([int](36+$count*2))
+    $writer.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
+    $writer.Write([int]16); $writer.Write([int16]1); $writer.Write([int16]1)
+    $writer.Write([int]$rate); $writer.Write([int]($rate*2))
+    $writer.Write([int16]2); $writer.Write([int16]16)
+    $writer.Write([Text.Encoding]::ASCII.GetBytes('data')); $writer.Write([int]($count*2))
+    $phase = 0.0
+    for ($n=0; $n -lt $count; $n++) {
+        $t = $n/[double]$count
+        $phase += 2*[Math]::PI*($frequency+($endFrequency-$frequency)*$t)/$rate
+        $env = [Math]::Min(1.0,$t*20)*[Math]::Pow(1-$t,2)
+        $writer.Write([int16]([Math]::Sin($phase)*$env*6553))
+    }
+    $writer.Flush(); $writer.Dispose(); $stream.Position=0
+    return ,$stream
+}
+function Play-CWLoginSound([string]$kind) {
+    if (-not $script:CWLoginSoundToggle.IsChecked) { return }
+    if ($kind -eq 'hover' -and ([DateTime]::UtcNow-$script:CWLoginSoundLast).TotalMilliseconds -lt 90) { return }
+    $script:CWLoginSoundLast = [DateTime]::UtcNow
+    try { if ($script:CWLoginSoundPlayers.ContainsKey($kind)) { $script:CWLoginSoundPlayers[$kind].Play() } } catch {}
+}
+try {
+    $specs = @{hover=@(780,75,420);click=@(550,85,850);success=@(520,180,1040);error=@(360,150,190)}
+    foreach ($kind in $specs.Keys) {
+        $spec = $specs[$kind]
+        $stream = New-CWLoginTone $spec[0] $spec[1] $spec[2]
+        $player = [System.Media.SoundPlayer]::new($stream)
+        $player.Load()
+        $script:CWLoginSoundStreams[$kind] = $stream
+        $script:CWLoginSoundPlayers[$kind] = $player
+    }
+    foreach ($name in @('Login','Register','Logout','CloseLogin')) {
+        $control = $w.FindName($name)
+        $control.Add_MouseEnter({ Play-CWLoginSound 'hover' })
+        $control.Add_PreviewMouseLeftButtonDown({ Play-CWLoginSound 'click' })
+    }
+    $w.Add_Closed({
+        foreach ($kind in @('hover','click','error')) {
+            if ($script:CWLoginSoundPlayers.ContainsKey($kind)) { $script:CWLoginSoundPlayers[$kind].Dispose(); $script:CWLoginSoundStreams[$kind].Dispose() }
+        }
+    })
+} catch {}
+
 $login = $w.FindName('Login')
 $register = $w.FindName('Register')
 $logout = $w.FindName('Logout')
@@ -4358,8 +4413,9 @@ function Invoke-CWAuth([bool]$signup) {
         $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
         if ($signup) { $status.Text = 'Revisá tu correo para confirmar el registro.'; return }
         Confirm-CWSession $response
+        Play-CWLoginSound 'success'
         $w.Close()
-    } catch { $script:Token = $null; $status.Text = 'No se pudo iniciar sesión o validar la licencia.' }
+    } catch { $script:Token = $null; $status.Text = 'No se pudo iniciar sesión o validar la licencia.'; Play-CWLoginSound 'error' }
 }
 $login.Add_Click({ Invoke-CWAuth $false })
 $register.Add_Click({ Invoke-CWAuth $true })
