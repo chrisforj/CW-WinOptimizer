@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:29d460e041a901b03bba491b114d42a900bc06ae -->
+### **docs: record v3.6 BOM removal**
+
+- `~ CHANGELOG.md` (+8 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/29d460e041a901b03bba491b114d42a900bc06ae)
+
 ## v3.6 – Eliminar carácter BOM al inicio del script
 
 - Se guardó el archivo PowerShell en UTF-8 sin BOM para evitar que PowerShell interprete el carácter invisible antes del primer comentario como un comando.
