@@ -1,3 +1,10 @@
+## v4.3 – Revision de residuos
+
+- Revisión de la entrada exacta de desinstalación tras código de salida cero, excluyendo MSI y componentes protegidos.
+- Confirmación individual y exportación REG antes de eliminar entradas sin subclaves.
+- Aviso de carpeta de instalación restante, sin eliminación automática.
+- Pendiente de pruebas en Windows; no es un escaneo integral de residuos.
+
 ## v4.2 – Corrección de sintaxis
 
 - Reconstrucción del controlador de desinstalación desde v4.0; corrección de expresiones regulares y eliminación de código duplicado accidentalmente.
