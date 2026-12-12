@@ -1,3 +1,8 @@
+## v9.13.3 - Sincronizacion visual Debloat
+- Excluye botones y estados dinamicos del cache de traducciones y refresca acciones al cambiar idioma.
+- Pendiente validacion Windows.
+- Commit: 3bef8bcf6654910ed2752b5951f34e46fc1a0ead.
+
 ## v9.13.3 - Etapas de progreso WinGet
 - Interpreta mensajes de descarga e instalacion, cantidades transferidas y porcentajes reportados; elimina secuencias ANSI.
 - Mantiene progreso indeterminado si no hay medicion. Pendiente prueba Windows.
