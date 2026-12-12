@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v4.0 – Programas instalados
+
+- Inventario de programas registrados en Windows (32/64 bits y usuario actual).
+- Buscador, tabla ordenable, versión, fabricante, tamaño estimado y fecha cuando disponibles.
+- Acceso a la interfaz oficial de Windows para desinstalar; sin ejecución directa de desinstaladores.
+- Pendiente de validación visual en Windows.
+- [Commit](https://github.com/chrisforj/CW-WinOptimizer/commit/ba9f99cec558696681f0103b076e026e2c2e8d6c)
+
+
 <!-- commit:1e0603c7591aa08221f1215c1d373cea575f8925 -->
 ### **docs: record v3.9 Debloat UI fixes**
 
