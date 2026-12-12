@@ -2315,3 +2315,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Pantalla de bienvenida Black & Gold tras autenticación, licencia dinámica y barra animada de transición. Commit `b2080bfdfb1f4df73c75b5a4ed90955a3faa8c26`. Pendiente prueba Windows.
 
 - Recordar cuenta, inicio automático con refresh token cifrado DPAPI CurrentUser, validación de licencia al iniciar y botón Mi cuenta con cierre de sesión. Pendiente pruebas Windows. Commit `0fc1c320704fbfd2d58a859db23c94d67bc8ea85`.
+
+- Rediseño horizontal del login Black & Gold con bordes redondeados, casillas doradas y botones personalizados; conserva autenticación y autologin. Commit `1cd18529ab5e09f162b166bb129c94d02a3ce0d3`. Pendiente prueba visual Windows.
