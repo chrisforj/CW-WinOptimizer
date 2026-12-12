@@ -1,3 +1,8 @@
+## v9.13.3 - Paquetes Debloat
+- Agrega identificadores para Teams, Outlook, Get Help y Office Hub; disponibilidad pendiente de comprobacion en Windows.
+- Botones sin identificador muestran No disponible y explicacion.
+- Commit: 42e99b1bf6b0202489a2d255a2a20c5c9e078b2f.
+
 ## v9.13.2 - Hover Debloat
 - Resaltado dorado de botones al pasar el cursor y menor opacidad de botones deshabilitados.
 - Pendiente validacion visual en Windows.
