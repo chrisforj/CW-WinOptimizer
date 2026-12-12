@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.1'
+$script:Version     = '8.2'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1418,14 +1418,24 @@ function Build-GUI {
             <TextBlock x:Name="ActivityStatus" Text="Todo funciona correctamente" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/> 
 
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-            <TextBlock x:Name="MusicTitle" Text="Musica / Music" Foreground="#D4AF37" MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,5,0"/>
-            <Button x:Name="MusicOpen" Content="..." ToolTip="Elegir MP3 / Choose MP3" Padding="5,1"/>
-            <Button x:Name="MusicPlay" Content="Play" Padding="5,1" Margin="3,0"/>
-            <Button x:Name="MusicMute" Content="Mute" Padding="5,1"/>
-            <Slider x:Name="MusicVolume" Minimum="0" Maximum="100" Value="20" Width="75" Margin="5,0" VerticalAlignment="Center"/>
-            <TextBlock x:Name="MusicPercent" Text="20%" Foreground="#D4AF37" VerticalAlignment="Center"/>
-          </StackPanel>
+          <Border Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,5,0,0" Width="290" HorizontalAlignment="Left">
+            <StackPanel>
+              <DockPanel LastChildFill="True">
+                <Button x:Name="MusicPlay" DockPanel.Dock="Right" Content="Play" Foreground="#D4AF37" Background="#252525" Padding="7,3"/>
+                <Button x:Name="MusicOpen" DockPanel.Dock="Right" Content="..." ToolTip="Elegir MP3 / Choose MP3" Margin="3,0" Padding="5,2"/>
+                <Border DockPanel.Dock="Left" Background="#292317" CornerRadius="7" Padding="8" Margin="0,0,7,0"><TextBlock Text="&#9835;" FontSize="22" Foreground="#D4AF37"/></Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="MusicTitle" Text="Musica / Music" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="MP3 | Auto repeat" Foreground="#AAAAAA" FontSize="10"/>
+                </StackPanel>
+              </DockPanel>
+              <DockPanel Margin="0,6,0,0" LastChildFill="True">
+                <Button x:Name="MusicMute" DockPanel.Dock="Left" Content="Mute" Foreground="#D4AF37" Background="#252525" Padding="5,1"/>
+                <TextBlock x:Name="MusicPercent" DockPanel.Dock="Right" Text="20%" Foreground="#D4AF37" VerticalAlignment="Center"/>
+                <Slider x:Name="MusicVolume" Minimum="0" Maximum="100" Value="20" Margin="7,0" VerticalAlignment="Center"/>
+              </DockPanel>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
