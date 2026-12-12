@@ -1759,6 +1759,25 @@ using System.Runtime.InteropServices;
 public static class CWDisplayMode {
  [DllImport("user32.dll", CharSet=CharSet.Unicode)]
  static extern bool EnumDisplaySettings(string device, int mode, IntPtr data);
+ [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+ struct DISPLAY_DEVICE {
+  public int cb;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string DeviceName;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceString;
+  public int StateFlags;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceID;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceKey;
+ }
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+ static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE info, uint flags);
+ public static string MonitorId(string device) {
+  for(uint i=0;i<32;i++) {
+   DISPLAY_DEVICE d=new DISPLAY_DEVICE(); d.cb=Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+   if(!EnumDisplayDevices(device,i,ref d,0)) break;
+   if((d.StateFlags & 1)!=0) return d.DeviceID;
+  }
+  return null;
+ }
  public static int[] Current(string device) {
   IntPtr p=Marshal.AllocHGlobal(220);
   try {
@@ -1772,10 +1791,23 @@ public static class CWDisplayMode {
 '@
         }
         Add-Type -AssemblyName System.Windows.Forms
+        $monitorIds = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue | Where-Object Active)
         foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
+            $id = [CWDisplayMode]::MonitorId($screen.DeviceName)
+            $name = $screen.DeviceName
+            if ($id) {
+                $segments = $id -split '\\'
+                if ($segments.Count -ge 3) {
+                    $matchesMonitor = @($monitorIds | Where-Object { $_.InstanceName -like "DISPLAY\$($segments[1])\$($segments[2])*" })
+                    if ($matchesMonitor.Count -eq 1) {
+                        $friendly = -join @($matchesMonitor[0].UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
+                        if ($friendly) { $name = $friendly }
+                    }
+                }
+            }
             $mode = [CWDisplayMode]::Current($screen.DeviceName)
-            if ($mode -and $mode[2] -gt 1) { "$($screen.DeviceName): $($mode[0])x$($mode[1]) | $($mode[2]) Hz" }
-            else { "$($screen.DeviceName): N/D" }
+            if ($mode -and $mode[2] -gt 1) { "$($name): $($mode[0])x$($mode[1]) | $($mode[2]) Hz" }
+            else { "$($name): N/D" }
         }
     }
     function script:Update-CWDiagnostics {
@@ -1811,15 +1843,7 @@ public static class CWDisplayMode {
                 if ($large.Count) { $script:DiagControls[0].Text += "`nPCIe large memory ($($gpuDevice.Name)): Detected (ReBAR not confirmed)" }
             }
         } catch {}
-        try {
-            $monitors = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction Stop | Where-Object Active)
-            foreach ($monitor in $monitors) {
-                $name = -join @($monitor.UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
-                if (-not $name) { $name = 'N/D' }
-                $script:DiagControls[0].Text += "`nMonitor: $name"
-            }
-        } catch {}
-        try { foreach ($display in @(Get-CWDisplayModes)) { $script:DiagControls[0].Text += "`nDisplay $display" } } catch {}
+        try { foreach ($display in @(Get-CWDisplayModes)) { $script:DiagControls[0].Text += "`nMonitor $display" } } catch {}
         if ($script:DiagControls[0].Text -match 'Detected \(ReBAR not confirmed\)') {
             $script:DiagControls[0].Text = $script:DiagControls[0].Text.Replace('Resizable BAR: N/D (driver confirmation required)','Resizable BAR: Partial (driver confirmation required)')
         }
@@ -1841,7 +1865,7 @@ public static class CWDisplayMode {
                 $value = New-Object Windows.Controls.TextBlock
                 $value.Text = $parts[1]
                 $value.FontWeight = 'SemiBold'
-                $value.Foreground = if ($parts[1] -match 'N/D|Partial|Parcial|Default|not running|not explicitly|Predeterminado|no ejecutandose|Sin configuracion') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match '^(Enabled|Running|True|Activado|En ejecucion|Si)$') { [Windows.Media.Brushes]::SeaGreen } elseif ($parts[1] -match '^(Disabled|Desactivado)$') { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::Gray }
+                $value.Foreground = if ($parts[0] -like 'Monitor *' -and $parts[1] -match ' Hz$') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match 'N/D|Partial|Parcial|Default|not running|not explicitly|Predeterminado|no ejecutandose|Sin configuracion') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match '^(Enabled|Running|True|Activado|En ejecucion|Si)$') { [Windows.Media.Brushes]::SeaGreen } elseif ($parts[1] -match '^(Disabled|Desactivado)$') { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::Gray }
                 [Windows.Controls.DockPanel]::SetDock($value,'Right')
                 [void]$row.Children.Add($value)
                 $label = New-Object Windows.Controls.TextBlock
