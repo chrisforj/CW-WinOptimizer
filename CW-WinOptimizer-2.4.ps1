@@ -2798,7 +2798,7 @@ Get-CWDiagnosticData'
                         'Microsoft.PowerAutomateDesktop'='Microsoft.PowerAutomateDesktop'
                     }
 
-                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Percent=$percent; Bar=$bar; OptNote=$optNote; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null; OutputLength=-1; StartedAt=$null}
+                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Percent=$percent; Bar=$bar; OptNote=$optNote; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null; OutputLength=-1; StartedAt=$null; Stage='prepare'}
                 $installButton.Tag = $entry
                 $appRow.Tag = 'CWDebloatRow'
                 
@@ -2838,6 +2838,7 @@ Get-CWDiagnosticData'
                         $entry.Button.IsEnabled = $false
                         $entry.CompletedUntil = $null
                         $entry.OutputLength = -1
+                        $entry.Stage = 'prepare'
                         $entry.StartedAt = [datetime]::UtcNow
                         $entry.Percent.Text = '...'
                         $entry.Percent.Foreground = [Windows.Media.Brushes]::Goldenrod
@@ -2953,23 +2954,32 @@ Get-CWDiagnosticData'
                                     try { $output = $reader.ReadToEnd() } finally { $reader.Dispose() }
                                 } finally { $stream.Dispose() }
                                 $entry.OutputLength = $length
-                                $matchesProgress = [regex]::Matches($output,'(?i)([0-9]+(?:[.,][0-9]+)?)\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)\s*/\s*([0-9]+(?:[.,][0-9]+)?)\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)\b')
-                                if ($matchesProgress.Count) {
-                                    $m = $matchesProgress[$matchesProgress.Count-1]
-                                    $units = @{B=1;KB=1024;MB=1048576;GB=1073741824;TB=1099511627776;KiB=1024;MiB=1048576;GiB=1073741824;TiB=1099511627776}
-                                    $done = [double]::Parse($m.Groups[1].Value.Replace(',','.'),[Globalization.CultureInfo]::InvariantCulture)*$units[$m.Groups[2].Value]
-                                    $total = [double]::Parse($m.Groups[3].Value.Replace(',','.'),[Globalization.CultureInfo]::InvariantCulture)*$units[$m.Groups[4].Value]
-                                    if ($total -gt 0 -and $done -lt $total) {
-                                        $pct = [math]::Max(0,[math]::Min(99,[math]::Floor(100*$done/$total)))
-                                        $entry.Bar.IsIndeterminate=$false
-                                        $entry.Bar.Value=$pct
-                                        $entry.Status.Text = if ($script:Language -eq 'en') {'Downloading via WinGet...'} else {'Descargando mediante WinGet...'}
-                                        $entry.Percent.Text = "$pct%"
-                                    } else {
-                                        $entry.Bar.IsIndeterminate=$true
-                                        $entry.Status.Text = if ($script:Language -eq 'en') {'Installing...'} else {'Instalando...'}
-                                        $entry.Percent.Text = '...'
+                                $output = [regex]::Replace($output, '\x1b\[[0-?]*[ -/]*[@-~]', '')
+                                $events = [regex]::Matches($output,'(?im)(?<install>Starting package install|Installing package|Iniciando instalaci[oó]n|Instalando paquete)|(?<download>Downloading\s+https?://|Descargando\s+https?://)|(?<bytes>(?<done>[0-9]+(?:[.,][0-9]+)?)\s*(?<du>KiB|MiB|GiB|TiB|KB|MB|GB|TB|B)\s*/\s*(?<total>[0-9]+(?:[.,][0-9]+)?)\s*(?<tu>KiB|MiB|GiB|TiB|KB|MB|GB|TB|B)\b)|(?<percent>^\s*[\p{So}\p{Pd}\u2580-\u259f\s]*(?<pct>\d{1,3})\s*%\s*$)')
+                                if ($events.Count) {
+                                    $m = $events[$events.Count-1]
+                                    $en = $script:Language -eq 'en'
+                                    $pct = $null
+                                    if ($m.Groups['install'].Success) {
+                                        $entry.Stage = 'install'
+                                    } elseif ($m.Groups['download'].Success) {
+                                        $entry.Stage = 'download'
+                                    } elseif ($m.Groups['bytes'].Success) {
+                                        $entry.Stage = 'download'
+                                        $units = @{B=1;KB=1024;MB=1048576;GB=1073741824;TB=1099511627776;KiB=1024;MiB=1048576;GiB=1073741824;TiB=1099511627776}
+                                        $done = [double]::Parse($m.Groups['done'].Value.Replace(',','.'),[Globalization.CultureInfo]::InvariantCulture)*$units[$m.Groups['du'].Value]
+                                        $total = [double]::Parse($m.Groups['total'].Value.Replace(',','.'),[Globalization.CultureInfo]::InvariantCulture)*$units[$m.Groups['tu'].Value]
+                                        if ($total -gt 0) { $pct = [math]::Min(100,[math]::Floor(100*$done/$total)) }
+                                    } elseif ($m.Groups['percent'].Success -and $entry.Stage -in @('download','install')) {
+                                        $n = [int]$m.Groups['pct'].Value
+                                        if ($n -le 100) { $pct = $n }
                                     }
+                                    $entry.Status.Text = if ($entry.Stage -eq 'install') { if ($en) {'Installing...'} else {'Instalando...'} } elseif ($entry.Stage -eq 'download') { if ($en) {'Downloading via WinGet...'} else {'Descargando mediante WinGet...'} } else { if ($en) {'WinGet running...'} else {'WinGet en ejecucion...'} }
+                                    $entry.Bar.IsIndeterminate = $null -eq $pct
+                                    $entry.Percent.Text = if ($null -eq $pct) {'...'} else {"$pct%"}
+                                    if ($null -ne $pct) { $entry.Bar.Value = $pct }
+                                } elseif ($entry.Stage -eq 'prepare') {
+                                    $entry.Status.Text = if ($script:Language -eq 'en') {'WinGet running...'} else {'WinGet en ejecucion...'}
                                 }
                             }
                         } catch { }
