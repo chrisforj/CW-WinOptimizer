@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.4'
+$script:Version     = '8.5'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2385,7 +2385,16 @@ function Build-GUI {
     $script:MusicMute = $window.FindName('MusicMute')
     $script:MusicPercent = $window.FindName('MusicPercent')
     $script:MusicPlayer.Add_MediaEnded({ $script:MusicPlayer.Position = [TimeSpan]::Zero; if ($script:MusicPlaying) { $script:MusicPlayer.Play() } })
-    $script:MusicPlayer.Add_MediaFailed({ $script:MusicPlaying = $false; $script:MusicPlay.Content = 'Play'; $script:MusicTitle.Text = 'Audio error' })
+    $script:MusicPlayer.Add_MediaFailed({
+        param($sender,$eventArgs)
+        $script:MusicPlaying = $false
+        $script:MusicPlay.Content = 'Play'
+        $script:MusicTitle.Text = 'Audio error'
+        $detail = [string]$eventArgs.ErrorException.Message
+        $script:MusicTitle.ToolTip = $detail
+        Write-Log ("Audio error: " + $detail) 'Red'
+        [void][System.Windows.MessageBox]::Show($detail + [Environment]::NewLine + 'Try a standard MP3 file.','Audio error')
+    })
     $script:StartMusic = {
         if (-not (Test-Path -LiteralPath $script:MusicPath -PathType Leaf)) { return }
         $script:MusicPlayer.Open([Uri]::new($script:MusicPath))
