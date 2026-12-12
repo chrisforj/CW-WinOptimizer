@@ -318,6 +318,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:a82f763484c448300aa28c5cc7ab62cd1cf93eab -->
+### **docs: record v9.0 music selector**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/a82f763484c448300aa28c5cc7ab62cd1cf93eab)
+
 <!-- commit:7c0ea1214eb4ac06b4c3cfbc659d0f6febff9ff6 -->
 ### **docs: record v8.9 original soundtrack**
 
