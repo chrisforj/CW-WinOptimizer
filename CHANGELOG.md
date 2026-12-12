@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:069372c146dc35b26ce7d31a01168f4afc28e116 -->
+### **docs: record v3.8 initial Debloat implementation**
+
+- `~ CHANGELOG.md` (+9 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/069372c146dc35b26ce7d31a01168f4afc28e116)
+
 ## v3.8 – Advanced Debloat (primera etapa)
 
 - Catálogo AppX ampliado y seis categorías en dos columnas.
