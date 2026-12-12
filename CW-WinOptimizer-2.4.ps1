@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.5'
+$script:Version     = '8.6'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2397,7 +2397,9 @@ function Build-GUI {
     })
     $script:StartMusic = {
         if (-not (Test-Path -LiteralPath $script:MusicPath -PathType Leaf)) { return }
-        $script:MusicPlayer.Open([Uri]::new($script:MusicPath))
+        $resolvedAudio = (Get-Item -LiteralPath $script:MusicPath -ErrorAction Stop).FullName
+        $audioUri = [System.Uri]::new($resolvedAudio, [System.UriKind]::Absolute)
+        $script:MusicPlayer.Open($audioUri)
         $script:MusicPlayer.Play()
         $script:MusicPlaying = $true
         $script:MusicPlay.Content = 'Pause'
@@ -2436,6 +2438,11 @@ function Build-GUI {
         $script:MusicPlayer.Volume = $sender.Value / 100
         $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
     })
+    $defaultAudio = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\El Federal.m4a'
+    if (Test-Path -LiteralPath $defaultAudio -PathType Leaf) {
+        $script:MusicPath = $defaultAudio
+        $script:MusicName = 'El Federal'
+    }
     & $script:StartMusic
     $window.Add_Closed({
         if ($script:MusicPlayer) { $script:MusicPlayer.Close() }
