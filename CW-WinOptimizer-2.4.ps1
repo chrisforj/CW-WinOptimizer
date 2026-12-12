@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.3 | Comparacion SHA-256
+#  Version 6.4 | Referencia GitHub
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.3'
+$script:Version     = '6.4'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1930,6 +1930,9 @@ function Build-GUI {
                                                 $info.Padding = '12,8'; $info.Margin = '0,0,0,8'
                                                 $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
                                                 $hashBox = New-Object System.Windows.Controls.TextBox
+                                                if ($signature.Status -eq 'NotSigned' -and $file.Name -eq 'FaceITDemoAutoManagerSetup.exe' -and $hash -eq 'D2AF909C7360BE4C7B23AE5D8A78CF58D6C4B1A4DE00E8B744A6EDD5F16088AA') {
+                                                    $details.Text += [Environment]::NewLine + $(if ($english) { 'SHA-256 matches GitHub release v1.1.0. Signature remains unverified.' } else { 'SHA-256 coincide con la publicacion GitHub v1.1.0. Firma no verificada.' })
+                                                }
                                                 $hashBox.Text = $hash; $hashBox.IsReadOnly = $true; $hashBox.TextWrapping = 'Wrap'; $hashBox.Margin = '0,0,0,8'
                                                 $hashBox.ToolTip = 'SHA-256'
                                                 [void]$body.Children.Add($hashBox)
@@ -2219,7 +2222,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.3: comparacion SHA-256.' 'Gray'
+Write-Log 'Version 6.4: referencia SHA-256 de GitHub.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
