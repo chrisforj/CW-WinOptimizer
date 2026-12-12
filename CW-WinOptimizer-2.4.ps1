@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 6.7 | Indicador de actividad
+#  Version 6.8 | Nuevo nombre
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '6.7'
+$script:Version     = '6.8'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1387,7 +1387,7 @@ function Build-GUI {
     $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CW-WinOptimizer v$($script:Version) - Windows 11"
+        Title="CW WinUtil-Optimizer v$($script:Version) - Windows 11"
         Height="850" Width="1180" MinHeight="760" MinWidth="1000" WindowStartupLocation="CenterScreen"
         Background="#101010">
   <Grid Margin="10">
@@ -1403,7 +1403,7 @@ function Build-GUI {
         <Image x:Name="LogoImage" Width="46" Height="46" Margin="0,0,12,0" Stretch="Uniform"/>
         <StackPanel VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
-            <TextBlock Text="CW WINOPTIMIZER" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
+            <TextBlock Text="CW WinUtil-Optimizer" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
             <Ellipse x:Name="ActivityLed" Width="11" Height="11" Fill="#22C55E" VerticalAlignment="Center" Margin="10,0,0,0" ToolTip="En funcionamiento / Running">
               <Ellipse.Effect><DropShadowEffect Color="#22C55E" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Ellipse.Effect>
             </Ellipse>
@@ -2253,7 +2253,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 6.7: indicador de actividad.' 'Gray'
+Write-Log 'Version 6.8: nuevo nombre.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
