@@ -1,3 +1,8 @@
+## v5.0 – Leyenda compacta
+
+- Cinco indicadores compactos en español, sin rangos ni texto bilingüe duplicado.
+- Pendiente de validación visual y traducción dinámica.
+
 ## v4.9 – Leyenda de peso
 
 - Leyenda bilingüe de colores y rangos encima del buscador de programas.
