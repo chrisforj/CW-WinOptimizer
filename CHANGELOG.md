@@ -161,6 +161,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e2793442d7c729bb364b3f450f40809d2e5f4fbd -->
+### **docs: record v6.5 WinRAR fix**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e2793442d7c729bb364b3f450f40809d2e5f4fbd)
+
 <!-- commit:a8a4e4b52349d6455a6104124fa7adbde602d655 -->
 ### **docs: record v6.4 GitHub digest reference**
 
