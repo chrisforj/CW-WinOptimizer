@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 4.0 | Programas instalados
+#  Version 4.1 | Desinstalacion directa
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '4.0'
+$script:Version     = '4.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -909,7 +909,7 @@ function Set-CWLanguage {
     $script:Language = $Language
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
-        'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Administrar / desinstalar en Windows'='Manage / uninstall in Windows'
+        'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
         'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
@@ -1541,7 +1541,7 @@ function Build-GUI {
               </DataGrid.Columns>
             </DataGrid>
             <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
-              <Button x:Name="BtnOpenInstalledApps" Content="Administrar / desinstalar en Windows" Padding="12,8"/>
+              <Button x:Name="BtnOpenInstalledApps" Content="Desinstalar seleccionados" Padding="12,8"/>
               <TextBlock x:Name="ProgramsCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </Grid>
@@ -1736,7 +1736,7 @@ function Build-GUI {
     $window.FindName('BtnScanPrograms').Add_Click({
         $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')
         $script:InstalledPrograms = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object {
-            [pscustomobject]@{Name=[string]$_.DisplayName; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; Date=[string]$_.InstallDate}
+            [pscustomobject]@{Name=[string]$_.DisplayName; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; Date=[string]$_.InstallDate; Uninstall=[string]$_.UninstallString; RegistryPath=[string]$_.PSPath; NoRemove=$_.NoRemove; InstallLocation=[string]$_.InstallLocation}
         } | Sort-Object Name,Version,Publisher -Unique)
         $script:ProgramSearch.Text = ''
         $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
@@ -1747,7 +1747,323 @@ function Build-GUI {
         $script:ProgramsGrid.ItemsSource = @($script:InstalledPrograms | Where-Object { $_.Name.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 })
         $script:ProgramsCount.Text = [string]$script:ProgramsGrid.Items.Count
     })
-    $window.FindName('BtnOpenInstalledApps').Add_Click({ Start-Process 'ms-settings:appsfeatures' })
+    $window.FindName('BtnOpenInstalledApps').Add_Click({
+        $selected = @($script:ProgramsGrid.SelectedItems)
+        if ($selected.Count -eq 0) { return }
+        $names = ($selected | ForEach-Object Name) -join [Environment]::NewLine
+        $message = if ($script:Language -eq 'en') { "Uninstall these programs using their official uninstallers?" } else { "Desinstalar estos programas mediante sus desinstaladores oficiales?" }
+        if ([System.Windows.MessageBox]::Show("$message`n`n$names",'CW-WinOptimizer','YesNo','Warning') -ne 'Yes') { return }
+        try { New-RestorePointIfNeeded } catch { return }
+        foreach ($app in $selected) {
+            try {
+                if ($app.NoRemove -eq 1 -or $app.Name -match 'Microsoft Visual C\+\+|Microsoft.*Runtime|Windows.*Update|Microsoft Edge WebView|Driver|Controlador|Security Update') { throw 'Protected component' }
+                $command = [Environment]::ExpandEnvironmentVariables($app.Uninstall).Trim()
+                if ($command -match '^"?msiexec(?:\.exe)?"?\s+[/\-][IX]\s*(\{[0-9A-Fa-f-]{36}\})\s*
+
+    $btnApply.Add_Click({ Invoke-Apply })
+    # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
+    $script:LanguageToggle = $languageToggle
+    Set-CWLanguage -Language 'es'
+    $btnUndo.Add_Click({ Invoke-UndoSelected })
+    $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
+    $btnBloatAll.Add_Click({
+        $msg = 'Seguro que quieres desinstalar TODO el bloatware (pestana Desbloat)?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar', 'YesNo', 'Warning') -eq 'Yes') {
+            Invoke-UninstallAllBloat
+        }
+    })
+
+    if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
+    if ($btnExportSettings) { $btnExportSettings.Add_Click({ Export-CWAppSettings }) }
+    if ($btnImportSettings) { $btnImportSettings.Add_Click({ Import-CWAppSettings }) }
+    if ($languageToggle) {
+        $languageToggle.Add_Click({
+            if ($script:Language -eq 'es') {
+                Set-CWLanguage -Language 'en'
+            } else {
+                Set-CWLanguage -Language 'es'
+            }
+        })
+    }
+
+    $btnCleanTemp.Add_Click({
+        $msg = 'Se eliminaran archivos de las carpetas temporales de Windows y del usuario. Los archivos en uso se omitiran. Descargas, Documentos y Papelera no se tocaran. Continuar?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar limpieza', 'YesNo', 'Warning') -eq 'Yes') { Invoke-CleanTemporaryFiles }
+    })
+
+    Update-SystemDashboard
+    Update-CpuLoad
+    $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CpuLoadTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CpuLoadTimer.Add_Tick({ Update-CpuLoad })
+    $script:CpuLoadTimer.Start()
+
+    $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:DashboardTimer.Add_Tick({ Update-SystemDashboard })
+    $script:DashboardTimer.Start()
+
+    $script:ClockTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ClockTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ClockTimer.Add_Tick({ Update-CWClock })
+    $script:ClockTimer.Start()
+
+    $window.Add_Closed({
+        if ($script:ClockTimer) { $script:ClockTimer.Stop() }
+        if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+        if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+        if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
+        if ($script:SensorComputer) { try { $script:SensorComputer.Close() } catch { } }
+    })
+
+    return $window
+}
+
+# -----------------------------------------------------------------------------
+# 6. MAIN
+# -----------------------------------------------------------------------------
+$script:Catalog = Get-Catalog
+$window = Build-GUI
+Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
+Write-Log 'Version 4.1: desinstalacion directa de programas.' 'Gray'
+Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
+Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
+Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
+$window.ShowDialog() | Out-Null
+) {
+                    $exe = Join-Path $env:SystemRoot 'System32\msiexec.exe'
+                    $arguments = '/x ' + $Matches[1]
+                } elseif ($command -match '^"([^"]+\.exe)"(?:\s+(.*))?
+
+    $btnApply.Add_Click({ Invoke-Apply })
+    # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
+    $script:LanguageToggle = $languageToggle
+    Set-CWLanguage -Language 'es'
+    $btnUndo.Add_Click({ Invoke-UndoSelected })
+    $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
+    $btnBloatAll.Add_Click({
+        $msg = 'Seguro que quieres desinstalar TODO el bloatware (pestana Desbloat)?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar', 'YesNo', 'Warning') -eq 'Yes') {
+            Invoke-UninstallAllBloat
+        }
+    })
+
+    if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
+    if ($btnExportSettings) { $btnExportSettings.Add_Click({ Export-CWAppSettings }) }
+    if ($btnImportSettings) { $btnImportSettings.Add_Click({ Import-CWAppSettings }) }
+    if ($languageToggle) {
+        $languageToggle.Add_Click({
+            if ($script:Language -eq 'es') {
+                Set-CWLanguage -Language 'en'
+            } else {
+                Set-CWLanguage -Language 'es'
+            }
+        })
+    }
+
+    $btnCleanTemp.Add_Click({
+        $msg = 'Se eliminaran archivos de las carpetas temporales de Windows y del usuario. Los archivos en uso se omitiran. Descargas, Documentos y Papelera no se tocaran. Continuar?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar limpieza', 'YesNo', 'Warning') -eq 'Yes') { Invoke-CleanTemporaryFiles }
+    })
+
+    Update-SystemDashboard
+    Update-CpuLoad
+    $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CpuLoadTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CpuLoadTimer.Add_Tick({ Update-CpuLoad })
+    $script:CpuLoadTimer.Start()
+
+    $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:DashboardTimer.Add_Tick({ Update-SystemDashboard })
+    $script:DashboardTimer.Start()
+
+    $script:ClockTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ClockTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ClockTimer.Add_Tick({ Update-CWClock })
+    $script:ClockTimer.Start()
+
+    $window.Add_Closed({
+        if ($script:ClockTimer) { $script:ClockTimer.Stop() }
+        if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+        if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+        if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
+        if ($script:SensorComputer) { try { $script:SensorComputer.Close() } catch { } }
+    })
+
+    return $window
+}
+
+# -----------------------------------------------------------------------------
+# 6. MAIN
+# -----------------------------------------------------------------------------
+$script:Catalog = Get-Catalog
+$window = Build-GUI
+Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
+Write-Log 'Version 4.0: inventario de programas instalados.' 'Gray'
+Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
+Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
+Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
+$window.ShowDialog() | Out-Null
+ -or $command -match '^([A-Za-z]:\\[^"]*?\.exe)(?:\s+(.*))?
+
+    $btnApply.Add_Click({ Invoke-Apply })
+    # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
+    $script:LanguageToggle = $languageToggle
+    Set-CWLanguage -Language 'es'
+    $btnUndo.Add_Click({ Invoke-UndoSelected })
+    $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
+    $btnBloatAll.Add_Click({
+        $msg = 'Seguro que quieres desinstalar TODO el bloatware (pestana Desbloat)?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar', 'YesNo', 'Warning') -eq 'Yes') {
+            Invoke-UninstallAllBloat
+        }
+    })
+
+    if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
+    if ($btnExportSettings) { $btnExportSettings.Add_Click({ Export-CWAppSettings }) }
+    if ($btnImportSettings) { $btnImportSettings.Add_Click({ Import-CWAppSettings }) }
+    if ($languageToggle) {
+        $languageToggle.Add_Click({
+            if ($script:Language -eq 'es') {
+                Set-CWLanguage -Language 'en'
+            } else {
+                Set-CWLanguage -Language 'es'
+            }
+        })
+    }
+
+    $btnCleanTemp.Add_Click({
+        $msg = 'Se eliminaran archivos de las carpetas temporales de Windows y del usuario. Los archivos en uso se omitiran. Descargas, Documentos y Papelera no se tocaran. Continuar?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar limpieza', 'YesNo', 'Warning') -eq 'Yes') { Invoke-CleanTemporaryFiles }
+    })
+
+    Update-SystemDashboard
+    Update-CpuLoad
+    $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CpuLoadTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CpuLoadTimer.Add_Tick({ Update-CpuLoad })
+    $script:CpuLoadTimer.Start()
+
+    $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:DashboardTimer.Add_Tick({ Update-SystemDashboard })
+    $script:DashboardTimer.Start()
+
+    $script:ClockTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ClockTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ClockTimer.Add_Tick({ Update-CWClock })
+    $script:ClockTimer.Start()
+
+    $window.Add_Closed({
+        if ($script:ClockTimer) { $script:ClockTimer.Stop() }
+        if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+        if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+        if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
+        if ($script:SensorComputer) { try { $script:SensorComputer.Close() } catch { } }
+    })
+
+    return $window
+}
+
+# -----------------------------------------------------------------------------
+# 6. MAIN
+# -----------------------------------------------------------------------------
+$script:Catalog = Get-Catalog
+$window = Build-GUI
+Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
+Write-Log 'Version 4.0: inventario de programas instalados.' 'Gray'
+Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
+Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
+Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
+$window.ShowDialog() | Out-Null
+) {
+                    $exe = $Matches[1]
+                    $arguments = $Matches[2]
+                    if (-not [IO.Path]::IsPathRooted($exe) -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Uninstaller not found' }
+                    if ($exe -match '\\(?:cmd|powershell|pwsh|rundll32|regsvr32|wscript|cscript|mshta|msiexec)\.exe
+
+    $btnApply.Add_Click({ Invoke-Apply })
+    # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
+    $script:LanguageToggle = $languageToggle
+    Set-CWLanguage -Language 'es'
+    $btnUndo.Add_Click({ Invoke-UndoSelected })
+    $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
+    $btnBloatAll.Add_Click({
+        $msg = 'Seguro que quieres desinstalar TODO el bloatware (pestana Desbloat)?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar', 'YesNo', 'Warning') -eq 'Yes') {
+            Invoke-UninstallAllBloat
+        }
+    })
+
+    if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
+    if ($btnExportSettings) { $btnExportSettings.Add_Click({ Export-CWAppSettings }) }
+    if ($btnImportSettings) { $btnImportSettings.Add_Click({ Import-CWAppSettings }) }
+    if ($languageToggle) {
+        $languageToggle.Add_Click({
+            if ($script:Language -eq 'es') {
+                Set-CWLanguage -Language 'en'
+            } else {
+                Set-CWLanguage -Language 'es'
+            }
+        })
+    }
+
+    $btnCleanTemp.Add_Click({
+        $msg = 'Se eliminaran archivos de las carpetas temporales de Windows y del usuario. Los archivos en uso se omitiran. Descargas, Documentos y Papelera no se tocaran. Continuar?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar limpieza', 'YesNo', 'Warning') -eq 'Yes') { Invoke-CleanTemporaryFiles }
+    })
+
+    Update-SystemDashboard
+    Update-CpuLoad
+    $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CpuLoadTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CpuLoadTimer.Add_Tick({ Update-CpuLoad })
+    $script:CpuLoadTimer.Start()
+
+    $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:DashboardTimer.Add_Tick({ Update-SystemDashboard })
+    $script:DashboardTimer.Start()
+
+    $script:ClockTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ClockTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ClockTimer.Add_Tick({ Update-CWClock })
+    $script:ClockTimer.Start()
+
+    $window.Add_Closed({
+        if ($script:ClockTimer) { $script:ClockTimer.Stop() }
+        if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+        if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+        if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
+        if ($script:SensorComputer) { try { $script:SensorComputer.Close() } catch { } }
+    })
+
+    return $window
+}
+
+# -----------------------------------------------------------------------------
+# 6. MAIN
+# -----------------------------------------------------------------------------
+$script:Catalog = Get-Catalog
+$window = Build-GUI
+Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
+Write-Log 'Version 4.0: inventario de programas instalados.' 'Gray'
+Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
+Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
+Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
+$window.ShowDialog() | Out-Null
+) { throw 'Unsupported uninstaller' }
+                } else { throw 'Unsupported uninstall command' }
+                Write-Log "Uninstall: $($app.Name)" 'Cyan'
+                $params = @{FilePath=$exe; Wait=$true; PassThru=$true; ErrorAction='Stop'}
+                if ($arguments) { $params.ArgumentList = $arguments }
+                $process = Start-Process @params
+                Write-Log "Exit code: $($process.ExitCode)" 'Gray'
+            } catch { Write-Log "$($app.Name): $($_.Exception.Message)" 'Yellow' }
+        }
+        $script:MainWindow.FindName('BtnScanPrograms').RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+    })
 
     $btnApply.Add_Click({ Invoke-Apply })
     # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
