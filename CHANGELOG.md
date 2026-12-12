@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8a42ed6045a27cc04762102b4720d456b2ba5f02 -->
+### **Document welcome transition**
+
+- `~ CHANGELOG.md` (+2 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8a42ed6045a27cc04762102b4720d456b2ba5f02)
+
 <!-- commit:180a9f542d90d8a95ea234db78216c56556a2fa2 -->
 ### **Document main license badge**
 
