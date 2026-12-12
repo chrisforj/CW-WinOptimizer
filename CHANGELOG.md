@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:311ffc1ba68a5688342b69f6e6a439df7782a21c -->
+### **Document authentication preview and URL correction**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/311ffc1ba68a5688342b69f6e6a439df7782a21c)
+
 <!-- commit:3ab61b552a526a8c7abfcee919b9478d39e35808 -->
 ### **Auth preview: distinguish login and license errors and normalize REST array**
 
