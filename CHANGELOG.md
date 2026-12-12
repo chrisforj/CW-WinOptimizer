@@ -1,3 +1,9 @@
+## v8.6 – Audio local predeterminado
+
+- Resuelve ruta absoluta del archivo multimedia antes de abrirlo.
+- Busca El Federal.m4a en la carpeta local de la aplicacion al iniciar.
+- No incluye audio en GitHub; requiere preparacion local una vez. Pendiente de pruebas Windows.
+
 ## v8.5 – Diagnostico de audio
 
 - Muestra la excepcion de reproduccion en ventana y registro de errores.
