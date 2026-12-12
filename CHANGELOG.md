@@ -4,6 +4,17 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v2.9 – Exportar e importar configuración JSON
+
+- Se agregó la sección «Configuración» dentro de la aplicación.
+- Se pueden exportar las preferencias a un archivo `.json`.
+- Se pueden importar las preferencias desde un archivo JSON válido.
+- Se guardan y recuperan el idioma, el tema claro/oscuro y las casillas seleccionadas.
+- La importación valida el formato, la aplicación y la versión del esquema.
+- Por seguridad, importar no ejecuta ni aplica automáticamente los ajustes de Windows; el usuario debe revisar y pulsar «Aplicar selección».
+
+
+
 <!-- commit:0b201964777e93c314750dc224bcb57796383218 -->
 ### **feat: add JSON settings export and import (v2.9)**
 
