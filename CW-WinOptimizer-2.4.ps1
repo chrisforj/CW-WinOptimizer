@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.7 | Interfaz compacta
+#  Version 9.8 | Reproductor centrado
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.7'
+$script:Version     = '9.8'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1433,7 +1433,7 @@ function Build-GUI {
     </Grid.RowDefinitions>
 
     <Grid Grid.Row="0" Margin="0,0,0,8">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <StackPanel Grid.Column="0" Orientation="Horizontal">
         <Image x:Name="LogoImage" Width="46" Height="46" Margin="0,0,12,0" Stretch="Uniform">
           <Image.Clip><EllipseGeometry Center="23,23" RadiusX="22" RadiusY="22"/></Image.Clip>
@@ -1492,7 +1492,7 @@ function Build-GUI {
               </Popup>
             </StackPanel>
           </Border>
-      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
         <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
         <StackPanel x:Name="ClockPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,12,0">
           <TextBlock x:Name="ClockText" Text="00:00:00" FontSize="19" FontWeight="Bold" TextAlignment="Center" Foreground="#D4AF37"/>
