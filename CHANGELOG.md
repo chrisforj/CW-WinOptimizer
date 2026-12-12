@@ -288,6 +288,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:fd0e508b860be749a8ccbf5631592a136b00d1fb -->
+### **fix: v8.6 resolve local media path and auto-load default local track**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+9 / -2)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/fd0e508b860be749a8ccbf5631592a136b00d1fb)
+
 <!-- commit:ed1d798ff5a46a93e9cbadbb124fade678265fb2 -->
 ### **docs: record v8.5 audio diagnostics**
 
