@@ -369,6 +369,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:dffb2896b9838666ee2a3873ab2e745b1621d709 -->
+### **docs: register v9.6.2 duplicate fragment repair**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/dffb2896b9838666ee2a3873ab2e745b1621d709)
+
 <!-- commit:6872362b57b66e3a5dbe30c114c70ec84ea1864b -->
 ### **ci: report exact parser error line and column**
 
