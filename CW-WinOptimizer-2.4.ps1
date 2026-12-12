@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.6 | Consulta de actualizaciones
+#  Version 9.6.1 | Consulta de actualizaciones
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.6'
+$script:Version     = '9.6.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1728,7 +1728,27 @@ function Build-GUI {
             try {
                 $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/releases/latest' -Headers @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'} -TimeoutSec 8 -ErrorAction Stop
                 $tag = [string]$release.tag_name
-                if ($tag -notmatch '^v?(\d+\.\d+(\.\d+){0,2})
+                if ($tag -notmatch '^v?(\d+\.\d+(\.\d+){0,2})$') { throw 'Invalid release version' }
+                $latest = [version]$Matches[1]
+                $current = [version]$script:Version
+                if ($latest -gt $current) {
+                    $message = if ($en) { "New version $tag available. Open GitHub Releases?" } else { "Nueva version $tag disponible. Abrir GitHub Releases?" }
+                    if ([System.Windows.MessageBox]::Show($message,$title,'YesNo','Information') -eq 'Yes') {
+                        Start-Process 'https://github.com/chrisforj/CW-WinOptimizer/releases/latest'
+                    }
+                } else {
+                    $message = if ($en) { "No newer stable release. Installed: $current" } else { "No hay una version estable mas reciente. Instalada: $current" }
+                    [System.Windows.MessageBox]::Show($message,$title,'OK','Information') | Out-Null
+                }
+            } catch {
+                $message = if ($en) { 'No stable release could be retrieved. Open GitHub Releases?' } else { 'No se pudo consultar una version estable. Abrir GitHub Releases?' }
+                if ([System.Windows.MessageBox]::Show($message,$title,'YesNo','Warning') -eq 'Yes') {
+                    Start-Process 'https://github.com/chrisforj/CW-WinOptimizer/releases'
+                }
+            }
+        })
+    }
+    $btnThemeToggle = $window.FindName('BtnThemeToggle')
     if ($btnThemeToggle) {
         $btnThemeToggle.Add_Click({ Set-CWTheme -Window $script:MainWindow -Dark (-not $script:IsDarkTheme) })
     }
