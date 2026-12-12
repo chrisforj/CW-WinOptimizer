@@ -375,6 +375,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ab510416d85e8ec6efc41208722870f622f625fd -->
+### **ci: embed original CW icon into Windows executable**
+
+- `~ .github/workflows/build-exe.yml` (+6 / -1)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ab510416d85e8ec6efc41208722870f622f625fd)
+
 <!-- commit:df1ba45ac9f1d001940e76f5fef97cf8f454a3d5 -->
 ### **docs: register v9.6.3 update dialog**
 
