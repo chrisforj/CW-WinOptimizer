@@ -440,6 +440,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e5a8ede2cbee6694a092447e37710f22958d2011 -->
+### **docs: record HAGS and diagnostic updates**
+
+- `~ CHANGELOG.md` (+7 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e5a8ede2cbee6694a092447e37710f22958d2011)
+
 <!-- commit:e691a1875b3fb494d631e2b91f47d3b2d8b136b6 -->
 ### **feat: follow Windows app theme at startup and refresh diagnostics on language switch**
 
