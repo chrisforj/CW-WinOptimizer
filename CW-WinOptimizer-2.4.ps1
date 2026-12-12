@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 7.5 | Prueba LED
+#  Version 7.6 | Estado bilingue
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '7.5'
+$script:Version     = '7.6'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2256,7 +2256,7 @@ function Build-GUI {
             $script:ActivityTestButton.Content = if ($script:ActivityTest) { if ($script:Language -eq 'en') { 'End test' } else { 'Finalizar prueba' } } else { if ($script:Language -eq 'en') { 'Test LED' } else { 'Probar LED' } }
             if ($script:ActivityLastError -or $script:ActivityTest) {
                 $detail = if ($script:ActivityLastError) { $script:ActivityLastError } else { 'Error simulado / Simulated error' }
-                $status.Text = 'Error'
+                $status.Text = if ($script:ActivityLastError) { if ($script:Language -eq 'en') { 'Error detected' } else { 'Error detectado' } } else { if ($script:Language -eq 'en') { 'Simulated error' } else { 'Error simulado' } }
                 $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::DarkRed }
                 $status.ToolTip = $detail
                 $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::Red
@@ -2295,7 +2295,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 7.5: prueba LED.' 'Gray'
+Write-Log 'Version 7.6: estado bilingue.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
