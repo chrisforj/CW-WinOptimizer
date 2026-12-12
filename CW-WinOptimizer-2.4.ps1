@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 4.9 | Leyenda de peso
+#  Version 5.0 | Leyenda compacta
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '4.9'
+$script:Version     = '5.0'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1527,11 +1527,11 @@ function Build-GUI {
               <TextBlock Text="Programas instalados" FontSize="24" FontWeight="Bold" Margin="0,0,0,6"/>
               <TextBlock Text="Revisa los programas registrados en Windows." Margin="0,0,0,12"/>
               <WrapPanel Margin="0,0,0,12">
-                <TextBlock Foreground="#22C55E" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Muy liviano / Very light (menos de 100 MB)"/>
-                <TextBlock Foreground="#84CC16" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Liviano / Light (100-499 MB)"/>
-                <TextBlock Foreground="#EAB308" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Mediano / Medium (500-999 MB)"/>
-                <TextBlock Foreground="#EF4444" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Pesado / Heavy (1000 MB+)"/>
-                <TextBlock Foreground="#999999" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Sin datos / Unknown"/>
+                <TextBlock Foreground="#22C55E" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Muy liviano"/>
+                <TextBlock Foreground="#84CC16" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Liviano"/>
+                <TextBlock Foreground="#EAB308" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Mediano"/>
+                <TextBlock Foreground="#EF4444" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Pesado"/>
+                <TextBlock Foreground="#999999" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Sin datos"/>
               </WrapPanel>
             </StackPanel>
             <DockPanel Grid.Row="1" Margin="0,0,0,10">
@@ -1912,7 +1912,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 4.9: leyenda de colores por peso.' 'Gray'
+Write-Log 'Version 5.0: leyenda compacta de peso.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
