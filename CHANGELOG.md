@@ -1,3 +1,8 @@
+
+## v9.13.4 — Corrección de idioma SMART LIVE
+- Reconstrucción de tarjetas de discos al alternar ES/EN y traducción del estado de análisis.
+- Commit: `bc966fc202664ab438616b530f2b2d400fb52876`.
+
 ## v9.13.3 - LIVE individual por disco
 - Cabecera verde bilingue con icono e indicador LIVE dentro de cada tarjeta SMART.
 - Conserva actualizacion de valores sin reconstruir tarjetas. Pendiente prueba Windows.
