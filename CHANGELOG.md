@@ -491,6 +491,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ac7c9fd87ec006af9bca7d30c6a94165f008de20 -->
+### **docs: record AppX recovery test revision**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ac7c9fd87ec006af9bca7d30c6a94165f008de20)
+
 <!-- commit:34dab3c75e51c2d3fab60798a683cc540317b1e0 -->
 ### **docs: record Debloat test revision without version bump**
 
