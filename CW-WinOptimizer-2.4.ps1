@@ -2503,7 +2503,7 @@ public static class CWNativeNvme {
         $script:CWDisksTimer.Start()
     })
     $script:CWDisksTimer = New-Object Windows.Threading.DispatcherTimer
-    $script:CWDisksTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CWDisksTimer.Interval = [TimeSpan]::FromMilliseconds(200)
     $script:CWDisksTimer.Add_Tick({
         if (-not $script:CWDisksAsync.IsCompleted) { return }
         $script:CWDisksTimer.Stop()
@@ -2589,7 +2589,7 @@ public static class CWNativeNvme {
     $script:CWDisksButton.Tag='CWDebloatDynamic'
     $script:CWDisksTab.Tag=[string][char]0xE7F1
     $script:CWDisksAuto = New-Object Windows.Threading.DispatcherTimer
-    $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(10)
+    $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(1)
     $script:CWDisksAuto.Add_Tick({
         if ($script:CWDisksTab.IsSelected -and -not $script:CWDisksWorker -and $script:MainWindow.WindowState -ne 'Minimized') {
             $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
