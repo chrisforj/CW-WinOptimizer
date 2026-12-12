@@ -4285,6 +4285,44 @@ $w.Add_Closed({ $script:Token = $null })
 [void]$w.ShowDialog()
 if (-not $script:CWVerifiedPlan) { return }
 
+# Welcome transition after successful authentication.
+[xml]$cwWelcomeXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="700" Height="210" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterScreen" ShowInTaskbar="False" Topmost="True">
+  <Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="22">
+    <StackPanel>
+      <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center"/>
+      <TextBlock Text="¡Bienvenido a CW TECH!" FontSize="19" FontWeight="SemiBold" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,8,0,12"/>
+      <TextBlock x:Name="WelcomePlan" Foreground="#D4AF37" FontSize="14" HorizontalAlignment="Center"/>
+      <TextBlock Text="Autenticación exitosa" Foreground="#22C55E" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+      <TextBlock Text="Iniciando CW-WinOptimizer..." Foreground="#DDDDDD" HorizontalAlignment="Center" Margin="0,5,0,8"/>
+      <ProgressBar x:Name="WelcomeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#353535" BorderThickness="0"/>
+    </StackPanel>
+  </Border>
+</Window>
+'@
+try {
+    $cwWelcome = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwWelcomeXaml))
+    $cwWelcome.FindName('WelcomePlan').Text = 'LICENCIA ' + $script:CWVerifiedPlan
+    $cwProgress = $cwWelcome.FindName('WelcomeProgress')
+    $cwAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
+    $cwAnimation.From = 0
+    $cwAnimation.To = 100
+    $cwAnimation.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(1500))
+    $cwWelcome.Add_ContentRendered({
+        $cwProgress.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty, $cwAnimation)
+    })
+    $cwTimer = [Windows.Threading.DispatcherTimer]::new()
+    $cwTimer.Interval = [TimeSpan]::FromMilliseconds(1700)
+    $cwTimer.Add_Tick({ $cwTimer.Stop(); $cwWelcome.Close() })
+    $cwWelcome.Add_Closed({ $cwTimer.Stop() })
+    $cwTimer.Start()
+    [void]$cwWelcome.ShowDialog()
+} catch {
+    if ($cwTimer) { $cwTimer.Stop() }
+    Write-Warning 'Welcome animation unavailable; continuing startup.'
+}
+
+
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 $window.Title = $window.Title + ' | ' + $script:CWVerifiedPlan
