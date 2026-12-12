@@ -453,6 +453,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:6af05248ac9f77662e1fc1ef5d82c282375631fe -->
+### **perf: move diagnostic queries off UI thread**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+179 / -32)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/6af05248ac9f77662e1fc1ef5d82c282375631fe)
+
 <!-- commit:47a6e8d717c2418de77d441448ab7621ebd87bfa -->
 ### **perf: cache hardware identity and suspend hidden dashboard polling**
 
