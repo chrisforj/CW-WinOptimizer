@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.8'
+$script:Version     = '8.9'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2438,20 +2438,55 @@ function Build-GUI {
         $script:MusicPlayer.Volume = $sender.Value / 100
         $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
     })
-    $defaultAudio = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\Arcane.mp3'
+    $defaultAudio = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\CW-Arcane-Ambient.wav'
     if (-not (Test-Path -LiteralPath $defaultAudio -PathType Leaf)) {
         try {
-            $downloads = Join-Path $env:USERPROFILE 'Downloads'
-            $source = Join-Path $downloads 'Arcane.mp3'
-            if (Test-Path -LiteralPath $source -PathType Leaf) {
-                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($defaultAudio))
-                Copy-Item -LiteralPath $source -Destination $defaultAudio -ErrorAction Stop
-            }
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($defaultAudio))
+            $rate = 16000
+            $length = 32 * $rate
+            $tmpAudio = $defaultAudio + '.tmp'
+            $writer = [IO.BinaryWriter]::new([IO.File]::Create($tmpAudio))
+            try {
+                $writer.Write([Text.Encoding]::ASCII.GetBytes('RIFF'))
+                $writer.Write([int](36 + 2 * $length))
+                $writer.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
+                $writer.Write([int]16)
+                $writer.Write([int16]1)
+                $writer.Write([int16]1)
+                $writer.Write([int]$rate)
+                $writer.Write([int](2 * $rate))
+                $writer.Write([int16]2)
+                $writer.Write([int16]16)
+                $writer.Write([Text.Encoding]::ASCII.GetBytes('data'))
+                $writer.Write([int](2 * $length))
+                $chords = @(@(45,52,57,60),@(41,48,55,60),@(48,55,59,64),@(43,50,57,62))
+                $melody = @(69,72,76,74,67,72,77,76,71,76,79,74,69,74,77,71)
+                $tau = 2 * [Math]::PI
+                for ($i=0; $i -lt $length; $i++) {
+                    $t = $i / $rate
+                    $bar = [int][Math]::Floor($t / 8)
+                    $local = $t % 8
+                    $envPad = [Math]::Pow([Math]::Sin([Math]::PI * $local / 8),0.65)
+                    $v = 0.0
+                    foreach ($n in $chords[$bar]) {
+                        $f = 440 * [Math]::Pow(2,($n-69)/12)
+                        $v += 0.035 * $envPad * ([Math]::Sin($tau*$f*$t) + 0.22*[Math]::Sin($tau*$f*2.003*$t))
+                    }
+                    $step = [int][Math]::Floor($t/2)
+                    $p = $t % 2
+                    $f = 440 * [Math]::Pow(2,($melody[$step]-69)/12)
+                    $envNote = (1-[Math]::Exp(-12*$p))*[Math]::Exp(-2.1*$p)*[Math]::Min(1,(2-$p)*5)
+                    $v += 0.09*$envNote*([Math]::Sin($tau*$f*$p)+0.25*[Math]::Sin($tau*2*$f*$p))
+                    $fade = [Math]::Min(1,[Math]::Min($t,32-$t)*2)
+                    $writer.Write([int16]([Math]::Round(32767*$v*$fade)))
+                }
+            } finally { $writer.Dispose() }
+            Move-Item -LiteralPath $tmpAudio -Destination $defaultAudio -Force
         } catch { Write-Log ("Audio setup: " + $_.Exception.Message) 'Yellow' }
     }
     if (Test-Path -LiteralPath $defaultAudio -PathType Leaf) {
         $script:MusicPath = $defaultAudio
-        $script:MusicName = 'Arcane'
+        $script:MusicName = 'CW Arcane Ambient'
     }
     & $script:StartMusic
     $window.Add_Closed({
