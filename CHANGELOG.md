@@ -1,3 +1,10 @@
+## v7.2 – Indicador de errores
+
+- LED rojo y texto Error cuando Write-Log registra un mensaje rojo.
+- Tooltip con el último error; conserva la animación.
+- Estado persistente durante la sesión; reiniciar restablece el indicador salvo nuevos errores.
+- No detecta todos los fallos de Windows ni excepciones no registradas. Pendiente de pruebas Windows.
+
 ## v7.1 – Estado debajo del nombre
 
 - Aplica la opción 1: LED y estado debajo de la versión, alineados a la izquierda.
