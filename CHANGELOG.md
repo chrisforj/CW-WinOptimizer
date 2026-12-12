@@ -433,6 +433,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8e072a17418e7ea32d27b9055ead8df27b2825af -->
+### **fix: restore diagnostic regex syntax without replacement expansion**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+1 / -1048)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8e072a17418e7ea32d27b9055ead8df27b2825af)
+
 <!-- commit:f15d03a1caed587699d502c6ef4374b3f6c443bf -->
 ### **feat: provisional ReBAR partial evidence status and diagnostic colors**
 
