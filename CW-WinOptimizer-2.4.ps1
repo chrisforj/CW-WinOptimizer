@@ -2125,7 +2125,45 @@ Get-CWDiagnosticData'
                 $label.TextWrapping = 'Wrap'
                 $label.SetBinding([Windows.Controls.TextBlock]::ForegroundProperty,(New-Object Windows.Data.Binding -Property @{Source=$script:DiagControls[$i];Path='Foreground'})) | Out-Null
                 [void]$row.Children.Add($label)
-                [void]$panel.Children.Add($row)
+                $row.Margin = '8,5,8,5'
+                $frame = New-Object Windows.Controls.Border
+                $frame.Background = [Windows.Media.Brushes]::Transparent
+                $frame.BorderBrush = [Windows.Media.Brushes]::Transparent
+                $frame.BorderThickness = '1'
+                $frame.CornerRadius = '4'
+                $layout = New-Object Windows.Controls.Grid
+                [void]$layout.Children.Add($row)
+                $led = New-Object Windows.Controls.Border
+                $led.Width = 3
+                $led.HorizontalAlignment = 'Left'
+                $led.Margin = '1,4,0,4'
+                $led.CornerRadius = '2'
+                $led.Background = [Windows.Media.Brushes]::Gold
+                $led.Visibility = 'Collapsed'
+                $led.IsHitTestVisible = $false
+                [void]$layout.Children.Add($led)
+                $frame.Child = $layout
+                $frame.Tag = $led
+                $frame.Add_MouseEnter({
+                    param($sender,$eventArgs)
+                    $sender.Background = if ($script:IsDarkTheme) { [Windows.Media.BrushConverter]::new().ConvertFromString('#39301C') } else { [Windows.Media.BrushConverter]::new().ConvertFromString('#FFF3D1') }
+                    $sender.BorderBrush = [Windows.Media.Brushes]::Goldenrod
+                    $sender.Tag.Visibility = 'Visible'
+                    $glow = New-Object Windows.Media.Effects.DropShadowEffect
+                    $glow.Color = [Windows.Media.Colors]::Gold
+                    $glow.BlurRadius = 7
+                    $glow.ShadowDepth = 0
+                    $glow.Opacity = 0.65
+                    $sender.Tag.Effect = $glow
+                })
+                $frame.Add_MouseLeave({
+                    param($sender,$eventArgs)
+                    $sender.Background = [Windows.Media.Brushes]::Transparent
+                    $sender.BorderBrush = [Windows.Media.Brushes]::Transparent
+                    $sender.Tag.Visibility = 'Collapsed'
+                    $sender.Tag.Effect = $null
+                })
+                [void]$panel.Children.Add($frame)
                 $sep = New-Object Windows.Controls.Separator
                 $sep.Opacity = 0.3
                 [void]$panel.Children.Add($sep)
