@@ -2851,6 +2851,45 @@ public static class CWNativeNvme {
             $optCard.Child = $optLayout
             [void]$panel.Children.Add($optCard)
             $script:CWDebloatOpt = @{Title=$optTitle; Subtitle=$optSubtitle; Active=$optActive; Icon=$optIcon; Layout=$optLayout; Text=$optText}
+            $summary = New-Object Windows.Controls.StackPanel
+            $summary.Margin = '8,0,8,12'
+            $summaryGrid = New-Object Windows.Controls.Primitives.UniformGrid
+            $summaryGrid.Columns = 3
+            $summaryLabels = @()
+            $summaryValues = @()
+            foreach ($color in @('#D4AF37','#4ADE80','#F87171')) {
+                $tile = New-Object Windows.Controls.Border
+                $tile.Tag = 'CWDebloatCard'
+                $tile.CornerRadius = '10'
+                $tile.BorderThickness = '1'
+                $tile.BorderBrush = [Windows.Media.Brushes]::Goldenrod
+                $tile.Margin = '0,0,6,6'
+                $tile.Padding = '12'
+                $tileStack = New-Object Windows.Controls.StackPanel
+                $tileLabel = New-Object Windows.Controls.TextBlock
+                $tileValue = New-Object Windows.Controls.TextBlock
+                $tileValue.Tag = 'CWDebloatDynamic'
+                $tileValue.FontSize = 28
+                $tileValue.FontWeight = 'Bold'
+                $tileValue.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
+                $tileValue.Text = '-'
+                [void]$tileStack.Children.Add($tileLabel)
+                [void]$tileStack.Children.Add($tileValue)
+                $tile.Child = $tileStack
+                [void]$summaryGrid.Children.Add($tile)
+                $summaryLabels += $tileLabel
+                $summaryValues += $tileValue
+            }
+            [void]$summary.Children.Add($summaryGrid)
+            $summaryBar = New-Object Windows.Controls.ProgressBar
+            $summaryBar.Tag = 'CWDebloatDynamic'
+            $summaryBar.Height = 8
+            $summaryBar.Maximum = 100
+            $summaryBar.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#4ADE80')
+            $summaryBar.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#F87171')
+            [void]$summary.Children.Add($summaryBar)
+            [void]$panel.Children.Add($summary)
+            $script:CWDebloatSummary = @{Labels=$summaryLabels; Values=$summaryValues; Bar=$summaryBar}
             $toolbar = New-Object System.Windows.Controls.WrapPanel
             foreach ($action in @('Predeterminado','Seleccionar instaladas','Seleccionar todo','Limpiar seleccion')) {
                 $button = New-Object System.Windows.Controls.Button
@@ -3149,6 +3188,19 @@ public static class CWNativeNvme {
         }
         $installed = $script:CWDebloatInstalledCache
         $localPackages = $script:CWDebloatLocalCache
+        if ($script:CWDebloatSummary) {
+            $summaryRows = @($script:CWDebloatRows | Where-Object { $_.Package })
+            $totalCount = $summaryRows.Count
+            $installedCount = @($summaryRows | Where-Object { $installed -contains $_.Package }).Count
+            $missingCount = $totalCount - $installedCount
+            $summaryNames = if ($script:Language -eq 'en') { @('Total','Installed','Not installed') } else { @('Total','Instaladas','No instaladas') }
+            $summaryCounts = @($totalCount,$installedCount,$missingCount)
+            for ($i=0; $i -lt 3; $i++) {
+                $script:CWDebloatSummary.Labels[$i].Text = $summaryNames[$i]
+                $script:CWDebloatSummary.Values[$i].Text = [string]$summaryCounts[$i]
+            }
+            $script:CWDebloatSummary.Bar.Value = if ($totalCount -gt 0) { 100.0 * $installedCount / $totalCount } else { 0 }
+        }
         foreach ($entry in $script:CWDebloatRows) {
             if ($entry.Busy) { continue }
             $entry.Installed = $installed -contains $entry.Package
