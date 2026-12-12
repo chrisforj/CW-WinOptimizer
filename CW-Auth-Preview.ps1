@@ -32,14 +32,17 @@ function Invoke-CWAuth([bool]$signup) {
     $body = @{email=$email.Text.Trim();password=$password.Password} | ConvertTo-Json -Compress
     $password.Clear()
     $headers = @{apikey=$script:PublicKey}
+    $stage = 'Autenticación'
     try {
         $endpoint = if ($signup) { '/auth/v1/signup' } else { '/auth/v1/token?grant_type=password' }
         $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
         if ($signup) { $status.Text = 'Si corresponde, revisá tu correo para confirmar el registro.'; return }
         $script:Token = $response.access_token
         if (-not $script:Token) { throw 'No session' }
+        $stage = 'Consulta de licencia'
         $headers.Authorization = 'Bearer '+$script:Token
-        $license = @(Invoke-RestMethod -Uri ($script:Base+'/rest/v1/licenses?select=plan,active,expires_at') -Headers $headers -TimeoutSec 15 -ErrorAction Stop)
+        $rawLicense = Invoke-RestMethod -Uri ($script:Base+'/rest/v1/licenses?select=plan,active,expires_at') -Headers $headers -TimeoutSec 15 -ErrorAction Stop
+        $license = @($rawLicense)
         if ($license.Count -ne 1) { throw 'No license' }
         $l = $license[0]
         $valid = $l.active -and ($null -eq $l.expires_at -or [DateTimeOffset]::Parse($l.expires_at) -gt [DateTimeOffset]::UtcNow)
@@ -47,7 +50,9 @@ function Invoke-CWAuth([bool]$signup) {
         $login.IsEnabled = $false
         $register.IsEnabled = $false
         $logout.IsEnabled = $true
-    } catch { $script:Token = $null; $status.Text = 'No se pudo autenticar o consultar la licencia. Revisá los datos y la conexión.' }
+    } catch { $script:Token = $null; $code = ''
+        if ($_.Exception.Response) { $code = ' HTTP ' + [int]$_.Exception.Response.StatusCode }
+        $status.Text = $stage + ': ' + $code + ' - ' + $_.Exception.Message }
 }
 $login.Add_Click({ Invoke-CWAuth $false })
 $register.Add_Click({ Invoke-CWAuth $true })
