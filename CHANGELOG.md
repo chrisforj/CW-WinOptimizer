@@ -449,6 +449,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:de45dc9a90dd4b6c7bd9864dd2c125b1ffb4dfcc -->
+### **docs: record diagnostic auto refresh and monitor fix**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/de45dc9a90dd4b6c7bd9864dd2c125b1ffb4dfcc)
+
 <!-- commit:d00311dd6d28fb626bb64407930076a060345e83 -->
 ### **fix: isolate monitor detection errors and match display interface IDs**
 
