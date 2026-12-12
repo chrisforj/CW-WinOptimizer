@@ -1,3 +1,9 @@
+## v7.6 – Estado bilingüe
+
+- Diferencia Error detectado / Error detected de Error simulado / Simulated error.
+- Prioriza errores reales y conserva animación y estado normal.
+- Pendiente de pruebas en Windows.
+
 ## v7.5 – Prueba LED
 
 - Botón Probar LED / Test LED junto al estado.
