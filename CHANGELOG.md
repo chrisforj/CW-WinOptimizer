@@ -1,3 +1,11 @@
+## v5.6 – Detección externa
+
+- Inventario persistente de programas registrados en Windows.
+- Comparación al iniciar y cada 60 segundos mientras la aplicación está abierta.
+- Candidatos de desinstalación pendientes de verificar; deduplicación por nombre y versión.
+- No detecta eliminaciones anteriores al primer inventario ni garantiza distinguir cambios de nombre durante actualizaciones.
+- Pendiente de pruebas Windows.
+
 ## v5.5 – Diagnóstico de historial
 
 - Inicializa el archivo JSON sin sobrescribir historial existente.
