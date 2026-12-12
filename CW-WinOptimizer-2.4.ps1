@@ -1,6 +1,6 @@
-# =============================================================================
+﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 8.0 | Tooltip de estado
+#  Version 9.4 | Correcciones visuales
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.3'
+$script:Version     = '9.4'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -815,6 +815,7 @@ function Update-SystemDashboard {
         Set-DashboardValue -Name 'WindowsInfo' -Value $data.Windows
         Set-DashboardValue -Name 'CpuTemp' -Value $(if ($null -ne $data.CpuTemp) { "$($data.CpuTemp) °C" } else { 'Sensor no disponible' })
         Set-DashboardValue -Name 'GpuTemp' -Value $(if ($null -ne $data.GpuTemp) { "$($data.GpuTemp) °C" } else { 'Sensor no disponible' })
+        Set-DashboardValue -Name 'CpuSensorStatus' -Value $(if ($null -ne $data.CpuTemp) { if ($script:Language -eq 'en') { 'Sensor detected' } else { 'Sensor detectado' } } else { if ($script:Language -eq 'en') { 'Compatible sensor required' } else { 'Requiere sensor compatible' } })
         $temperatureList = $script:DashboardControls['TemperatureList']
         if ($temperatureList) {
             $temperatureList.Items.Clear()
@@ -923,7 +924,7 @@ function Set-CWLanguage {
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'
-        'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'
+        'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'; 'Sensor detectado'='Sensor detected'
         'HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)'='TEMPERATURE HISTORY (LAST 30 READINGS)'; 'CPU: dorado   |   GPU: naranja'='CPU: gold   |   GPU: orange'
         'TODAS LAS TEMPERATURAS DETECTADAS'='ALL DETECTED TEMPERATURES'; 'TODOS LOS SENSORES DETECTADOS'='ALL DETECTED SENSORS'; 'Componente'='Component'; 'Sensor'='Sensor'; 'Lectura'='Reading'
         'Se muestran las lecturas que exponga el hardware y LibreHardwareMonitor: temperaturas, carga, frecuencia, ventiladores, potencia y voltaje, si están disponibles.'='Hardware and LibreHardwareMonitor readings are shown when available: temperatures, load, clocks, fans, power and voltage.'
@@ -1515,7 +1516,7 @@ function Build-GUI {
                   <StackPanel><TextBlock Text="TARJETA GRAFICA" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="GpuName" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,7,0,4"/><TextBlock Text="Temperatura GPU" Foreground="#AAAAAA"/><TextBlock x:Name="GpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="18" FontWeight="Bold"/></StackPanel>
                 </Border>
                 <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
-                  <StackPanel><TextBlock Text="TEMPERATURA CPU" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,7,0,4"/><TextBlock Text="Requiere sensor compatible" Foreground="#AAAAAA"/></StackPanel>
+                  <StackPanel><TextBlock Text="TEMPERATURA CPU" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,7,0,4"/><TextBlock x:Name="CpuSensorStatus" Text="Requiere sensor compatible" Foreground="#AAAAAA"/></StackPanel>
                 </Border>
               </UniformGrid>
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
@@ -1667,7 +1668,7 @@ function Build-GUI {
             $logoControl.Source = $bitmap
         } catch { Write-Log "No se pudo cargar el logo: $($_.Exception.Message)" 'Yellow' }
     }
-    foreach ($name in @('CpuName','CpuLoad','CpuLoadBar','RamInfo','RamInfoBar','GpuName','GpuTemp','CpuTemp','Motherboard','WindowsInfo','TempChart','TemperatureList')) {
+    foreach ($name in @('CpuName','CpuLoad','CpuLoadBar','RamInfo','RamInfoBar','GpuName','GpuTemp','CpuTemp','CpuSensorStatus','Motherboard','WindowsInfo','TempChart','TemperatureList')) {
         $script:DashboardControls[$name] = $window.FindName($name)
     }
 
@@ -2533,7 +2534,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 8.0: tooltip de estado.' 'Gray'
+Write-Log "Version $script:Version : correcciones visuales y sensores." 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
