@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 7.7 | Estado final
+#  Version 7.8 | Diagnostico
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '7.7'
+$script:Version     = '7.8'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -86,6 +86,8 @@ function Write-Log {
     param([string]$Message, [string]$Color = 'White')
     if ($Color -eq 'Red' -or ($Color -eq 'Yellow' -and $Message -match '^(?:No se pudo|No se pudieron|Aviso leyendo sensores|Aviso al consultar hardware|Error actualizando dashboard|History initialization:|History:|Inventory:|WARN: no se pudo)')) {
         $script:ActivityLastError = $Message
+        $component = if ($Message -match 'sensor|temperatur|hardware|dashboard') { 'Hardware / Sensors' } elseif ($Message -match 'winget|uninstall|desinstal|History|Inventory') { 'Programs / Programas' } else { 'General' }
+        $script:ActivityErrors = @(@($script:ActivityErrors | Where-Object { $_ }) + [PSCustomObject]@{ Date = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'); Severity = $Color; Component = $component; Message = $Message } | Select-Object -Last 100)
     }
     $line = "[$((Get-Date).ToString('HH:mm:ss'))] $Message"
     if ($script:LogBox) {
@@ -2243,6 +2245,46 @@ function Build-GUI {
     $script:ActivityLed.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $pulse)
     $script:ActivityTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:ActivityTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ShowActivityDiagnostics = {
+        if (-not $script:ActivityLastError) { return }
+        $en = $script:Language -eq 'en'
+        $dialog = New-Object System.Windows.Window
+        $dialog.Title = if ($en) { 'Error diagnostics' } else { 'Diagnostico de errores' }
+        $dialog.Width = 650
+        $dialog.Height = 420
+        $dialog.Owner = $script:MainWindow
+        $dialog.WindowStartupLocation = 'CenterOwner'
+        $panel = New-Object System.Windows.Controls.DockPanel
+        $panel.Margin = '16'
+        $buttons = New-Object System.Windows.Controls.StackPanel
+        $buttons.Orientation = 'Horizontal'
+        [System.Windows.Controls.DockPanel]::SetDock($buttons, 'Bottom')
+        $copy = New-Object System.Windows.Controls.Button
+        $copy.Content = if ($en) { 'Copy errors' } else { 'Copiar errores' }
+        $copy.Padding = '12,6'
+        $close = New-Object System.Windows.Controls.Button
+        $close.Content = if ($en) { 'Close' } else { 'Cerrar' }
+        $close.Padding = '12,6'
+        $close.IsCancel = $true
+        [void]$buttons.Children.Add($copy)
+        [void]$buttons.Children.Add($close)
+        [void]$panel.Children.Add($buttons)
+        $details = New-Object System.Windows.Controls.TextBox
+        $details.IsReadOnly = $true
+        $details.TextWrapping = 'Wrap'
+        $details.VerticalScrollBarVisibility = 'Auto'
+        $details.Margin = '0,0,0,12'
+        $details.Text = (@($script:ActivityErrors | Sort-Object Date -Descending | ForEach-Object {
+            $severity = if ($_.Severity -eq 'Red') { 'Error' } elseif ($en) { 'Warning' } else { 'Advertencia' }
+            "$($_.Date) | $severity | $($_.Component)" + [Environment]::NewLine + $_.Message
+        }) -join ([Environment]::NewLine + [Environment]::NewLine))
+        $copy.Add_Click({ try { [System.Windows.Clipboard]::SetText($details.Text) } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) } }.GetNewClosure())
+        [void]$panel.Children.Add($details)
+        $dialog.Content = $panel
+        [void]$dialog.ShowDialog()
+    }
+    $script:ActivityLed.Add_MouseLeftButtonUp({ & $script:ShowActivityDiagnostics })
+    $window.FindName('ActivityStatus').Add_MouseLeftButtonUp({ & $script:ShowActivityDiagnostics })
     $script:ActivityTimer.Add_Tick({
         $status = $script:MainWindow.FindName('ActivityStatus')
         if ($status) {
@@ -2250,6 +2292,8 @@ function Build-GUI {
                 $detail = $script:ActivityLastError
                 $status.Text = if ($script:Language -eq 'en') { 'Error detected' } else { 'Error detectado' }
                 $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::DarkRed }
+                $status.Cursor = [System.Windows.Input.Cursors]::Hand
+                $script:ActivityLed.Cursor = [System.Windows.Input.Cursors]::Hand
                 $status.ToolTip = $detail
                 $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::Red
                 $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::Red
@@ -2258,6 +2302,8 @@ function Build-GUI {
                 $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::LimeGreen
                 $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::LimeGreen
                 $script:ActivityLed.ToolTip = 'En funcionamiento / Running'
+                $status.Cursor = [System.Windows.Input.Cursors]::Arrow
+                $script:ActivityLed.Cursor = [System.Windows.Input.Cursors]::Arrow
                 $status.ToolTip = $null
                 $status.Text = if ($script:Language -eq 'en') { 'Running' } else { 'En funcionamiento' }
                 $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::LightGreen } else { [System.Windows.Media.Brushes]::ForestGreen }
@@ -2287,7 +2333,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 7.7: estado final.' 'Gray'
+Write-Log 'Version 7.8: diagnostico.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
