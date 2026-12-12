@@ -2293,3 +2293,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Commit: `b5d743630771e324449b4180780c35ba615172e7`.
 
 - Insignia de licencia verificada en cabecera principal: PRO dorada y FREE gris. Commit `20227e5056e8a4d341ae165bbc0ee143829238a2`. Pendiente prueba visual en Windows.
+
+- Pantalla de bienvenida Black & Gold tras autenticación, licencia dinámica y barra animada de transición. Commit `b2080bfdfb1f4df73c75b5a4ed90955a3faa8c26`. Pendiente prueba Windows.
