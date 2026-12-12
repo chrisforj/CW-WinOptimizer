@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 4.2 | Correccion de sintaxis
+#  Version 4.3 | Revision de residuos
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '4.2'
+$script:Version     = '4.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1736,7 +1736,7 @@ function Build-GUI {
     $window.FindName('BtnScanPrograms').Add_Click({
         $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')
         $script:InstalledPrograms = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object {
-            [pscustomobject]@{Name=[string]$_.DisplayName; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; Date=[string]$_.InstallDate; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove}
+            [pscustomobject]@{Name=[string]$_.DisplayName; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; Date=[string]$_.InstallDate; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation}
         } | Sort-Object Name,Version,Publisher -Unique)
         $script:ProgramSearch.Text = ''
         $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
@@ -1770,6 +1770,27 @@ function Build-GUI {
                 if ($arguments) { $params.ArgumentList = $arguments }
                 $process = Start-Process @params
                 Write-Log "Uninstall: $($app.Name) - Exit code: $($process.ExitCode)" 'Gray'
+                if ($process.ExitCode -eq 0 -and $app.RegistryPath -and (Test-Path -LiteralPath $app.RegistryPath)) {
+                    $entry = Get-ItemProperty -LiteralPath $app.RegistryPath -ErrorAction Stop
+                    $nativeKey = (Get-Item -LiteralPath $app.RegistryPath -ErrorAction Stop).Name
+                    if ($nativeKey -match '^HKEY_(LOCAL_MACHINE|CURRENT_USER)\\SOFTWARE\\(?:WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Uninstall\\[^\\]+$' -and $entry.DisplayName -eq $app.Name -and $entry.UninstallString -eq $app.Uninstall -and $entry.SystemComponent -ne 1 -and $entry.NoRemove -ne 1 -and -not $entry.WindowsInstaller -and -not $entry.ParentKeyName) {
+                        $prompt = if ($script:Language -eq 'en') { 'Possible leftover uninstall entry. Remove only if the program is fully uninstalled? A registry backup will be saved.' } else { 'Posible registro residual de desinstalacion. Eliminar solo si el programa ya no esta instalado? Se guardara una copia del registro.' }
+                        if ([System.Windows.MessageBox]::Show(($prompt + [Environment]::NewLine + $nativeKey),'CW-WinOptimizer','YesNo','Warning') -eq 'Yes') {
+                            $backupDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'CW-WinOptimizer-RegistryBackups'
+                            New-Item -ItemType Directory -Path $backupDir -Force -ErrorAction Stop | Out-Null
+                            $backup = Join-Path $backupDir ([guid]::NewGuid().ToString() + '.reg')
+                            & (Join-Path $env:SystemRoot 'System32\reg.exe') export $nativeKey $backup /y | Out-Null
+                            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $backup -PathType Leaf)) { throw 'Registry backup failed; cleanup cancelled' }
+                            $children = @(Get-ChildItem -LiteralPath $app.RegistryPath -ErrorAction Stop)
+                            if ($children.Count -ne 0) { throw 'Registry entry contains subkeys; cleanup skipped' }
+                            Remove-Item -LiteralPath $app.RegistryPath -ErrorAction Stop
+                            Write-Log "Registry backup: $backup" 'Green'
+                        }
+                    }
+                }
+                if ($app.InstallLocation -and (Test-Path -LiteralPath $app.InstallLocation -PathType Container)) {
+                    Write-Log "Possible remaining folder (review only): $($app.InstallLocation)" 'Yellow'
+                }
             } catch { Write-Log "$($app.Name): $($_.Exception.Message)" 'Yellow' }
         }
         $script:MainWindow.FindName('BtnScanPrograms').RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
@@ -1840,7 +1861,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 4.2: correccion de sintaxis del desinstalador.' 'Gray'
+Write-Log 'Version 4.3: revision de residuos y copia del registro.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
