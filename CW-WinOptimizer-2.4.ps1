@@ -3,7 +3,7 @@
 #  Version 2.4 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
-#     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer.ps1
+#     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
 #
 #  PARA EJECUTARLO CON UNA LINEA (estilo Chris Titus WinUtil):
 #     1) Sube este .ps1 a GitHub (raw) o a tu servidor web.
