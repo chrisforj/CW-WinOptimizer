@@ -575,6 +575,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ebd92c919c56f88e37f5a9221b17900b9f283ade -->
+### **docs: record SMART UI 2 revision**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ebd92c919c56f88e37f5a9221b17900b9f283ade)
+
 <!-- commit:685a56bc2f93bc0ef2ed740f2b437b93f83e22fe -->
 ### **docs: record BOM fix**
 
