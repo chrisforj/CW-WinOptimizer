@@ -453,6 +453,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:239ae683f03d4cee326a3e7d9826da7a937f20d4 -->
+### **feat: gold LED hover and selected sidebar indicator**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+19 / -3)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/239ae683f03d4cee326a3e7d9826da7a937f20d4)
+
 <!-- commit:6af05248ac9f77662e1fc1ef5d82c282375631fe -->
 ### **perf: move diagnostic queries off UI thread**
 
