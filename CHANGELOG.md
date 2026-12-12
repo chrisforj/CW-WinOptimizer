@@ -433,6 +433,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:af9d3297110db4894f81ce8fe5882e0ef7bc8503 -->
+### **feat: combine monitor identity and current mode in one diagnostic row**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+36 / -12)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/af9d3297110db4894f81ce8fe5882e0ef7bc8503)
+
 <!-- commit:8e072a17418e7ea32d27b9055ead8df27b2825af -->
 ### **fix: restore diagnostic regex syntax without replacement expansion**
 
