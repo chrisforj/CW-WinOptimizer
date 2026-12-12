@@ -375,6 +375,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:df1ba45ac9f1d001940e76f5fef97cf8f454a3d5 -->
+### **docs: register v9.6.3 update dialog**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/df1ba45ac9f1d001940e76f5fef97cf8f454a3d5)
+
 <!-- commit:dffb2896b9838666ee2a3873ab2e745b1621d709 -->
 ### **docs: register v9.6.2 duplicate fragment repair**
 
