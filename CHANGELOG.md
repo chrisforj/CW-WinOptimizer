@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:11f79e00198e93b8532a001ee0460ce6a3e280f0 -->
+### **docs: record CWTECH banner correction v3.5**
+
+- `~ CHANGELOG.md` (+9 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/11f79e00198e93b8532a001ee0460ce6a3e280f0)
+
 ## v3.5 – Corregir banner de consola CWTECH
 
 - Se eliminó el bloque ASCII duplicado que se había insertado junto a la función del banner.
