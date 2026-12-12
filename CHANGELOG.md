@@ -2223,3 +2223,7 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 ## v9.13.4 — Idioma del plan de energía
 - Traducción explícita de la casilla PowerHighPerf sin cambiar su selección.
 - Commit: `5ad2722231e9b99df5baf0ac474d8df3925b3570`.
+
+## v9.13.4 — Audio nativo y silencio
+- Reproducción WAV sin Windows Media Player; silencio mediante pausa y reanudación de la pista.
+- Commit: `a3c125fe63ded64172930a804fafcabb9855df45`.
