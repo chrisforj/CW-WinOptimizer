@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.7 – Corregir actualización al elevar permisos
+
+- Se corrigió la autoelevación para volver a descargar el script con un parámetro `nocache` único y una solicitud sin caché.
+- Se elimina el riesgo de que la ventana elevada vuelva a iniciar una copia anterior del optimizador.
+- Se corrigió el mensaje de inicio para mostrar `$script:Version` correctamente.
+- Se mantiene el archivo UTF-8 sin BOM.
+
+
+
 <!-- commit:29d460e041a901b03bba491b114d42a900bc06ae -->
 ### **docs: record v3.6 BOM removal**
 
