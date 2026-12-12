@@ -1796,6 +1796,14 @@ function Build-GUI {
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
             <TextBlock Text="SSD / HDD - SMART" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
             <Button x:Name="BtnCWScanDisks" Content="ACTUALIZAR / REFRESH" HorizontalAlignment="Left" Padding="12,8" Margin="0,12,0,12"/>
+            <Border Background="#1C1C1C" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+              <DockPanel LastChildFill="True">
+                <Border DockPanel.Dock="Right" Background="#193B2C" CornerRadius="8" Padding="8,3" VerticalAlignment="Center">
+                  <TextBlock x:Name="CWDisksLiveBadge" Text="&#x25CF; LIVE" Foreground="#54C98B" FontSize="11" FontWeight="SemiBold"/>
+                </Border>
+                <TextBlock x:Name="CWDisksLiveTitle" Text="MONITOREO EN TIEMPO REAL" Foreground="#54C98B" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
             <TextBlock x:Name="CWDisksStatus" TextWrapping="Wrap"/>
             <StackPanel x:Name="CWDisksCards"/>
           </StackPanel></ScrollViewer>
@@ -2420,6 +2428,11 @@ Get-CWDiagnosticData'
     $btnUndoAll     = $window.FindName('BtnUndoAll')
     $btnBloatAll    = $window.FindName('BtnBloatAll')
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
+    $script:CWDisksLiveTitle = $window.FindName('CWDisksLiveTitle')
+    $script:CWDisksLiveBadge = $window.FindName('CWDisksLiveBadge')
+    $script:CWDisksLiveTitle.Tag = 'CWDebloatDynamic'
+    $script:CWDisksLiveBadge.Tag = 'CWDebloatDynamic'
+    $script:CWDisksLiveBadge.Text = '...'
     $script:CWDisksCards = $window.FindName('CWDisksCards')
     $script:CWDisksStatus = $window.FindName('CWDisksStatus')
     $script:CWDisksButton = $window.FindName('BtnCWScanDisks')
@@ -2510,12 +2523,15 @@ public static class CWNativeNvme {
             $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync))
             $script:CWDisksLastRows = $rows
             $script:CWDisksReadAt = Get-Date
+            $script:CWDisksLiveBadge.Text = ([string][char]0x25CF) + " LIVE"
+            $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
             Render-CWDisks
-        } catch { $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
+        } catch { $script:CWDisksLiveBadge.Text = "OFF"; $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed; $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
         finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
     })
     function script:Render-CWDisks {
         $en = $script:Language -eq 'en'
+        $script:CWDisksLiveTitle.Text = ([string][char]0x25A3) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
         $script:CWDisksButton.Content = if ($en) {'REFRESH'} else {'ACTUALIZAR'}
         $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
         if ($null -eq $script:CWDisksLastRows) { return }
