@@ -788,7 +788,7 @@ function Set-CWLanguage {
             'INICIO'='INICIO'; 'PANEL DEL SISTEMA'='PANEL DEL SISTEMA'; 'Privacidad'='Privacidad'; 'Desbloat'='Desbloat'; 'Gaming'='Gaming'; 'Servicios'='Servicios'; 'Informes'='Informes'; 'Info'='Info'
             'PROCESADOR'='PROCESADOR'; 'MEMORIA RAM'='MEMORIA RAM'; 'TARJETA GRAFICA'='TARJETA GRAFICA'; 'TEMPERATURA CPU'='TEMPERATURA CPU'; 'PLACA MADRE'='PLACA MADRE'; 'SISTEMA OPERATIVO'='SISTEMA OPERATIVO'
             'Uso de CPU'='Uso de CPU'; 'Uso de memoria fisica'='Uso de memoria fisica'; 'Temperatura GPU'='Temperatura GPU'; 'Sensor no disponible'='Sensor no disponible'
-            'TODAS LAS TEMPERATURAS DETECTADAS'='TODOS LOS SENSORES DETECTADOS'; 'Componente'='Componente'; 'Sensor'='Sensor'; 'Lectura'='Lectura'
+            'TODOS LOS SENSORES DETECTADOS'='TODOS LOS SENSORES DETECTADOS'; 'Componente'='Componente'; 'Sensor'='Sensor'; 'Lectura'='Lectura'
             'INFORME DEL SISTEMA'='INFORME DEL SISTEMA'; 'EXPORTAR INFORME HTML'='EXPORTAR INFORME HTML'; 'Marcar todo'='Marcar todo'; 'Desmarcar todo'='Desmarcar todo'
             'APLICAR SELECCION'='APLICAR SELECCION'; 'DESHACER SELECCION'='DESHACER SELECCION'; 'Deshacer todo (registro)'='Deshacer todo (registro)'
             'Desinstalar TODO bloat'='Desinstalar TODO bloat'; 'LIMPIAR TEMPORALES'='LIMPIAR TEMPORALES'
@@ -1072,7 +1072,7 @@ function Build-GUI {
                       <GridViewColumn Header="Lectura" DisplayMemberBinding="{Binding Temperature}" Width="105"/>
                     </GridView></ListView.View>
                   </ListView>
-                  <TextBlock Text="Se muestran todos los sensores térmicos que exponga el hardware y LibreHardwareMonitor (CPU, GPU, hotspot, placa madre, VRM, RAM y discos, si están disponibles)." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                  <TextBlock Text="Se muestran las lecturas que exponga el hardware y LibreHardwareMonitor: temperaturas, carga, frecuencia, ventiladores, potencia y voltaje, si están disponibles." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,7,0,0"/>
                 </StackPanel>
               </Border>
               <TextBlock Text="Las lecturas se actualizan automaticamente cada 1 segundo. Las temperaturas requieren LibreHardwareMonitorLib.dll compatible." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="5,8,5,0"/>
