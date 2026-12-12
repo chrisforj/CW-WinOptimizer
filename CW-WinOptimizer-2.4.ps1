@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 3.6 | Banner CWTECH: se elimina el dibujo duplicado que confundia la W
+#  Version 3.7 | Banner CWTECH: se elimina el dibujo duplicado que confundia la W
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -19,8 +19,8 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     if ($PSCommandPath) {
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     } else {
-        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1'
-        $adminArgs = "-NoProfile -ExecutionPolicy Bypass -Command `"irm '$rawScript' | iex`""
+        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1?nocache=' + [guid]::NewGuid().ToString()
+        $adminArgs = "-NoProfile -ExecutionPolicy Bypass -Command `"$rawScript = '$rawScript'; $scriptText = (Invoke-WebRequest -UseBasicParsing -Uri $rawScript -Headers @{'Cache-Control'='no-cache'}).Content; $scriptText = $scriptText.TrimStart([char]0xFEFF); Invoke-Expression $scriptText`""
     }
     Start-Process powershell.exe -ArgumentList $adminArgs -Verb RunAs
     exit
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '3.6'
+$script:Version     = '3.7'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1645,8 +1645,8 @@ function Build-GUI {
 # -----------------------------------------------------------------------------
 $script:Catalog = Get-Catalog
 $window = Build-GUI
-Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 3.6: banner CWTECH unico; W claramente diferenciada y sin dibujo duplicado.' 'Gray'
+Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
+Write-Log 'Version 3.7: banner CWTECH unico; W claramente diferenciada y sin dibujo duplicado.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
