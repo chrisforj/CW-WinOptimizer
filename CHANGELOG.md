@@ -1,3 +1,9 @@
+## v5.1 – Leyenda bilingüe
+
+- Ejemplos de peso junto a los cinco indicadores.
+- Traducciones ES/EN integradas en Set-CWLanguage, con separadores decimales de los ejemplos adaptados.
+- Pendiente de validación visual en Windows.
+
 ## v5.0 – Leyenda compacta
 
 - Cinco indicadores compactos en español, sin rangos ni texto bilingüe duplicado.
