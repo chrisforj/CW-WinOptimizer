@@ -444,6 +444,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:d00311dd6d28fb626bb64407930076a060345e83 -->
+### **fix: isolate monitor detection errors and match display interface IDs**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+23 / -13)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/d00311dd6d28fb626bb64407930076a060345e83)
+
 <!-- commit:eb8a8b0aa80afbf3c226c4f7cc5809b544a79ba4 -->
 ### **docs: record automatic firmware mode detection**
 
