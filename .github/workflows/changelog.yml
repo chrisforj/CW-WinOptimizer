@@ -17,7 +17,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Generar historial por actualización
+      - name: Generar historial por cada commit
         uses: actions/github-script@v7
         with:
           script: |
@@ -42,35 +42,41 @@ jobs:
             );
             const blocks = [];
 
-            for (const commit of commits) {
-              if (existing.has(commit.id)) continue;
+            for (const pushedCommit of commits) {
+              if (existing.has(pushedCommit.id)) continue;
 
-              const lines = (commit.message || 'Actualización sin descripción').split('\n');
-              const subject = lines[0].trim();
-              const details = lines.slice(1).map(line => line.trim()).filter(Boolean);
+              // Consultar el commit a GitHub para obtener archivos y estadísticas fiables.
+              const response = await github.rest.repos.getCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: pushedCommit.id
+              });
+              const commit = response.data;
+              const messageLines = (commit.commit.message || 'Actualización sin descripción').split('\n');
+              const subject = messageLines[0].trim();
+              const description = messageLines.slice(1).map(line => line.trim()).filter(Boolean);
               const versionMatch = subject.match(/^(v?\d+\.\d+\.\d+)\s*[-–:]\s*(.+)$/i);
-              const title = versionMatch
+              const heading = versionMatch
                 ? `**${versionMatch[1]} – ${versionMatch[2]}**`
                 : `**${subject}**`;
 
-              const date = (commit.timestamp || new Date().toISOString()).slice(0, 10);
-              const files = [
-                ...(commit.added || []).map(name => `+ ${name}`),
-                ...(commit.modified || []).map(name => `~ ${name}`),
-                ...(commit.removed || []).map(name => `- ${name}`)
-              ];
+              const date = (commit.commit.author?.date || commit.commit.committer?.date || new Date().toISOString()).slice(0, 10);
+              const fileLines = (commit.files || []).map(item => {
+                const symbol = item.status === 'added' ? '+' : item.status === 'removed' ? '-' : '~';
+                const stats = `(+${item.additions || 0} / -${item.deletions || 0})`;
+                return `- \`${symbol} ${item.filename}\` ${stats}`;
+              });
 
-              const bullets = details.length
-                ? details.map(line => `- ${line.replace(/^[-*]\s*/, '')}`).join('\n')
-                : files.length
-                  ? files.map(name => `- Archivo: \`${name}\``).join('\n')
+              const detailLines = description.map(line => `- ${line.replace(/^[-*]\s*/, '')}`);
+              const bullets = detailLines.length
+                ? detailLines.join('\n')
+                : fileLines.length
+                  ? fileLines.join('\n')
                   : '- Actualización registrada.';
 
-              const shortSha = commit.id.slice(0, 7);
-              const commitUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/commit/${commit.id}`;
-
+              const commitUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/commit/${pushedCommit.id}`;
               blocks.push(
-                `<!-- commit:${commit.id} -->\n### ${title}\n\n${bullets}\n\n- **Fecha:** ${date}\n- [Ver cambios completos](${commitUrl})\n`
+                `<!-- commit:${pushedCommit.id} -->\n### ${heading}\n\n${bullets}\n\n- **Fecha:** ${date}\n- **Archivos modificados:** ${(commit.files || []).length}\n- [Ver cambios completos](${commitUrl})\n`
               );
             }
 
