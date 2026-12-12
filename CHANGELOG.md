@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:fffb5e321a7e8f0b0bb47acd5da0cded39c8cbab -->
+### **fix: make elevated cache-bypass command robust**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+3 / -1)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/fffb5e321a7e8f0b0bb47acd5da0cded39c8cbab)
+
 <!-- commit:7ee57b8ac0f54cc914208c5b59eb7d8e048702ca -->
 ### **docs: record v3.7 elevation cache fix**
 
