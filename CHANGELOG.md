@@ -554,6 +554,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:cc3f7e9520b4e6e5f364ae08cfecec8060b78211 -->
+### **docs: record disk analyzer and install queue**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/cc3f7e9520b4e6e5f364ae08cfecec8060b78211)
+
 <!-- commit:b18c13e8b1a34441ee0ac166a9dc628fc98ac79e -->
 ### **docs: record Debloat action label fix**
 
