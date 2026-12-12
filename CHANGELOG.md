@@ -526,6 +526,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:82a862df7fc6010011de7358c704527ed9b4267e -->
+### **docs: record Debloat percentage layout**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/82a862df7fc6010011de7358c704527ed9b4267e)
+
 <!-- commit:094cba45c339f5da0484a961ce43a66526a3b57b -->
 ### **docs: record multivendor sensor changes**
 
