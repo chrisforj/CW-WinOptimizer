@@ -433,6 +433,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:376b56408be2db6d0534eaf0bd457c2b301f4cfc -->
+### **docs: record advanced diagnostics development**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/376b56408be2db6d0534eaf0bd457c2b301f4cfc)
+
 <!-- commit:564124cb7ab75c364dffe48eb6fe3377f2c4e51f -->
 ### **feat: diagnostic rows with status colors and TPM BIOS fallback**
 
