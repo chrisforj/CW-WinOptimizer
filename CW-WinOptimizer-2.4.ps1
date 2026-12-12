@@ -1163,13 +1163,20 @@ function Set-CWTheme {
     $flagCanvases = @($flagButtons | ForEach-Object {
         if ($_.Content -is [System.Windows.Controls.Canvas]) { $_.Content }
     })
+    # Excluir el Canvas Y todos sus elementos internos (rectangulos/poligonos).
+    # Si solo se excluye el Canvas, el tema claro puede reemplazar su fondo azul/rojo.
+    $flagVisuals = @()
+    foreach ($flagCanvas in $flagCanvases) {
+        $flagVisuals += $flagCanvas
+        $flagVisuals += @(Get-CWVisualChildren -Parent $flagCanvas)
+    }
 
     # Reaplica los colores desde una paleta fija. No consulta el color anterior:
     # así los cambios repetidos entre temas no acumulan colores incorrectos.
     foreach ($control in @(Get-CWVisualChildren -Parent $Window)) {
         if ($null -eq $control) { continue }
         if (@($flagButtons | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
-        if (@($flagCanvases | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
+        if (@($flagVisuals | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
 
         if ($control -is [System.Windows.Controls.TextBlock]) {
             $control.Foreground = $brushConverter.ConvertFromString($fg)
