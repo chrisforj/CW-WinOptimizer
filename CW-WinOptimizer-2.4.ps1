@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.7 | Correccion JSON
+#  Version 5.8 | Opciones de recuperacion
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.7'
+$script:Version     = '5.8'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1838,13 +1838,56 @@ function Build-GUI {
                 $button.Add_Click({
                     param($sender,$eventArgs)
                     $item = $sender.Tag
-                    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
-                    if (-not $winget) { [void][System.Windows.MessageBox]::Show('WinGet unavailable / WinGet no disponible'); return }
-                    if ($item.Name -match '[\x00-\x1F"]') { return }
-                    try {
-                        $result = & $winget.Source search --name $item.Name --exact --source winget --disable-interactivity 2>&1 | Out-String
-                        [void][System.Windows.MessageBox]::Show($result,'WinGet - verify package / verificar paquete')
-                    } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+                    $name = ([string]$item.Name -replace '\s+(?:version|v)\s*\d[\d.]*\s*$','').Trim()
+                    if (-not $name -or $name -match '[\x00-\x1F"]') { return }
+                    $choice = New-Object System.Windows.Window
+                    $choice.Title = 'Recovery / Recuperacion'
+                    $choice.Width = 440; $choice.SizeToContent = 'Height'; $choice.WindowStartupLocation = 'CenterScreen'
+                    $choice.Background = '#101722'
+                    $stack = New-Object System.Windows.Controls.StackPanel
+                    $stack.Margin = '16'
+                    $english = $script:Language -eq 'en'
+                    $title = New-Object System.Windows.Controls.TextBlock
+                    $title.Text = $name; $title.Foreground = '#D4AF37'; $title.FontSize = 18; $title.TextWrapping = 'Wrap'; $title.Margin = '0,0,0,12'
+                    [void]$stack.Children.Add($title)
+                    foreach ($mode in @('winget','web','local')) {
+                        $btn = New-Object System.Windows.Controls.Button
+                        $btn.Tag = @{Mode=$mode;Name=$name}
+                        $btn.Margin = '0,0,0,8'; $btn.Padding = '12,8'
+                        $btn.Content = switch ($mode) {
+                            'winget' { if ($english) { 'Search WinGet' } else { 'Buscar en WinGet' } }
+                            'web' { if ($english) { 'Search for official website' } else { 'Buscar pagina oficial' } }
+                            'local' { if ($english) { 'Locate local installer' } else { 'Seleccionar instalador local' } }
+                        }
+                        $btn.Add_Click({
+                            param($sender,$eventArgs)
+                            $data = $sender.Tag
+                            try {
+                                switch ($data.Mode) {
+                                    'winget' {
+                                        $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
+                                        $result = & $winget.Source search --name $data.Name --source winget --disable-interactivity 2>&1 | Out-String
+                                        [void][System.Windows.MessageBox]::Show($result,'WinGet - verify package / verificar paquete')
+                                    }
+                                    'web' {
+                                        $query = [uri]::EscapeDataString($data.Name + ' official website')
+                                        Start-Process ('https://www.google.com/search?q=' + $query)
+                                    }
+                                    'local' {
+                                        $picker = New-Object Microsoft.Win32.OpenFileDialog
+                                        $picker.Filter = 'Installers (*.exe;*.msi)|*.exe;*.msi'
+                                        if ($picker.ShowDialog() -eq $true) {
+                                            [void][System.Windows.MessageBox]::Show($picker.FileName,'Verify installer / Verificar instalador')
+                                            Start-Process explorer.exe -ArgumentList ('/select,"' + $picker.FileName + '"')
+                                        }
+                                    }
+                                }
+                            } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+                        })
+                        [void]$stack.Children.Add($btn)
+                    }
+                    $choice.Content = $stack
+                    [void]$choice.ShowDialog()
                 })
                 $icon = New-Object System.Windows.Controls.TextBlock
                 $icon.Text = [string][char]0x25A3; $icon.FontSize = 28; $icon.Foreground = '#94A3B8'; $icon.Margin = '0,0,12,0'
@@ -2059,7 +2102,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.7: lectura individual de inventario e historial.' 'Gray'
+Write-Log 'Version 5.8: opciones de busqueda de instaladores.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
