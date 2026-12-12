@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 2.7 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
+#  Version 2.8 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '2.7'
+$script:Version     = '2.8'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -850,6 +850,15 @@ function Set-CWLanguageFlag {
     $TargetButton.UpdateLayout()
 }
 
+function Update-CWClock {
+    if (-not $script:ClockText -or -not $script:DateText) { return }
+    $now = Get-Date
+    $script:ClockText.Text = $now.ToString('HH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture)
+    $cultureName = if ($script:Language -eq 'en') { 'en-GB' } else { 'es-AR' }
+    $culture = [System.Globalization.CultureInfo]::GetCultureInfo($cultureName)
+    $script:DateText.Text = $now.ToString('dddd, dd MMMM yyyy', $culture)
+}
+
 function Set-CWLanguage {
     param([ValidateSet('es','en')][string]$Language)
     $script:Language = $Language
@@ -919,6 +928,7 @@ function Set-CWLanguage {
 
     # Actualiza el icono vectorial de la bandera segun el idioma activo.
     Set-CWLanguageFlag -Language $Language
+    Update-CWClock
 }
 
 function Set-CWGameMode {
@@ -1275,6 +1285,10 @@ function Build-GUI {
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
+        <StackPanel x:Name="ClockPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,12,0">
+          <TextBlock x:Name="ClockText" Text="00:00:00" FontSize="19" FontWeight="Bold" TextAlignment="Center" Foreground="#D4AF37"/>
+          <TextBlock x:Name="DateText" Text="sábado, 12 diciembre 2026" FontSize="10" TextAlignment="Center" Foreground="#C8C8C8"/>
+        </StackPanel>
         <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="CAMBIAR IDIOMA / SWITCH LANGUAGE - Pulsa esta bandera para cambiar entre Español e English / Click this flag to switch between Spanish and English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,4,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
       </StackPanel>
@@ -1426,6 +1440,9 @@ function Build-GUI {
     $btnBloatAll    = $window.FindName('BtnBloatAll')
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
     $btnExportReport = $window.FindName('BtnExportReport')
+    $script:ClockText = $window.FindName('ClockText')
+    $script:DateText = $window.FindName('DateText')
+    Update-CWClock
     $languageToggle = $window.FindName('BtnLanguageToggle')
     $script:MainWindow = $window
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
@@ -1505,7 +1522,14 @@ function Build-GUI {
     $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(1)
     $script:DashboardTimer.Add_Tick({ Update-SystemDashboard })
     $script:DashboardTimer.Start()
+
+    $script:ClockTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ClockTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ClockTimer.Add_Tick({ Update-CWClock })
+    $script:ClockTimer.Start()
+
     $window.Add_Closed({
+        if ($script:ClockTimer) { $script:ClockTimer.Stop() }
         if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
         if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
         if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
@@ -1521,7 +1545,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 2.7: selector de idioma con una sola bandera fija, sensores ampliados, Windows Game Mode e informes HTML.' 'Gray'
+Write-Log 'Version 2.8: reloj y fecha en tiempo real, selector de idioma con una sola bandera fija y temas claro/oscuro.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
