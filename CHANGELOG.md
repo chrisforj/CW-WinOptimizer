@@ -1,3 +1,10 @@
+## v7.8 – Diagnóstico de errores
+
+- Clic en LED rojo o texto de error abre diagnóstico.
+- Historial de hasta 100 eventos por sesión, fecha, gravedad, componente estimado y mensaje original.
+- Copiar errores y cerrar; sin botones nuevos en encabezado.
+- Pendiente de pruebas en Windows.
+
 ## v7.7 – Indicador de estado
 
 - Eliminado el botón de prueba LED y la simulación de errores.
