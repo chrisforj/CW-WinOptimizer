@@ -2348,3 +2348,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - LED dorado individual animado al pasar el cursor por los botones del login. Commit `c1971a63cc2ba01e0fad9f8c2c044d68ec532697`. Pendiente prueba visual Windows.
 
 - Indicador HTTPS del login con escudo, tres estados y consulta asíncrona de salud de Supabase cada 30 segundos tras respuesta. Commit `eb70fa9756028280b1cd5e73489163063b4f317a`. Pendiente prueba Windows.
+
+- Logo original en login con retroiluminación dorada pulsante, sin alterar colores. Commit `7e7128cd361d9059d8f8777ada009bcfda252ee0`. Pendiente prueba visual Windows.
