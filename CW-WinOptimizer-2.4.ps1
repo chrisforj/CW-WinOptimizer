@@ -695,12 +695,12 @@ function Get-HardwareTemperatures {
             Add-TemperatureSensorsFromHardware -Hardware $hardware
         }
         $result.Sensors = @($script:CurrentSensorRows | Sort-Object Hardware, Sensor -Unique)
-        $cpuRows = @($result.Sensors | Where-Object { $_.Type -match 'Cpu' })
-        $gpuRows = @($result.Sensors | Where-Object { $_.Type -match '^Gpu' })
-        $preferredCpu = $cpuRows | Where-Object { $_.Sensor -match 'Package|Tctl|Tdie|CPU' } | Select-Object -First 1
-        if (-not $preferredCpu) { $preferredCpu = $cpuRows | Select-Object -First 1 }
-        $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match 'Core|GPU' -and $_.Sensor -notmatch 'Hot Spot|Junction' } | Select-Object -First 1
-        if (-not $preferredGpu) { $preferredGpu = $gpuRows | Select-Object -First 1 }
+        $cpuRows = @($result.Sensors | Where-Object { $_.Type -match 'Cpu' -and $_.SensorType -eq 'Temperature' })
+        $gpuRows = @($result.Sensors | Where-Object { $_.Type -match '^Gpu' -and $_.SensorType -eq 'Temperature' })
+        $preferredCpu = $cpuRows | Where-Object { $_.Sensor -match 'Package|Tctl|Tdie' } | Select-Object -First 1
+        if (-not $preferredCpu) { $preferredCpu = $cpuRows | Where-Object { $_.Sensor -match 'CPU|Core' } | Select-Object -First 1 }
+        $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match '^(GPU Core|Core|GPU Temperature|GPU)$' } | Select-Object -First 1
+        if (-not $preferredGpu) { $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match 'Core' -and $_.Sensor -notmatch 'Hot.?Spot|Junction|Memory|VRM' } | Select-Object -First 1 }
         if ($preferredCpu) { $result.CPU = $preferredCpu.Temperature }
         if ($preferredGpu) { $result.GPU = $preferredGpu.Temperature }
     } catch {
