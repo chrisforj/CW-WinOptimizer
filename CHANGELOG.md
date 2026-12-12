@@ -1,3 +1,9 @@
+## v8.2 – Reproductor compacto
+
+- Panel negro y dorado con bordes redondeados, icono musical y controles en dos filas.
+- Conserva reproductor MP3 local, autoplay y repeticion.
+- Botones de texto Play/Pause y Mute/Unmute; pendiente de pruebas visuales en Windows.
+
 ## v8.1 – Musica de fondo
 
 - Reproductor MP3 local con seleccion de archivo, autoplay, bucle, pausa, silencio y volumen inicial 20%.
