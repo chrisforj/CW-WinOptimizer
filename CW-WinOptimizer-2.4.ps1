@@ -666,7 +666,7 @@ function Add-TemperatureSensorsFromHardware {
     if ($null -eq $script:CurrentSensorRows) {
         $script:CurrentSensorRows = New-Object 'System.Collections.Generic.List[object]'
     }
-    try { $Hardware.Update() } catch { }
+    try { $Hardware.Update() } catch { return }
     $hardwareName = [string]$Hardware.Name
     if ([string]::IsNullOrWhiteSpace($hardwareName)) { $hardwareName = [string]$Hardware.HardwareType }
     if ($ParentName) { $hardwareName = "$ParentName / $hardwareName" }
@@ -696,7 +696,7 @@ function Get-HardwareTemperatures {
     if (-not $script:SensorComputer) { [void](Initialize-HardwareSensors) }
     try {
         foreach ($hardware in @($script:SensorComputer.Hardware)) {
-            Add-TemperatureSensorsFromHardware -Hardware $hardware
+            try { Add-TemperatureSensorsFromHardware -Hardware $hardware } catch { }
         }
         $result.Sensors = @($script:CurrentSensorRows | Sort-Object Hardware, Sensor -Unique)
         $cpuRows = @($result.Sensors | Where-Object { $_.Type -match 'Cpu' -and $_.SensorType -eq 'Temperature' -and $_.Temperature -gt 0 -and $_.Temperature -lt 130 })
@@ -707,30 +707,43 @@ function Get-HardwareTemperatures {
         if (-not $preferredGpu) { $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match 'Core' -and $_.Sensor -notmatch 'Hot.?Spot|Junction|Memory|VRM' } | Select-Object -First 1 }
         if (-not $preferredCpu) { $preferredCpu = $cpuRows | Sort-Object Temperature -Descending | Select-Object -First 1 }
         if ($preferredCpu) { $result.CPU = $preferredCpu.Temperature }
+        if (-not $preferredGpu) { $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match 'Edge|Graphics|GT Temperature' -and $_.Sensor -notmatch 'Hot.?Spot|Junction|Memory|VRM' } | Select-Object -First 1 }
         if ($preferredGpu) { $result.GPU = $preferredGpu.Temperature }
     } catch {
         Write-Log "Aviso leyendo sensores: $($_.Exception.Message)" 'Yellow'
     } finally {
         $script:CurrentSensorRows = $null
     }
-    # Optional read-only fallback from an already running hardware monitor.
-    if ($null -eq $result.CPU) {
-        if (-not $script:CWCpuProbeAt -or [datetime]::UtcNow -ge $script:CWCpuProbeAt) {
-            $script:CWCpuProbeAt = [datetime]::UtcNow.AddSeconds(15)
-            $script:CWCpuExternalTemp = $null
+    # Read-only external providers for CPU and all GPU vendors.
+    if ($null -eq $result.CPU -or $null -eq $result.GPU) {
+        if (-not $script:CWExternalProbeAt -or [datetime]::UtcNow -ge $script:CWExternalProbeAt) {
+            $script:CWExternalProbeAt = [datetime]::UtcNow.AddSeconds(15)
+            $script:CWExternalRows = @()
             foreach ($ns in @('root\LibreHardwareMonitor','root\OpenHardwareMonitor')) {
                 try {
                     $rows = @(Get-CimInstance -Namespace $ns -ClassName Sensor -Filter "SensorType = 'Temperature'" -OperationTimeoutSec 2 -ErrorAction Stop)
-                    $cpu = $rows | Where-Object { $_.Identifier -match '^/(amdcpu|intelcpu|cpu)/' -and $_.Name -match 'Package|Tctl|Tdie|Core' -and $_.Value -gt 0 -and $_.Value -lt 130 } | Sort-Object @{Expression={if ($_.Name -match 'Package|Tctl|Tdie') {0} else {1}}} | Select-Object -First 1
-                    if ($cpu) { $script:CWCpuExternalTemp = [math]::Round([double]$cpu.Value,1); break }
+                    foreach ($row in $rows) {
+                        if ($row.Value -le 0 -or $row.Value -ge 130) { continue }
+                        $type = switch -Regex ([string]$row.Identifier) {
+                            '^/(amdcpu|intelcpu|cpu)/' {'Cpu'; break}
+                            '^/(gpu-amd|gpu-ati|atigpu|amdgpu)/' {'GpuAmd'; break}
+                            '^/(gpu-nvidia|nvidiagpu)/' {'GpuNvidia'; break}
+                            '^/(gpu-intel|intelgpu)/' {'GpuIntel'; break}
+                            default {''}
+                        }
+                        if ($type) { $script:CWExternalRows += [pscustomobject]@{Hardware=[string]$row.Parent;Sensor=[string]$row.Name;Temperature=[math]::Round([double]$row.Value,1);Value=("$($row.Value) C");SensorType='Temperature';Type=$type} }
+                    }
                 } catch {}
             }
-            if (-not $script:CWCpuExternalTemp -and -not $script:CWCpuMissingLogged) {
-                Write-Log 'CPU: no valid temperature from hardware library or optional WMI providers. Check sensor library compatibility.' 'Yellow'
-                $script:CWCpuMissingLogged = $true
-            }
         }
-        if ($null -ne $script:CWCpuExternalTemp) { $result.CPU = $script:CWCpuExternalTemp }
+        if ($null -eq $result.CPU) {
+            $cpu = $script:CWExternalRows | Where-Object {$_.Type -eq 'Cpu' -and $_.Sensor -match 'Package|Tctl|Tdie|Core'} | Sort-Object @{Expression={if ($_.Sensor -match 'Package|Tctl|Tdie') {0} else {1}}}, @{Expression='Temperature';Descending=$true} | Select-Object -First 1
+            if ($cpu) { $result.CPU = $cpu.Temperature; $result.Sensors += $cpu }
+        }
+        if ($null -eq $result.GPU) {
+            $gpu = $script:CWExternalRows | Where-Object {$_.Type -match '^Gpu' -and $_.Sensor -match 'Core|GPU Temperature|^GPU$|Edge' -and $_.Sensor -notmatch 'Hot.?Spot|Junction|Memory|VRM'} | Select-Object -First 1
+            if ($gpu) { $result.GPU = $gpu.Temperature; $result.Sensors += $gpu }
+        }
     }
     if ($null -eq $result.GPU) {
         try {
