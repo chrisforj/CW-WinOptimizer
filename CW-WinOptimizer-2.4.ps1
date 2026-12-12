@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 4.3 | Revision de residuos
+#  Version 4.4 | Limpieza de carpetas
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '4.3'
+$script:Version     = '4.4'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1788,8 +1788,27 @@ function Build-GUI {
                         }
                     }
                 }
-                if ($app.InstallLocation -and (Test-Path -LiteralPath $app.InstallLocation -PathType Container)) {
-                    Write-Log "Possible remaining folder (review only): $($app.InstallLocation)" 'Yellow'
+                if ($process.ExitCode -eq 0 -and $app.InstallLocation -and (Test-Path -LiteralPath $app.InstallLocation -PathType Container)) {
+                    $folder = Get-Item -LiteralPath $app.InstallLocation -Force -ErrorAction Stop
+                    $full = $folder.FullName.TrimEnd('\')
+                    $roots = @($env:ProgramFiles, [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) | Where-Object { $_ }
+                    $allowed = @($roots | Where-Object { [IO.Path]::GetDirectoryName($full) -eq $_.TrimEnd('\') }).Count -gt 0
+                    $protected = $folder.Name -match '^(Common Files|Windows.*|Microsoft.*|Internet Explorer|ModifiableWindowsApps|Uninstall Information|dotnet|Reference Assemblies|MSBuild|NVIDIA.*|AMD.*|Intel.*)$'
+                    $sameName = $folder.Name -eq $app.Name
+                    if ($allowed -and -not $protected -and $sameName -and -not ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                        $others = @(Get-ItemProperty -Path @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*') -ErrorAction SilentlyContinue | Where-Object { $_.InstallLocation -and $_.InstallLocation.TrimEnd('\').StartsWith($full,[StringComparison]::OrdinalIgnoreCase) })
+                        if ($others.Count -eq 0) {
+                            $items = @(Get-ChildItem -LiteralPath $full -Force -Recurse -ErrorAction Stop)
+                            if (@($items | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count -eq 0) {
+                                $prompt = if ($script:Language -eq 'en') { 'Remaining installation folder. Move to Recycle Bin? Review first; it may contain personal files.' } else { 'Carpeta residual. Mover a la Papelera? Revisa primero: puede contener archivos personales.' }
+                                if ([System.Windows.MessageBox]::Show(($prompt + [Environment]::NewLine + $full),'CW-WinOptimizer','YesNo','Warning') -eq 'Yes') {
+                                    Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction Stop
+                                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($full,[Microsoft.VisualBasic.FileIO.UIOption]::AllDialogs,[Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin,[Microsoft.VisualBasic.FileIO.UICancelOption]::ThrowException)
+                                    if (Test-Path -LiteralPath $full) { Write-Log "Folder remains: $full" 'Yellow' } else { Write-Log "Moved to Recycle Bin: $full" 'Green' }
+                                }
+                            } else { Write-Log "Folder contains links; review only: $full" 'Yellow' }
+                        } else { Write-Log "Folder still registered; review only: $full" 'Yellow' }
+                    } else { Write-Log "Folder not eligible for cleanup; review only: $full" 'Yellow' }
                 }
             } catch { Write-Log "$($app.Name): $($_.Exception.Message)" 'Yellow' }
         }
@@ -1861,7 +1880,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 4.3: revision de residuos y copia del registro.' 'Gray'
+Write-Log 'Version 4.4: limpieza confirmada de carpetas residuales.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
