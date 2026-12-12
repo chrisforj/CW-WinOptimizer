@@ -1,3 +1,9 @@
+## v9.13.3 - SMART NVMe nativo
+- Consulta de solo lectura del registro de salud NVMe mediante IOCTL_STORAGE_QUERY_PROPERTY; temperatura, horas y desgaste.
+- Identifica el disco por numero de serie y muestra la fuente de lectura. Conserva alternativas Windows y smartctl.
+- Pendiente compilacion y prueba fisica en Windows.
+- Commit: 36c861815228fa46d776389899d3ad8bcb885eae.
+
 ## v9.13.3 - SMART UI 2
 - Tarjetas compactas alineadas a la izquierda y revision visible con hora de lectura.
 - Temporizador condicionado a la seleccion de la pestaña Discos.
