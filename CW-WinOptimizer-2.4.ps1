@@ -2712,7 +2712,16 @@ Get-CWDiagnosticData'
                 $status = New-Object Windows.Controls.TextBlock
                 $status.FontSize = 12
                 $status.Margin = '0,3,0,4'
-                [void]$details.Children.Add($status)
+                $statusLine = New-Object Windows.Controls.DockPanel
+                $percent = New-Object Windows.Controls.TextBlock
+                $percent.FontSize = 12
+                $percent.FontWeight = 'SemiBold'
+                $percent.Margin = '8,3,0,4'
+                $percent.Foreground = [Windows.Media.Brushes]::Goldenrod
+                [Windows.Controls.DockPanel]::SetDock($percent,'Right')
+                [void]$statusLine.Children.Add($percent)
+                [void]$statusLine.Children.Add($status)
+                [void]$details.Children.Add($statusLine)
                 $bar = New-Object Windows.Controls.ProgressBar
                 $bar.Height = 5
                 $bar.Minimum = 0
@@ -2753,7 +2762,7 @@ Get-CWDiagnosticData'
                         'Microsoft.PowerAutomateDesktop'='Microsoft.PowerAutomateDesktop'
                     }
 
-                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null}
+                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Percent=$percent; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null}
                 $installButton.Tag = $entry
                 $appRow.Tag = 'CWDebloatRow'
                 
@@ -2791,6 +2800,8 @@ Get-CWDiagnosticData'
                         $entry | Add-Member -NotePropertyName Removing -NotePropertyValue $remove -Force
                         $entry.Button.IsEnabled = $false
                         $entry.CompletedUntil = $null
+                        $entry.Percent.Text = '...'
+                        $entry.Percent.Foreground = [Windows.Media.Brushes]::Goldenrod
                         $entry.Bar.Value = 0
                         $entry.Bar.Foreground = [Windows.Media.Brushes]::Goldenrod
                         $entry.Status.Foreground = [Windows.Media.Brushes]::Goldenrod
@@ -2853,7 +2864,7 @@ Get-CWDiagnosticData'
                 }
             }
             if ($entry.Button.IsEnabled) { $entry.Button.ToolTip = $null }
-            if ($entry.CompletedUntil -and -not $entry.ErrorText) { $entry.Status.Text = if ($en) {'Operation completed - 100%'} else {'Operacion completada - 100%'} }
+            if ($entry.CompletedUntil -and -not $entry.ErrorText) { $entry.Status.Text = if ($en) {'Operation completed'} else {'Operacion completada'} }
             if ($entry.ErrorText) { $entry.Status.Text = $(if ($en) {'Error: '} else {'Error: '}) + $entry.ErrorText; $entry.Status.Foreground = [Windows.Media.Brushes]::IndianRed }
         }
     }
@@ -2863,7 +2874,7 @@ Get-CWDiagnosticData'
         $changed = $false
         foreach ($entry in $script:CWDebloatRows) {
             if (-not $entry.Busy) {
-                if ($entry.CompletedUntil -and [datetime]::UtcNow -ge $entry.CompletedUntil) { $entry.CompletedUntil=$null; $entry.Bar.Visibility='Collapsed'; $changed=$true }
+                if ($entry.CompletedUntil -and [datetime]::UtcNow -ge $entry.CompletedUntil) { $entry.CompletedUntil=$null; $entry.Percent.Text=''; $entry.Bar.Visibility='Collapsed'; $changed=$true }
                 continue
             }
             try {
@@ -2890,10 +2901,12 @@ Get-CWDiagnosticData'
                                         $pct = [math]::Max(0,[math]::Min(99,[math]::Floor(100*$done/$total)))
                                         $entry.Bar.IsIndeterminate=$false
                                         $entry.Bar.Value=$pct
-                                        $entry.Status.Text = $(if ($script:Language -eq 'en') {'Downloading: '} else {'Descargando: '}) + "$pct%"
+                                        $entry.Status.Text = if ($script:Language -eq 'en') {'Downloading via WinGet...'} else {'Descargando mediante WinGet...'}
+                                        $entry.Percent.Text = "$pct%"
                                     } else {
                                         $entry.Bar.IsIndeterminate=$true
                                         $entry.Status.Text = if ($script:Language -eq 'en') {'Installing...'} else {'Instalando...'}
+                                        $entry.Percent.Text = '...'
                                     }
                                 }
                             }
@@ -2928,6 +2941,8 @@ Get-CWDiagnosticData'
             $entry.Bar.Visibility = 'Visible'
             $entry.Bar.Value = if ($entry.ErrorText) {0} else {100}
             $entry.Bar.Foreground = if ($entry.ErrorText) {[Windows.Media.Brushes]::IndianRed} else {[Windows.Media.Brushes]::MediumSeaGreen}
+            $entry.Percent.Text = if ($entry.ErrorText) {''} else {'100%'}
+            $entry.Percent.Foreground = $entry.Bar.Foreground
             $entry.CompletedUntil = [datetime]::UtcNow.AddSeconds(4)
             $changed = $true
         }
