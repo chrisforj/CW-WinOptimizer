@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.2'
+$script:Version     = '8.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1403,7 +1403,7 @@ function Build-GUI {
     </Grid.RowDefinitions>
 
     <Grid Grid.Row="0" Margin="0,0,0,8">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <StackPanel Grid.Column="0" Orientation="Horizontal">
         <Image x:Name="LogoImage" Width="46" Height="46" Margin="0,0,12,0" Stretch="Uniform">
           <Image.Clip><EllipseGeometry Center="23,23" RadiusX="22" RadiusY="22"/></Image.Clip>
@@ -1418,7 +1418,10 @@ function Build-GUI {
             <TextBlock x:Name="ActivityStatus" Text="Todo funciona correctamente" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/> 
 
           </StackPanel>
-          <Border Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="9" Padding="8" Margin="0,5,0,0" Width="290" HorizontalAlignment="Left">
+
+        </StackPanel>
+      </StackPanel>
+                <Border Grid.Column="1" VerticalAlignment="Center" Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="9" Padding="8" Margin="8,0" Width="250" HorizontalAlignment="Center">
             <StackPanel>
               <DockPanel LastChildFill="True">
                 <Button x:Name="MusicPlay" DockPanel.Dock="Right" Content="Play" Foreground="#D4AF37" Background="#252525" Padding="7,3"/>
@@ -1436,9 +1439,7 @@ function Build-GUI {
               </DockPanel>
             </StackPanel>
           </Border>
-        </StackPanel>
-      </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
         <StackPanel x:Name="ClockPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,12,0">
           <TextBlock x:Name="ClockText" Text="00:00:00" FontSize="19" FontWeight="Bold" TextAlignment="Center" Foreground="#D4AF37"/>
