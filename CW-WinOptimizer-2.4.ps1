@@ -603,7 +603,7 @@ function Initialize-HardwareSensors {
 function Add-TemperatureSensorsFromHardware {
     param(
         [Parameter(Mandatory=$true)]$Hardware,
-        [Parameter(Mandatory=$true)][System.Collections.Generic.List[object]]$SensorRows,
+        [Parameter(Mandatory=$true)][AllowEmptyCollection()][System.Collections.Generic.List[object]]$SensorRows,
         [string]$ParentName = ''
     )
     try { $Hardware.Update() } catch { }
