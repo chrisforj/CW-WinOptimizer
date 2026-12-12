@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8859200d587c7c54f3f3e95c4e1ce2541ef4978e -->
+### **Document SMART LIVE language correction v9.13.4**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8859200d587c7c54f3f3e95c4e1ce2541ef4978e)
+
 <!-- commit:6db285372d945ba32e10bda4a2692a1d3fafe0a9 -->
 ### **v9.13.4 – Hide global action bar and scope actions to each section**
 
