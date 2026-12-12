@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '2.5'
+$script:Version     = '2.6'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -617,12 +617,17 @@ function Add-TemperatureSensorsFromHardware {
     if ([string]::IsNullOrWhiteSpace($hardwareName)) { $hardwareName = [string]$Hardware.HardwareType }
     if ($ParentName) { $hardwareName = "$ParentName / $hardwareName" }
     foreach ($sensor in @($Hardware.Sensors)) {
-        if ([string]$sensor.SensorType -ne 'Temperature' -or $null -eq $sensor.Value) { continue }
+        if ($null -eq $sensor.Value) { continue }
+        if ([string]$sensor.SensorType -notin @('Temperature','Load','Clock','Fan','Power','Voltage','Data')) { continue }
         $value = [math]::Round([double]$sensor.Value, 1)
+        $sensorType = [string]$sensor.SensorType
+        $unit = switch ($sensorType) { 'Temperature' { '°C' } 'Load' { '%' } 'Clock' { 'MHz' } 'Fan' { 'RPM' } 'Power' { 'W' } 'Voltage' { 'V' } 'Data' { 'GB' } default { '' } }
         $script:CurrentSensorRows.Add([PSCustomObject]@{
             Hardware = $hardwareName
             Sensor = [string]$sensor.Name
             Temperature = $value
+            Value = ("$value $unit").Trim()
+            SensorType = $sensorType
             Type = [string]$Hardware.HardwareType
         })
     }
@@ -764,7 +769,7 @@ function Update-SystemDashboard {
         if ($temperatureList) {
             $temperatureList.Items.Clear()
             foreach ($sensorRow in @($data.TemperatureSensors)) {
-                $temperatureList.Items.Add([PSCustomObject]@{ Hardware = $sensorRow.Hardware; Sensor = $sensorRow.Sensor; Temperature = ("$($sensorRow.Temperature) °C") }) | Out-Null
+                $temperatureList.Items.Add([PSCustomObject]@{ Hardware = $sensorRow.Hardware; Sensor = $sensorRow.Sensor; Temperature = $sensorRow.Value }) | Out-Null
             }
         }
         Update-TemperatureChart -CpuTemp $data.CpuTemp -GpuTemp $data.GpuTemp
@@ -773,6 +778,76 @@ function Update-SystemDashboard {
             $script:SensorWarningShown = $true
         }
     } catch { Write-Log "Error actualizando dashboard: $($_.Exception.Message)" 'Yellow' }
+}
+
+function Set-CWLanguage {
+    param([ValidateSet('es','en')][string]$Language)
+    $script:Language = $Language
+    $map = @{
+        'es' = @{
+            'INICIO'='INICIO'; 'PANEL DEL SISTEMA'='PANEL DEL SISTEMA'; 'Privacidad'='Privacidad'; 'Desbloat'='Desbloat'; 'Gaming'='Gaming'; 'Servicios'='Servicios'; 'Informes'='Informes'; 'Info'='Info'
+            'PROCESADOR'='PROCESADOR'; 'MEMORIA RAM'='MEMORIA RAM'; 'TARJETA GRAFICA'='TARJETA GRAFICA'; 'TEMPERATURA CPU'='TEMPERATURA CPU'; 'PLACA MADRE'='PLACA MADRE'; 'SISTEMA OPERATIVO'='SISTEMA OPERATIVO'
+            'Uso de CPU'='Uso de CPU'; 'Uso de memoria fisica'='Uso de memoria fisica'; 'Temperatura GPU'='Temperatura GPU'; 'Sensor no disponible'='Sensor no disponible'
+            'TODAS LAS TEMPERATURAS DETECTADAS'='TODOS LOS SENSORES DETECTADOS'; 'Componente'='Componente'; 'Sensor'='Sensor'; 'Lectura'='Lectura'
+            'INFORME DEL SISTEMA'='INFORME DEL SISTEMA'; 'EXPORTAR INFORME HTML'='EXPORTAR INFORME HTML'; 'Marcar todo'='Marcar todo'; 'Desmarcar todo'='Desmarcar todo'
+            'APLICAR SELECCION'='APLICAR SELECCION'; 'DESHACER SELECCION'='DESHACER SELECCION'; 'Deshacer todo (registro)'='Deshacer todo (registro)'
+            'Desinstalar TODO bloat'='Desinstalar TODO bloat'; 'LIMPIAR TEMPORALES'='LIMPIAR TEMPORALES'
+        }
+        'en' = @{
+            'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Gaming'='Gaming'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
+            'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'
+            'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'
+            'TODAS LAS TEMPERATURAS DETECTADAS'='ALL DETECTED SENSORS'; 'Componente'='Component'; 'Sensor'='Sensor'; 'Lectura'='Reading'
+            'INFORME DEL SISTEMA'='SYSTEM REPORT'; 'EXPORTAR INFORME HTML'='EXPORT HTML REPORT'; 'Marcar todo'='Select all'; 'Desmarcar todo'='Deselect all'
+            'APLICAR SELECCION'='APPLY SELECTION'; 'DESHACER SELECCION'='UNDO SELECTION'; 'Deshacer todo (registro)'='Undo all (log)'
+            'Desinstalar TODO bloat'='REMOVE ALL BLOATWARE'; 'LIMPIAR TEMPORALES'='CLEAN TEMP FILES'
+        }
+    }
+    foreach ($control in @(Get-CWVisualChildren -Parent $script:MainWindow)) {
+        foreach ($property in @('Text','Content','Header','ToolTip')) {
+            try {
+                $value = $control.$property
+                if ($value -is [string] -and $map['es'].ContainsKey($value)) { $control.$property = $map[$Language][$value] }
+            } catch { }
+        }
+    }
+}
+
+function Set-CWGameMode {
+    param([bool]$Enabled)
+    $path = 'HKCU:\Software\Microsoft\GameBar'
+    New-Item $path -Force | Out-Null
+    Set-ItemProperty $path -Name AutoGameModeEnabled -Type DWord -Value ([int]$Enabled)
+    Set-ItemProperty $path -Name AllowAutoGameMode -Type DWord -Value ([int]$Enabled)
+    Write-Log ("Windows Game Mode " + $(if ($Enabled) { 'activado.' } else { 'desactivado.' })) 'Green'
+}
+
+function Export-CWSystemReport {
+    try {
+        $snapshot = Get-SystemSnapshot
+        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $destination = Join-Path ([Environment]::GetFolderPath('Desktop')) "CW-System-Report-$stamp.html"
+        $rows = @($snapshot.TemperatureSensors | ForEach-Object {
+            '<tr><td>' + [System.Net.WebUtility]::HtmlEncode([string]$_.Hardware) + '</td><td>' +
+            [System.Net.WebUtility]::HtmlEncode([string]$_.Sensor) + '</td><td>' +
+            [System.Net.WebUtility]::HtmlEncode([string]$_.Value) + '</td></tr>'
+        }) -join "`n"
+        $html = @"
+<!doctype html><html><head><meta charset="utf-8"><title>CW-WinOptimizer System Report</title>
+<style>body{font-family:Segoe UI,Arial;background:#111;color:#eee;margin:32px}h1,h2{color:#d4af37}table{border-collapse:collapse;width:100%}td,th{padding:9px;border:1px solid #555;text-align:left}th{background:#292929}</style></head><body>
+<h1>CW-WinOptimizer - System Report</h1><p>Generated: $(Get-Date)</p>
+<h2>System</h2><table><tr><th>Item</th><th>Value</th></tr>
+<tr><td>CPU</td><td>$([System.Net.WebUtility]::HtmlEncode([string]$snapshot.CpuName))</td></tr>
+<tr><td>CPU usage</td><td>$($snapshot.CpuLoad)%</td></tr><tr><td>CPU temperature</td><td>$($snapshot.CpuTemp) °C</td></tr>
+<tr><td>GPU</td><td>$([System.Net.WebUtility]::HtmlEncode([string]$snapshot.GpuName))</td></tr><tr><td>GPU temperature</td><td>$($snapshot.GpuTemp) °C</td></tr>
+<tr><td>RAM</td><td>$($snapshot.RamUsedGB) / $($snapshot.RamTotalGB) GB ($($snapshot.RamPercent)%)</td></tr>
+<tr><td>Motherboard</td><td>$([System.Net.WebUtility]::HtmlEncode([string]$snapshot.Motherboard))</td></tr><tr><td>Windows</td><td>$([System.Net.WebUtility]::HtmlEncode([string]$snapshot.Windows))</td></tr></table>
+<h2>Hardware sensors</h2><table><tr><th>Hardware</th><th>Sensor</th><th>Reading</th></tr>$rows</table></body></html>
+"@
+        Set-Content -LiteralPath $destination -Value $html -Encoding UTF8
+        Write-Log "Informe exportado: $destination" 'Green'
+        Start-Process $destination
+    } catch { Write-Log "No se pudo exportar el informe: $($_.Exception.Message)" 'Red' }
 }
 
 function Get-CWVisualChildren {
@@ -907,7 +982,10 @@ function Build-GUI {
           <TextBlock Text="  v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
         </StackPanel>
       </StackPanel>
-      <Button x:Name="BtnThemeToggle" Grid.Column="1" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <ComboBox x:Name="LanguageSelector" Width="105" Height="32" SelectedIndex="0" Margin="0,0,8,0"><ComboBoxItem Content="Español" Tag="es"/><ComboBoxItem Content="English" Tag="en"/></ComboBox>
+        <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+      </StackPanel>
     </Grid>
 
     <Grid Grid.Row="1">
@@ -956,7 +1034,7 @@ function Build-GUI {
                     <ListView.View><GridView>
                       <GridViewColumn Header="Componente" DisplayMemberBinding="{Binding Hardware}" Width="210"/>
                       <GridViewColumn Header="Sensor" DisplayMemberBinding="{Binding Sensor}" Width="230"/>
-                      <GridViewColumn Header="Temperatura" DisplayMemberBinding="{Binding Temperature}" Width="105"/>
+                      <GridViewColumn Header="Lectura" DisplayMemberBinding="{Binding Temperature}" Width="105"/>
                     </GridView></ListView.View>
                   </ListView>
                   <TextBlock Text="Se muestran todos los sensores térmicos que exponga el hardware y LibreHardwareMonitor (CPU, GPU, hotspot, placa madre, VRM, RAM y discos, si están disponibles)." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,7,0,0"/>
@@ -985,6 +1063,13 @@ function Build-GUI {
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="PanelServicios" Margin="8"/>
           </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Informes">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
+            <TextBlock Text="INFORME DEL SISTEMA" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+            <TextBlock Text="Genera un reporte HTML con el hardware detectado, uso de CPU/RAM y lecturas de sensores disponibles." TextWrapping="Wrap" Margin="0,0,0,12"/>
+            <Button x:Name="BtnExportReport" Content="EXPORTAR INFORME HTML" Width="220" Height="36" HorizontalAlignment="Left"/>
+          </StackPanel></ScrollViewer>
         </TabItem>
         <TabItem Header="Info">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -1039,6 +1124,8 @@ function Build-GUI {
     }
 
     $script:LogBox = $window.FindName('LogBox')
+    $script:MainWindow = $window
+    $script:Language = 'es'
     $btnSelectAll   = $window.FindName('BtnSelectAll')
     $btnUnselectAll = $window.FindName('BtnUnselectAll')
     $btnApply       = $window.FindName('BtnApply')
@@ -1046,6 +1133,8 @@ function Build-GUI {
     $btnUndoAll     = $window.FindName('BtnUndoAll')
     $btnBloatAll    = $window.FindName('BtnBloatAll')
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
+    $btnExportReport = $window.FindName('BtnExportReport')
+    $languageSelector = $window.FindName('LanguageSelector')
     $script:MainWindow = $window
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
     if ($btnThemeToggle) {
@@ -1085,6 +1174,7 @@ function Build-GUI {
         Write-Log 'Todas las casillas desmarcadas.' 'Gray'
     })
     $btnApply.Add_Click({ Invoke-Apply })
+    Set-CWLanguage -Language 'es'
     $btnUndo.Add_Click({ Invoke-UndoSelected })
     $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
     $btnBloatAll.Add_Click({
@@ -1093,6 +1183,12 @@ function Build-GUI {
             Invoke-UninstallAllBloat
         }
     })
+
+    if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
+    if ($languageSelector) { $languageSelector.Add_SelectionChanged({
+        $selected = $languageSelector.SelectedItem
+        if ($selected -and $selected.Tag -eq 'en') { Set-CWLanguage -Language 'en' } else { Set-CWLanguage -Language 'es' }
+    }) }
 
     $btnCleanTemp.Add_Click({
         $msg = 'Se eliminaran archivos de las carpetas temporales de Windows y del usuario. Los archivos en uso se omitiran. Descargas, Documentos y Papelera no se tocaran. Continuar?'
@@ -1126,6 +1222,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
+Write-Log 'Version 2.6: selector ES/EN, sensores ampliados, Windows Game Mode e informes HTML.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
