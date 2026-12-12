@@ -1428,11 +1428,10 @@ function Refresh-CWBackgroundApps {
     $list = $script:GamingControls['AppsList']
     if (-not $list) { return }
     $list.Children.Clear()
-    $protected = @('system','idle','registry','smss','csrss','wininit','services','lsass','svchost','winlogon','explorer','dwm','fontdrvhost','audiodg','spoolsv','sihost','taskhostw','ctfmon','conhost','powershell','pwsh')
+    $protected = @('system','idle','registry','smss','csrss','wininit','services','lsass','svchost','winlogon','explorer','dwm','fontdrvhost','audiodg','spoolsv','sihost','taskhostw','ctfmon','conhost','powershell','pwsh','runtimebroker','searchhost','startmenuexperiencehost','shellexperiencehost','applicationframehost','textinputhost','securityhealthsystray','lockapp','taskmgr')
     $session = (Get-Process -Id $PID).SessionId
     $apps = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
-        $_.SessionId -eq $session -and $_.MainWindowHandle -ne 0 -and
-        -not [string]::IsNullOrWhiteSpace($_.MainWindowTitle) -and
+        $_.SessionId -eq $session -and $_.Id -ne $PID -and
         $protected -notcontains $_.ProcessName.ToLowerInvariant()
     } | Sort-Object WorkingSet64 -Descending | Select-Object -First 30)
     foreach ($proc in $apps) {
@@ -1817,23 +1816,6 @@ function Build-GUI {
             $script:CheckBoxes[$item.Id] = $cb
         }
     }
-    $gameModeButton = New-Object System.Windows.Controls.Button
-    $gameModeButton.Content = 'ACTIVAR / DESACTIVAR WINDOWS GAME MODE'
-    $gameModeButton.Height = 34
-    $gameModeButton.Margin = New-Object System.Windows.Thickness 0,12,0,6
-    $gameModeButton.HorizontalAlignment = 'Left'
-    $gameModeButton.Padding = New-Object System.Windows.Thickness 12,4,12,4
-    $gameModeButton.Add_Click({
-        try {
-            $gamePath = 'HKCU:\Software\Microsoft\GameBar'
-            $current = (Get-ItemProperty -Path $gamePath -Name AutoGameModeEnabled -ErrorAction SilentlyContinue).AutoGameModeEnabled
-            Set-CWGameMode -Enabled (-not [bool]$current)
-            $state = if (-not [bool]$current) { 'ACTIVADO' } else { 'DESACTIVADO' }
-            [System.Windows.MessageBox]::Show(('Windows Game Mode ' + $state), 'CW-WinOptimizer', 'OK', 'Information') | Out-Null
-        } catch { Write-Log ('Error cambiando Game Mode: ' + $_.Exception.Message) 'Red' }
-    })
-    $panelMap['Gaming'].Children.Insert(0, $gameModeButton) | Out-Null
-
     # Los controles dinamicos se crean despues de la primera aplicacion del tema.
     # Volvemos a aplicar el tema para que sus textos no queden con LightGray fijo.
     Set-CWTheme -Window $window -Dark $script:IsDarkTheme
