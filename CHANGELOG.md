@@ -521,6 +521,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:094cba45c339f5da0484a961ce43a66526a3b57b -->
+### **docs: record multivendor sensor changes**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/094cba45c339f5da0484a961ce43a66526a3b57b)
+
 <!-- commit:14ce4c70628edf6c6c892c9ef4aaaeeafa617942 -->
 ### **docs: record CPU sensor fallback**
 
