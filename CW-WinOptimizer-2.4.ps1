@@ -2573,7 +2573,7 @@ Get-CWDiagnosticData'
                 $installButton.Margin = '10,0,0,0'
                 $installButton.VerticalAlignment = 'Center'
                 $installButton.FontSize = 12
-                $installButton.Template = [Windows.Markup.XamlReader]::Parse('<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#D4AF37"/><Setter Property="Background" Value="#28543E"/><Setter Property="Foreground" Value="White"/><Setter Property="Cursor" Value="Hand"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate>')
+                $installButton.Template = [Windows.Markup.XamlReader]::Parse('<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button"><Border x:Name="ActionBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="IsEnabled" Value="True"/></MultiTrigger.Conditions><Setter TargetName="ActionBorder" Property="BorderBrush" Value="#D4AF37"/><Setter TargetName="ActionBorder" Property="BorderThickness" Value="2"/><Setter Property="Cursor" Value="Hand"/></MultiTrigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger></ControlTemplate.Triggers></ControlTemplate>')
                 [Windows.Controls.DockPanel]::SetDock($installButton,'Right')
                 [void]$layout.Children.Add($installButton)
                 $icon = New-Object Windows.Controls.TextBlock
@@ -2632,12 +2632,22 @@ Get-CWDiagnosticData'
                         'Microsoft.OutlookForWindows'='9NRX63209R7B'
                         'Microsoft.GetHelp'='9PKDZBMV1H3T'
                         'Microsoft.MicrosoftOfficeHub'='9WZDNCRD29V9'
+                        'Microsoft.Copilot'='9NHT9RB2F4HD'
+                        'MicrosoftCorporationII.QuickAssist'='9P7BP5VNWKX5'
+                        'Microsoft.XboxIdentityProvider'='9WZDNCRD1HKW'
+                        'Microsoft.BingNews'='9WZDNCRFHVFW'
+                        'Microsoft.BingWeather'='9WZDNCRFJ3Q2'
+                        'Microsoft.MicrosoftSolitaireCollection'='9WZDNCRFHWD2'
+                        'Microsoft.Todos'='9NBLGGH5R558'
+                        'Microsoft.ZuneMusic'='9WZDNCRFJ3PT'
+                        'Microsoft.ZuneVideo'='9WZDNCRFJ3P2'
+                        'Microsoft.PowerAutomateDesktop'='Microsoft.PowerAutomateDesktop'
                     }
 
                 $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false}
                 $installButton.Tag = $entry
                 $appRow.Tag = $entry
-                $appRow.Add_MouseEnter({param($sender,$e) $sender.BorderBrush=[Windows.Media.Brushes]::Goldenrod})
+                $appRow.Add_MouseEnter({param($sender,$e) $sender.BorderBrush=[Windows.Media.Brushes]::DimGray})
                 $appRow.Add_MouseLeave({param($sender,$e) $sender.BorderBrush=[Windows.Media.Brushes]::DimGray})
                 if (-not (Get-Variable CWDebloatRows -Scope Script -ErrorAction SilentlyContinue)) { $script:CWDebloatRows = @() }
                 $script:CWDebloatRows += $entry
@@ -2658,7 +2668,7 @@ Get-CWDiagnosticData'
                             $entry | Add-Member -NotePropertyName Async -NotePropertyValue ($worker.BeginInvoke()) -Force
                         } else {
                             $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
-                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$entry.Id,'--exact','--source',$(if ($entry.Id -eq 'Microsoft.Teams') {'winget'} else {'msstore'}),'--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
+                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$entry.Id,'--exact','--source',$(if ($entry.Id -in @('Microsoft.Teams','Microsoft.PowerAutomateDesktop')) {'winget'} else {'msstore'}),'--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
                             $entry | Add-Member -NotePropertyName Process -NotePropertyValue $proc -Force
                         }
                         $entry.Busy = $true
@@ -2682,7 +2692,7 @@ Get-CWDiagnosticData'
             $en = $script:Language -eq 'en'
             $entry.Status.Text = if ($entry.Installed) { if ($en) {'Installed'} else {'Instalado'} } else { if ($en) {'Not installed'} else {'No instalado'} }
             $entry.Status.Foreground = if ($entry.Installed) { [Windows.Media.Brushes]::SeaGreen } else { [Windows.Media.Brushes]::Gray }
-            $entry.Button.Content = if ($entry.Installed) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { if ($en) {'Install'} else {'Instalar'} }
+            $entry.Button.Content = if ($entry.Installed) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { ([string][char]0x2193) + $(if ($en) {' Install'} else {' Instalar'}) }
             $entry.Button.Foreground = if ($entry.Installed) { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::MediumSeaGreen }
             $entry.Button.Background = [Windows.Media.BrushConverter]::new().ConvertFromString($(if ($entry.Installed) { if ($script:IsDarkTheme) {'#202020'} else {'#FFFFFF'} } else { if ($script:IsDarkTheme) {'#193B2C'} else {'#DCFCE7'} }))
             $entry.Button.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString($(if ($entry.Installed) {'#555555'} else {'#286044'}))
