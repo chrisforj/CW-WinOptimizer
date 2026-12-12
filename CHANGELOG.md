@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+## v3.8 – Advanced Debloat (primera etapa)
+
+- Catálogo AppX ampliado y seis categorías en dos columnas.
+- Encabezados bilingües y casillas individuales.
+- Desinstalación masiva limitada a aplicaciones seleccionadas.
+- Pendiente: botones específicos, reinstalación, detección de instaladas y validación visual en Windows.
+- [Commit de implementación](https://github.com/chrisforj/CW-WinOptimizer/commit/adf56453218157cbba36c36c84edd6b12e6773fa)
+
+
 <!-- commit:fffb5e321a7e8f0b0bb47acd5da0cded39c8cbab -->
 ### **fix: make elevated cache-bypass command robust**
 
