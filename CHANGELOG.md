@@ -607,6 +607,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:67859faf052817b6edf63bfa6b2b0ab4faa4b0ca -->
+### **Document Argentina language flag**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/67859faf052817b6edf63bfa6b2b0ab4faa4b0ca)
+
 <!-- commit:8859200d587c7c54f3f3e95c4e1ce2541ef4978e -->
 ### **Document SMART LIVE language correction v9.13.4**
 
