@@ -2644,7 +2644,7 @@ Get-CWDiagnosticData'
                         'Microsoft.PowerAutomateDesktop'='Microsoft.PowerAutomateDesktop'
                     }
 
-                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false}
+                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Bar=$bar; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false}
                 $installButton.Tag = $entry
                 $appRow.Tag = $entry
                 $appRow.Add_MouseEnter({param($sender,$e) $sender.BorderBrush=[Windows.Media.Brushes]::DimGray})
@@ -2657,18 +2657,23 @@ Get-CWDiagnosticData'
                     if ($entry.Busy) { return }
                     $en = $script:Language -eq 'en'
                     $remove = $entry.Installed
-                    if (-not $remove -and -not $entry.Id) { return }
+                    if (-not $remove -and $entry.Mode -eq 'none') { return }
+                    $entry.ErrorText = $null
                     $verb = if ($remove) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { if ($en) {'Install'} else {'Instalar'} }
-                    if ([Windows.MessageBox]::Show(($verb+' '+$entry.Package+'?'),'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
+                    if ($entry.Mode -eq 'recover') { $verb = if ($en) {'Recover'} else {'Recuperar'} }
+                    $target = if ($entry.Mode -eq 'replacement') { $entry.Replacement } else { $entry.Package }
+                    if ([Windows.MessageBox]::Show(($verb+' '+$target+'?'),'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
                     try {
-                        if ($remove) {
+                        $entry.WorkerMode = $remove -or $entry.Mode -eq 'recover'
+                        if ($entry.WorkerMode) {
                             $worker = [PowerShell]::Create()
-                            [void]$worker.AddScript({param($name) Get-AppxPackage -Name $name -ErrorAction Stop | Remove-AppxPackage -ErrorAction Stop}).AddArgument($entry.Package)
+                            if ($remove) { [void]$worker.AddScript({param($name) Get-AppxPackage -Name $name -ErrorAction Stop | Remove-AppxPackage -ErrorAction Stop}).AddArgument($entry.Package) } else { [void]$worker.AddScript({param($manifest) Add-AppxPackage -Register $manifest -DisableDevelopmentMode -ErrorAction Stop}).AddArgument($entry.Manifest) }
                             $entry | Add-Member -NotePropertyName Worker -NotePropertyValue $worker -Force
                             $entry | Add-Member -NotePropertyName Async -NotePropertyValue ($worker.BeginInvoke()) -Force
                         } else {
                             $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
-                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$entry.Id,'--exact','--source',$(if ($entry.Id -in @('Microsoft.Teams','Microsoft.PowerAutomateDesktop')) {'winget'} else {'msstore'}),'--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
+                            $installId = if ($entry.Mode -eq 'replacement') { if ($entry.Replacement -eq 'Outlook') {'9NRX63209R7B'} else {'Microsoft.Teams'} } else { $entry.Id }
+                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$installId,'--exact','--source',$(if ($installId -in @('Microsoft.Teams','Microsoft.PowerAutomateDesktop')) {'winget'} else {'msstore'}),'--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -PassThru -ErrorAction Stop
                             $entry | Add-Member -NotePropertyName Process -NotePropertyValue $proc -Force
                         }
                         $entry.Busy = $true
@@ -2686,6 +2691,7 @@ Get-CWDiagnosticData'
     }
     function script:Update-CWDebloatRows {
         $installed = @(Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object Name)
+        $localPackages = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)
         foreach ($entry in $script:CWDebloatRows) {
             if ($entry.Busy) { continue }
             $entry.Installed = $installed -contains $entry.Package
@@ -2702,6 +2708,36 @@ Get-CWDiagnosticData'
                 $entry.Button.ToolTip = if ($en) {'No direct installation package configured.'} else {'Sin paquete de instalacion directa configurado.'}
                 [Windows.Controls.ToolTipService]::SetShowOnDisabled($entry.Button,$true)
             } else { $entry.Button.ToolTip = $null }
+            $entry.Mode = if ($entry.Installed) {'remove'} elseif ($entry.Id) {'install'} else {'none'}
+            $entry.Manifest = $null
+            $entry.Replacement = $null
+            if ($entry.Mode -eq 'none') {
+                foreach ($pkg in @($localPackages | Where-Object Name -eq $entry.Package)) {
+                    if (-not $pkg.InstallLocation) { continue }
+                    $manifest = Join-Path $pkg.InstallLocation 'AppxManifest.xml'
+                    if (Test-Path -LiteralPath $manifest -PathType Leaf) { $entry.Manifest = $manifest; break }
+                }
+                if ($entry.Manifest) {
+                    $entry.Mode = 'recover'
+                    $entry.Button.Content = if ($en) {'Recover'} else {'Recuperar'}
+                    $entry.Status.Text = if ($en) {'Local AppX available'} else {'AppX local disponible'}
+                    $entry.Button.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#30291B')
+                    $entry.Button.Foreground = [Windows.Media.Brushes]::Goldenrod
+                    $entry.Button.IsEnabled = $true
+                } elseif ($entry.Package -in @('microsoft.windowscommunicationsapps','MicrosoftTeams','Microsoft.SkypeApp')) {
+                    $entry.Mode = 'replacement'
+                    $entry.Replacement = if ($entry.Package -eq 'microsoft.windowscommunicationsapps') {'Outlook'} else {'Teams'}
+                    $entry.Button.Content = $(if ($en) {'Install '} else {'Instalar '}) + $entry.Replacement
+                    $entry.Status.Text = $(if ($en) {'Replaced by '} else {'Reemplazado por '}) + $entry.Replacement
+                    $entry.Button.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#18334D')
+                    $entry.Button.Foreground = [Windows.Media.Brushes]::LightSkyBlue
+                    $entry.Button.IsEnabled = $true
+                } elseif ($entry.Package -in @('Microsoft.549981C3F5F10','Microsoft.Windows.DevHome','Microsoft.WindowsMaps')) {
+                    $entry.Button.Content = if ($en) {'Discontinued'} else {'Discontinuado'}
+                }
+            }
+            if ($entry.Button.IsEnabled) { $entry.Button.ToolTip = $null }
+            if ($entry.ErrorText) { $entry.Status.Text = $(if ($en) {'Error: '} else {'Error: '}) + $entry.ErrorText; $entry.Status.Foreground = [Windows.Media.Brushes]::IndianRed }
         }
     }
     $script:CWDebloatTimer = New-Object Windows.Threading.DispatcherTimer
@@ -2711,16 +2747,16 @@ Get-CWDiagnosticData'
         foreach ($entry in $script:CWDebloatRows) {
             if (-not $entry.Busy) { continue }
             try {
-                if ($entry.Removing) {
+                if ($entry.WorkerMode) {
                     if (-not $entry.Async.IsCompleted) { continue }
                     try { [void]$entry.Worker.EndInvoke($entry.Async) } finally { $entry.Worker.Dispose() }
                 } else {
                     if (-not $entry.Process.HasExited) { continue }
                     $code = $entry.Process.ExitCode
                     $entry.Process.Dispose()
-                    if ($code -ne 0) { Write-Log ("Debloat WinGet exit code: "+$code) 'Yellow' }
+                    if ($code -ne 0) { $entry.ErrorText = "WinGet: $code"; Write-Log ("Debloat WinGet exit code: "+$code) 'Yellow' }
                 }
-            } catch { Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
+            } catch { $entry.ErrorText = $_.Exception.Message; Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
             $entry.Busy = $false
             $entry.Bar.IsIndeterminate = $false
             $entry.Bar.Visibility = 'Collapsed'
