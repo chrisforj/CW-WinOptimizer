@@ -1,3 +1,10 @@
+## v9.4 – Correcciones visuales
+
+- Guarda el script en UTF-8 con BOM para lectura desde archivo en Windows PowerShell 5.1.
+- Corrige el estado del sensor CPU segun disponibilidad e idioma.
+- Actualiza el mensaje de version del registro.
+- Conserva diseno, banderas y reproductor. Pendiente de prueba Windows.
+
 ## v9.3 – Corrección de archivos multimedia
 
 - Elimina referencias a MP3/M4A antiguos.
