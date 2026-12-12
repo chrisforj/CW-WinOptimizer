@@ -17,48 +17,75 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Registrar cambios del push
+      - name: Generar historial por actualización
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
             const commits = context.payload.commits || [];
             if (commits.length === 0) {
-              core.info('El push no contiene commits para registrar.');
+              core.info('No hay commits para registrar.');
               return;
             }
 
-            const date = new Date().toISOString().slice(0, 10);
-            const entries = [];
+            const file = 'CHANGELOG.md';
+            const marker = '<!-- AUTO-CHANGELOG -->';
+            let content = fs.readFileSync(file, 'utf8');
+
+            if (!content.includes(marker)) {
+              core.setFailed('No se encontró el marcador del historial automático.');
+              return;
+            }
+
+            const existing = new Set(
+              [...content.matchAll(/<!-- commit:([0-9a-f]+) -->/g)].map(match => match[1])
+            );
+            const blocks = [];
 
             for (const commit of commits) {
-              const shortSha = commit.id.slice(0, 7);
-              const message = (commit.message || 'Actualización sin descripción').split('\n')[0];
+              if (existing.has(commit.id)) continue;
+
+              const lines = (commit.message || 'Actualización sin descripción').split('\n');
+              const subject = lines[0].trim();
+              const details = lines.slice(1).map(line => line.trim()).filter(Boolean);
+              const versionMatch = subject.match(/^(v?\d+\.\d+\.\d+)\s*[-–:]\s*(.+)$/i);
+              const title = versionMatch
+                ? `**${versionMatch[1]} – ${versionMatch[2]}**`
+                : `**${subject}**`;
+
+              const date = (commit.timestamp || new Date().toISOString()).slice(0, 10);
               const files = [
-                ...(commit.added || []).map(f => `+ ${f}`),
-                ...(commit.modified || []).map(f => `~ ${f}`),
-                ...(commit.removed || []).map(f => `- ${f}`)
+                ...(commit.added || []).map(name => `+ ${name}`),
+                ...(commit.modified || []).map(name => `~ ${name}`),
+                ...(commit.removed || []).map(name => `- ${name}`)
               ];
 
-              entries.push(
-                `### ${message}\n` +
-                `- **Fecha:** ${date}\n` +
-                `- **Commit:** [${shortSha}](${commit.url})\n` +
-                (files.length ? `- **Archivos:**\n${files.map(f => `  - \`${f}\``).join('\n')}\n` : '- **Archivos:** sin detalle disponible\n')
+              const bullets = details.length
+                ? details.map(line => `- ${line.replace(/^[-*]\s*/, '')}`).join('\n')
+                : files.length
+                  ? files.map(name => `- Archivo: \`${name}\``).join('\n')
+                  : '- Actualización registrada.';
+
+              const shortSha = commit.id.slice(0, 7);
+              const commitUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/commit/${commit.id}`;
+
+              blocks.push(
+                `<!-- commit:${commit.id} -->\n### ${title}\n\n${bullets}\n\n- **Fecha:** ${date}\n- [Ver cambios completos](${commitUrl})\n`
               );
             }
 
-            const header = '# Historial de cambios — CW-WinOptimizer\n\n' +
-              'Registro generado automáticamente a partir de los commits realizados en la rama `main`.\n\n';
-            let current = fs.existsSync('CHANGELOG.md')
-              ? fs.readFileSync('CHANGELOG.md', 'utf8')
-              : header;
+            if (blocks.length === 0) {
+              core.info('Los commits de este push ya estaban registrados.');
+              return;
+            }
 
-            if (!current.startsWith('# Historial de cambios')) current = header + current;
-            const section = `## ${date}\n\n${entries.join('\n')}\n`;
-            fs.writeFileSync('CHANGELOG.md', section + current.replace(header, '').replace(/^## .*?\n\n/, ''), 'utf8');
+            const insertionPoint = content.indexOf(marker) + marker.length;
+            const before = content.slice(0, insertionPoint);
+            const after = content.slice(insertionPoint).trimStart();
+            content = before + '\n\n' + blocks.reverse().join('\n') + (after ? '\n' + after : '\n');
+            fs.writeFileSync(file, content, 'utf8');
 
-      - name: Guardar CHANGELOG en GitHub
+      - name: Guardar historial en GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
