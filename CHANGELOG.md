@@ -1,3 +1,9 @@
+## v9.13.3 - Revision visual Debloat
+- Iconos nativos asignados explicitamente a las 40 aplicaciones (no logotipos oficiales).
+- Tarjetas agrupadas y separadores internos; colores de acciones restaurados tras cambio de tema.
+- Commits: 29793b9c4daf34a3ab2fa0c7568f25fdc12f3aea y 5d068737bb553bac67364152ac43fea5214344ba.
+- Pendiente validacion visual y compilacion Windows.
+
 ## v9.13.3 - Recuperacion Debloat (pruebas)
 - Recuperacion AppX si existe un manifiesto local de un paquete registrado en Windows.
 - Reemplazos explicitos Outlook y Teams, estados y errores visibles; conserva hover y progreso.
