@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13.5'
+$script:Version     = '9.13.6'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -4241,7 +4241,7 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 </TextBlock>
 <Rectangle Width="220" Height="1" Margin="0,10,0,7" HorizontalAlignment="Center"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#B9954B" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
 <TextBlock Text="W I N O P T I M I Z E R" Foreground="#C9AC6B" FontSize="10" HorizontalAlignment="Center"/>
-<TextBlock Text="CW-WinOptimizer | FREE / PRO" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,15,0,24"/>
+<Border Height="1" Margin="0,10,0,14" Background="Transparent"/>
 <TextBlock Text="Correo / Email" Foreground="#CCCCCC" FontWeight="SemiBold"/>
 <Border Background="White" CornerRadius="5" Margin="0,10,0,12" Padding="7,0"><TextBox x:Name="Email" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
 <TextBlock Text="Contraseña / Password" Foreground="#CCCCCC" FontWeight="SemiBold"/>
@@ -4520,7 +4520,7 @@ if (-not $script:CWVerifiedPlan) { return }
     <StackPanel>
       <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center"/>
       <TextBlock Text="¡Bienvenido a CW TECH!" FontSize="19" FontWeight="SemiBold" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,8,0,12"/>
-      <TextBlock x:Name="WelcomePlan" Foreground="#D4AF37" FontSize="14" HorizontalAlignment="Center"/>
+      <Border x:Name="WelcomePlanBadge" Background="#292013" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="5" Padding="14,3" HorizontalAlignment="Center"><TextBlock x:Name="WelcomePlan" Foreground="#EFCA70" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center"/></Border>
       <TextBlock Text="Autenticación exitosa" Foreground="#22C55E" HorizontalAlignment="Center" Margin="0,5,0,0"/>
       <TextBlock Text="Iniciando CW-WinOptimizer..." Foreground="#DDDDDD" HorizontalAlignment="Center" Margin="0,5,0,8"/>
       <ProgressBar x:Name="WelcomeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#353535" BorderThickness="0"/>
@@ -4530,7 +4530,17 @@ if (-not $script:CWVerifiedPlan) { return }
 '@
 try {
     $cwWelcome = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwWelcomeXaml))
-    $cwWelcome.FindName('WelcomePlan').Text = 'LICENCIA ' + $script:CWVerifiedPlan
+    $cwPlanText = $cwWelcome.FindName('WelcomePlan')
+    $cwPlanBadge = $cwWelcome.FindName('WelcomePlanBadge')
+    $cwPlanText.Text = $script:CWVerifiedPlan
+    if ($script:CWVerifiedPlan -eq 'PRO') {
+        $cwPlanText.Text = ([string][char]0x265B) + ' PRO'
+    } elseif ($script:CWVerifiedPlan -eq 'FREE') {
+        $cwBrush = [Windows.Media.BrushConverter]::new()
+        $cwPlanBadge.Background = $cwBrush.ConvertFromString('#191919')
+        $cwPlanBadge.BorderBrush = $cwBrush.ConvertFromString('#777777')
+        $cwPlanText.Foreground = $cwBrush.ConvertFromString('#CCCCCC')
+    }
     $cwProgress = $cwWelcome.FindName('WelcomeProgress')
     $cwAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
     $cwAnimation.From = 0
