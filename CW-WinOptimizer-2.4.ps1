@@ -4231,8 +4231,8 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="14">
 <StackPanel>
 <Button x:Name="CloseLogin" Content="&#x2715;" HorizontalAlignment="Right" Width="28" Height="24" Margin="0,0,0,-24" BorderThickness="0" ToolTip="Cerrar / Close"/>
-<Grid Width="110" Height="100" HorizontalAlignment="Center" Margin="0,5,0,0">
-<Ellipse x:Name="CWLogoGlow" Width="110" Height="100" Opacity="0.65" IsHitTestVisible="False"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#FFD700" Offset="0"/><GradientStop Color="#88D4AF37" Offset="0.48"/><GradientStop Color="#00D4AF37" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+<Grid Width="180" Height="140" HorizontalAlignment="Center" Margin="0,5,0,0">
+<Ellipse x:Name="CWLogoGlow" Width="180" Height="140" Opacity="0.65" IsHitTestVisible="False"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#FFFFD700" Offset="0"/><GradientStop Color="#CCD4AF37" Offset="0.48"/><GradientStop Color="#00D4AF37" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
 <Image x:Name="CWLoginLogo" Width="80" Height="80" Stretch="Uniform"/>
 </Grid>
 <TextBlock Text="CW TECH" Foreground="#D4AF37" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
@@ -4297,8 +4297,8 @@ try {
         }
         $cwLogo.Source = [Windows.Media.Imaging.BitmapSource]::Create($cwWidth,$cwHeight,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$cwPixels,$cwStride)
         $cwPulse = [Windows.Media.Animation.DoubleAnimation]::new()
-        $cwPulse.From = 0.35
-        $cwPulse.To = 0.95
+        $cwPulse.From = 0.60
+        $cwPulse.To = 1.0
         $cwPulse.Duration = [Windows.Duration]::new([TimeSpan]::FromSeconds(1.5))
         $cwPulse.AutoReverse = $true
         $cwPulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
