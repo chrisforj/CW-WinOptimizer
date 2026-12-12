@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.12.2'
+$script:Version     = '9.12.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2087,6 +2087,21 @@ public static class CWFirmwareNative {
 
 $script:CWOptimized = $false
 Get-CWDiagnosticData'
+    function script:Show-CWDiagFallback {
+        param([string]$Message)
+        for ($i=0; $i -lt 3; $i++) {
+            $control = $script:DiagControls[$i]
+            if (-not $control) { continue }
+            if (-not $control.Text) {
+                $control.Text = @((@('BIOS: N/D','BIOS Mode: N/D','Resizable BAR: N/D','Virtualization firmware: N/D','Monitor: N/D') -join [Environment]::NewLine),(@('Hardware-accelerated GPU scheduling: N/D','Windows Game Mode: N/D') -join [Environment]::NewLine),(@('Secure Boot: N/D','Test signing: N/D','Virtualization-based security: N/D','Memory integrity: N/D','TPM: N/D') -join [Environment]::NewLine))[$i]
+            }
+            $control.Visibility = 'Visible'
+            $control.TextWrapping = 'Wrap'
+            $panel = $script:MainWindow.FindName("DiagRows$i")
+            if ($panel) { $panel.Visibility = 'Collapsed' }
+        }
+        if ($Message) { Write-Log $Message 'Yellow' }
+    }
     function script:Update-CWDiagnostics {
         if ($script:CWDiagJob) { return }
         try {
@@ -2109,6 +2124,7 @@ Get-CWDiagnosticData'
         for ($i = 0; $i -lt 3; $i++) {
             $panel = $script:MainWindow.FindName("DiagRows$i")
             $panel.Children.Clear()
+            $panel.Visibility = 'Visible'
             foreach ($line in ($script:DiagControls[$i].Text -split '`n|\r?\n')) {
                 $parts = $line -split ': ',2
                 if ($parts.Count -ne 2) { continue }
@@ -2168,6 +2184,7 @@ Get-CWDiagnosticData'
                 $sep.Opacity = 0.3
                 [void]$panel.Children.Add($sep)
             }
+            if ($panel.Children.Count -gt 0) { $script:DiagControls[$i].Visibility = 'Collapsed' }
         }
 
     }
@@ -2182,18 +2199,18 @@ Get-CWDiagnosticData'
             $script:CWDiagPoll.Stop()
             try {
                 $result = @($script:CWDiagJob.EndInvoke($script:CWDiagAsync))
-                $groups = @($result | Where-Object { $_.PSObject.BaseObject -is [string] -and [string]$_ -match ':' })
+                $groups = @($result | Where-Object { ([string]$_) -match ':' })
                 if ($groups.Count -ge 3) {
                     Render-CWDiagnostics @($groups | Select-Object -Last 3)
                     $script:DiagAutoFlashUntil = [datetime]::UtcNow.AddSeconds(1)
                 } else {
                     $details = ($script:CWDiagJob.Streams.Error | ForEach-Object { $_.ToString() }) -join '; '
                     Write-Log ("Diagnostic worker returned " + $groups.Count + " groups: " + $details) 'Yellow'
-                    if (-not $script:DiagControls[0].Text) {
+                    if ($true) {
                         Render-CWDiagnostics @("BIOS: N/D`nBIOS Mode: N/D`nResizable BAR: N/D`nVirtualization firmware: N/D`nMonitor: N/D","Hardware-accelerated GPU scheduling: N/D`nWindows Game Mode: N/D","Secure Boot: N/D`nTest signing: N/D`nVirtualization-based security: N/D`nMemory integrity: N/D`nTPM: N/D")
                     }
                 }
-            } catch { Write-Log "Diagnostic refresh failed: $($_.Exception.Message)" 'Yellow' }
+            } catch { Show-CWDiagFallback ("Diagnostic refresh failed: " + $_.Exception.Message) }
             finally { $script:CWDiagJob.Dispose(); $script:CWDiagJob = $null; Sync-CWDiagAutoTimer }
         }
     })
@@ -2266,6 +2283,7 @@ Get-CWDiagnosticData'
     $script:DiagAutoCombo.Add_SelectionChanged({ $script:DiagAutoFlashUntil = [datetime]::MinValue; Sync-CWDiagAutoTimer })
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender) { $script:DiagAutoFlashUntil = [datetime]::MinValue; Sync-CWDiagAutoTimer } })
     $window.Add_Closed({ $script:DiagAutoTimer.Stop() })
+    Show-CWDiagFallback
     $window.FindName('BtnDiagRefresh').Add_Click({ $script:CWStaticDiag = $null; Invoke-CWDiagRefresh })
     $window.FindName('BtnDiagCopy').Add_Click({ [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1) { Update-CWDiagnostics } })
