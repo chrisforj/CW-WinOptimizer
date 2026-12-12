@@ -602,6 +602,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:6db285372d945ba32e10bda4a2692a1d3fafe0a9 -->
+### **v9.13.4 – Hide global action bar and scope actions to each section**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+30 / -4)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/6db285372d945ba32e10bda4a2692a1d3fafe0a9)
+
 <!-- commit:434d916973930d5dac8f9ca78960c7247071542b -->
 ### **v9.13.4 – Add Debloat installed and missing application counters**
 
