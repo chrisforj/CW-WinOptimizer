@@ -938,12 +938,26 @@ function Set-CWLanguageFlag {
     $canvas.ClipToBounds = $true
 
     if ($Language -eq 'es') {
-        $canvas.Background = [System.Windows.Media.Brushes]::Red
-        $yellow = New-Object System.Windows.Shapes.Rectangle
-        $yellow.Width = 38; $yellow.Height = 12.5
-        $yellow.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#FFC400')
-        [System.Windows.Controls.Canvas]::SetTop($yellow, 6.25)
-        [void]$canvas.Children.Add($yellow)
+        $canvas.Background = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#74ACDF')
+        $white = New-Object System.Windows.Shapes.Rectangle
+        $white.Width = 38; $white.Height = 8.34
+        $white.Fill = [System.Windows.Media.Brushes]::White
+        [System.Windows.Controls.Canvas]::SetTop($white, 8.33)
+        [void]$canvas.Children.Add($white)
+        $sunPoints = @()
+        for ($i = 0; $i -lt 32; $i++) {
+            $angle = $i * [Math]::PI / 16
+            $radius = if ($i % 2 -eq 0) { 3.8 } else { 2.4 }
+            $sunPoints += (19 + $radius * [Math]::Cos($angle))
+            $sunPoints += (12.5 + $radius * [Math]::Sin($angle))
+        }
+        New-CWFlagPolygon $canvas '#F6B40E' $sunPoints
+        $sun = New-Object System.Windows.Shapes.Ellipse
+        $sun.Width = 4.5; $sun.Height = 4.5
+        $sun.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#F6B40E')
+        [System.Windows.Controls.Canvas]::SetLeft($sun, 16.75)
+        [System.Windows.Controls.Canvas]::SetTop($sun, 10.25)
+        [void]$canvas.Children.Add($sun)
     } else {
         $canvas.Background = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#012169')
         # Diagonales blancas de la Union Jack.
