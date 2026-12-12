@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:bf1ae39872584e286e48fa21917416c1a9fb190e -->
+### **Expand README with PC optimizer overview and app features**
+
+- `~ README.md` (+64 / -13)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/bf1ae39872584e286e48fa21917416c1a9fb190e)
+
 <!-- commit:ab88c3221bfba6e0c47a1b156e1fb85c48250229 -->
 ### **Add README highlighting Spanish and English language support**
 
