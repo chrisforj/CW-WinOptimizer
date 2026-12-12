@@ -1554,7 +1554,21 @@ function Build-GUI {
                 </Border>
               </UniformGrid>
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
-                <StackPanel><TextBlock Text="PLACA MADRE" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="Motherboard" Text="Leyendo..." Foreground="White" Margin="0,4,0,10"/><TextBlock Text="SISTEMA OPERATIVO" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="WindowsInfo" Text="Leyendo..." Foreground="White" Margin="0,4,0,0" TextWrapping="Wrap"/><TextBlock Text="ESTADO DE WINDOWS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,12,0,4"/><TextBlock x:Name="WindowsActivationStatus" Text="Consultando..." Foreground="White" TextWrapping="Wrap"/><Button x:Name="BtnRefreshActivation" Content="Consultar activacion / Check activation" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="8,4"/></StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0" Margin="0,0,12,0"><TextBlock Text="PLACA MADRE" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="Motherboard" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel>
+                  <Border Grid.Column="1" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="10">
+                    <StackPanel>
+                      <DockPanel><Button x:Name="BtnRefreshActivation" DockPanel.Dock="Right" Content="↻" Width="30" ToolTip="Consultar activacion / Check activation"/><Path Fill="#D4AF37" Width="22" Height="22" Stretch="Uniform" Margin="0,0,8,0" Data="M0,0 H10 V10 H0 Z M12,0 H22 V10 H12 Z M0,12 H10 V22 H0 Z M12,12 H22 V22 H12 Z"/><TextBlock x:Name="WindowsInfo" Text="Leyendo..." Foreground="White" FontWeight="Bold" TextWrapping="Wrap"/></DockPanel>
+                      <UniformGrid Columns="2" Margin="0,8,0,0">
+                        <StackPanel Margin="4"><TextBlock Text="ACTIVACION / ACTIVATION" Foreground="#AAAAAA"/><TextBlock x:Name="WindowsActivationStatus" Text="..." TextWrapping="Wrap"/></StackPanel>
+                        <StackPanel Margin="4"><TextBlock Text="LICENCIA / LICENSE" Foreground="#AAAAAA"/><TextBlock x:Name="WindowsLicenseChannel" Text="..." Foreground="#D4AF37" TextWrapping="Wrap"/></StackPanel>
+                        <StackPanel Margin="4"><TextBlock Text="VERSION" Foreground="#AAAAAA"/><TextBlock x:Name="WindowsDisplayVersion" Text="..." Foreground="White"/></StackPanel>
+                        <StackPanel Margin="4"><TextBlock Text="ARQUITECTURA / ARCHITECTURE" Foreground="#AAAAAA"/><TextBlock x:Name="WindowsArchitecture" Text="..." Foreground="White"/></StackPanel>
+                      </UniformGrid>
+                    </StackPanel>
+                  </Border>
+                </Grid>
               </Border>
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
                 <StackPanel><TextBlock Text="HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,6"/><Canvas x:Name="TempChart" Height="80" Background="#141414" ClipToBounds="True"/><TextBlock Text="CPU: dorado   |   GPU: naranja" Foreground="#AAAAAA" Margin="0,5,0,0"/></StackPanel>
@@ -1730,7 +1744,17 @@ function Build-GUI {
     $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 1,2,3,4) { 'Visible' } else { 'Collapsed' }
     $script:Language = 'es'
     $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
-    function Update-CWActivationStatus {
+    $script:WindowsLicenseChannel = $window.FindName('WindowsLicenseChannel')
+    $script:WindowsDisplayVersion = $window.FindName('WindowsDisplayVersion')
+    $script:WindowsArchitecture = $window.FindName('WindowsArchitecture')
+    function script:Update-CWActivationStatus {
+        $script:WindowsActivationStatus.Foreground = [Windows.Media.Brushes]::Gray
+        $script:WindowsLicenseChannel.Text = '-'
+        try {
+            $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+            $script:WindowsDisplayVersion.Text = [string]$cv.DisplayVersion
+            $script:WindowsArchitecture.Text = if ([Environment]::Is64BitOperatingSystem) { '64 bits' } else { '32 bits' }
+        } catch { }
         try {
             $products = @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" -ErrorAction Stop)
             $product = $products | Sort-Object -Property @{Expression={ $_.LicenseStatus -eq 1 }; Descending=$true} | Select-Object -First 1
@@ -1748,7 +1772,9 @@ function Build-GUI {
                 6 { 'Periodo de gracia extendido / Extended grace period' }
                 default { 'Estado desconocido / Unknown status' }
             }
-            $script:WindowsActivationStatus.Text = "$status | $($product.Name) | $($product.Description)"
+            $script:WindowsActivationStatus.Text = $status
+            $script:WindowsActivationStatus.Foreground = if ($product.LicenseStatus -eq 1) { [Windows.Media.Brushes]::LimeGreen } else { [Windows.Media.Brushes]::OrangeRed }
+            $script:WindowsLicenseChannel.Text = if ($product.Description -match 'RETAIL') { 'Retail' } elseif ($product.Description -match 'OEM') { 'OEM' } elseif ($product.Description -match 'VOLUME') { 'Volume' } else { 'Desconocida / Unknown' }
         } catch {
             $script:WindowsActivationStatus.Text = 'No se pudo consultar / Unable to query'
         }
