@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13.3'
+$script:Version     = '9.13.4'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2531,7 +2531,7 @@ public static class CWNativeNvme {
     })
     function script:Render-CWDisks {
         $en = $script:Language -eq 'en'
-        $script:CWDisksLiveTitle.Text = ([string][char]0x25A3) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
+        $script:CWDisksLiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
         $script:CWDisksButton.Content = if ($en) {'REFRESH'} else {'ACTUALIZAR'}
         $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
         if ($null -eq $script:CWDisksLastRows) { return }
@@ -2563,14 +2563,14 @@ public static class CWNativeNvme {
                 [Windows.Controls.DockPanel]::SetDock($liveBadge,'Right')
                 [void]$liveHeader.Children.Add($liveBadge)
                 $liveTitle = New-Object Windows.Controls.TextBlock
-                $liveTitle.Text = ([string][char]0x25A3) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
+                $liveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
                 $liveTitle.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
                 $liveTitle.FontWeight = 'SemiBold'
                 $liveTitle.Tag = 'CWDebloatDynamic'
                 [void]$liveHeader.Children.Add($liveTitle)
                 [void]$stack.Children.Add($liveHeader)
                 [void]$stack.Children.Add($title)
-                $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) °C"} else {'N/D'}
+                $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) $([char]0x00B0)C"} else {'N/D'}
                 $wear = if ($null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 100) {"$($disk.Wear)%"} else {'N/D'}
                 $hours = if ($null -ne $disk.Hours -and $disk.Hours -ge 0 -and $disk.Hours -lt 4294967295) {"$($disk.Hours) h"} else {'N/D'}
                 $health = switch ([string]$disk.Health) { 'Healthy' {if ($en) {'Healthy'} else {'Correcto'}} 'Warning' {if ($en) {'Warning'} else {'Advertencia'}} 'Unhealthy' {if ($en) {'Unhealthy'} else {'Deficiente'}} default {'N/D'} }
@@ -2598,7 +2598,7 @@ public static class CWNativeNvme {
                     $view.LiveBadge.Text = $liveBadge.Text
                     $view.LiveBadge.Foreground = $liveBadge.Foreground
                     $view.Meta.Text = $meta.Text
-                    $view.Stamp.Text = $(if ($en) {'Last reading: '} else {'Ultima lectura: '}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
+                    $view.Stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
                     $index++
                     continue
                 }
@@ -2630,7 +2630,7 @@ public static class CWNativeNvme {
                 [void]$stack.Children.Add($grid)
                 $stamp = New-Object Windows.Controls.TextBlock
                 $stamp.Tag = 'CWDebloatDynamic'
-                $stamp.Text = $(if ($en) {'Last reading: '} else {'Ultima lectura: '}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
+                $stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
                 $stamp.Margin = '0,4,0,0'
                 [void]$stack.Children.Add($stamp)
                 $card.Width = 460
@@ -2643,7 +2643,7 @@ public static class CWNativeNvme {
             }
             $script:CWDisksStatus.Tag = "CWDebloatDynamic"
             $script:CWDisksStatus.Foreground = [Windows.Media.Brushes]::SeaGreen
-            $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {"Actualizacion automatica"}) + " | $($rows.Count) SSD / HDD | SMART LIVE | " + $script:CWDisksReadAt.ToString("HH:mm:ss")
+            $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {("Actualizaci" + [char]0x00F3 + "n autom" + [char]0x00E1 + "tica")}) + " | $($rows.Count) SSD / HDD | SMART LIVE | " + $script:CWDisksReadAt.ToString("HH:mm:ss")
     }
     $script:CWDisksTab = $window.FindName('CWDisksTab')
     $script:CWDisksButton.Tag='CWDebloatDynamic'
