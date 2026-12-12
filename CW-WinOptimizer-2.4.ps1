@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.11 | Control de altura de sensores
+#  Version 9.12 | Installs WinGet + Chocolatey
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.11'
+$script:Version     = '9.12'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -928,6 +928,7 @@ function Set-CWLanguage {
         'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
         'Instalar'='Install'; 'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
+        'Instala y administra programas con WinGet o Chocolatey, sin abrir Microsoft Store.'='Install and manage programs with WinGet or Chocolatey without opening Microsoft Store.'; 'Gestor:'='Manager:'; 'Seleccionar visibles'='Select visible'; 'Instalar seleccionadas'='Install selected'; 'Actualizar seleccionadas'='Upgrade selected'; 'Desinstalar seleccionadas'='Uninstall selected'; 'Detectar instaladas'='Detect installed'; 'Todas'='All'; 'Navegadores'='Browsers'; 'Comunicacion'='Communication'; 'Multimedia'='Media'; 'Utilidades'='Utilities'; 'Desarrollo'='Development'; 'La barra animada indica actividad (no un porcentaje). Algunos instaladores pueden pedir permisos.'='The animated bar indicates activity (not a percentage). Some installers may request permissions.';
         'ACTUALIZAR'='REFRESH'; 'COPIAR INFO'='COPY INFO'; 'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'; 'ESTADO DE WINDOWS'='WINDOWS STATUS'
         'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'; 'Sensor detectado'='Sensor detected'
@@ -997,7 +998,7 @@ function Set-CWLanguage {
     }
     if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
     Set-CWLanguageFlag -Language $Language
-    if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
+    if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 2 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Update-CWDiagnostics
     }
     Update-CWClock
@@ -1431,6 +1432,256 @@ function Import-CWAppSettings {
     }
 }
 
+
+# INSTALLS - tareas secuenciales sin bloquear el hilo de la interfaz.
+function Get-CWIApps {
+    $data = @'
+Chrome|Navegadores|Google.Chrome|googlechrome
+Firefox|Navegadores|Mozilla.Firefox|firefox
+Brave|Navegadores|Brave.Brave|brave
+Discord|Comunicacion|Discord.Discord|discord
+Telegram|Comunicacion|Telegram.TelegramDesktop|telegram
+Steam|Gaming|Valve.Steam|steam-client
+Epic Games Launcher|Gaming|EpicGames.EpicGamesLauncher|epicgameslauncher
+OBS Studio|Multimedia|OBSProject.OBSStudio|obs-studio
+VLC|Multimedia|VideoLAN.VLC|vlc
+Audacity|Multimedia|Audacity.Audacity|audacity
+HandBrake|Multimedia|HandBrake.HandBrake|handbrake
+7-Zip|Utilidades|7zip.7zip|7zip
+WinRAR|Utilidades|RARLab.WinRAR|winrar
+CPU-Z|Utilidades|CPUID.CPU-Z|cpu-z
+GPU-Z|Utilidades|TechPowerUp.GPU-Z|gpu-z
+HWiNFO|Utilidades|REALiX.HWiNFO|hwinfo
+CrystalDiskInfo|Utilidades|CrystalDewWorld.CrystalDiskInfo|crystaldiskinfo
+Notepad++|Utilidades|Notepad++.Notepad++|notepadplusplus
+PowerToys|Utilidades|Microsoft.PowerToys|powertoys
+VS Code|Desarrollo|Microsoft.VisualStudioCode|vscode
+Git|Desarrollo|Git.Git|git
+'@
+    foreach ($line in ($data -split '\r?\n')) {
+        if (-not $line.Trim()) { continue }
+        $p = $line.Split('|')
+        [pscustomobject]@{Name=$p[0];Category=$p[1];Winget=$p[2];Choco=$p[3]}
+    }
+}
+function Update-CWIRows {
+    if (-not $script:CWIEntries) { return }
+    $cat = if ($script:CWICategory.SelectedItem) { [string]$script:CWICategory.SelectedItem.Tag } else { 'Todas' }
+    $query = [string]$script:CWISearch.Text
+    $n = 0
+    foreach ($entry in $script:CWIEntries) {
+        $visible = ($cat -eq 'Todas' -or $entry.App.Category -eq $cat) -and
+            ($entry.App.Name.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0)
+        $entry.Row.Visibility = if ($visible) { 'Visible' } else { 'Collapsed' }
+        if ($entry.Check.IsChecked -eq $true) { $n++ }
+        $en = $script:Language -eq 'en'
+        $entry.Status.Text = switch ($entry.State) {
+            'installed' { if ($en) { 'Installed' } else { 'Instalado' }; break }
+            'missing' { if ($en) { 'Not installed' } else { 'No instalado' }; break }
+            'running' { if ($en) { 'Processing...' } else { 'Procesando...' }; break }
+            'error' { if ($en) { 'Error - see log' } else { 'Error - ver registro' }; break }
+            default { if ($en) { 'Not checked' } else { 'Sin comprobar' } }
+        }
+        $entry.Status.Foreground = switch ($entry.State) {
+            'installed' { [Windows.Media.Brushes]::LightGreen }
+            'running' { [Windows.Media.Brushes]::Gold }
+            'error' { [Windows.Media.Brushes]::Tomato }
+            default { [Windows.Media.Brushes]::Silver }
+        }
+    }
+    $script:CWICount.Text = if ($script:Language -eq 'en') { "$n selected" } else { "$n seleccionadas" }
+}
+function Start-CWINext {
+    if ($script:CWIActive -or $script:CWIQueue.Count -eq 0) { return }
+    $job = $script:CWIQueue.Dequeue()
+    $exe = if ($job.Manager -eq 'Chocolatey') { 'choco.exe' } else { 'winget.exe' }
+    $found = Get-Command $exe -CommandType Application -ErrorAction SilentlyContinue
+    if (-not $found) {
+        Write-Log ("Installs: no se encontro " + $exe) 'Red'
+        if ($job.Entry) { $job.Entry.State='error' }
+        Update-CWIRows
+        Start-CWINext
+        return
+    }
+    $id = if (-not $job.Entry) { '' } elseif ($job.Manager -eq 'Chocolatey') { [string]$job.Entry.App.Choco } else { [string]$job.Entry.App.Winget }
+    if ($job.Action -ne 'scan' -and $id -notmatch '^[A-Za-z0-9._+-]+$') {
+        Write-Log 'Installs: identificador no valido.' 'Red'
+        if ($job.Entry) { $job.Entry.State='error' }
+        Start-CWINext
+        return
+    }
+    if ($job.Manager -eq 'Chocolatey') {
+        $parameters = if ($job.Action -eq 'scan') { @('list','--limit-output') }
+            else { @($job.Action,$id,'--yes','--no-progress','--limit-output') }
+    } else {
+        $parameters = if ($job.Action -eq 'scan') { @('list','--source','winget','--accept-source-agreements','--disable-interactivity') }
+            else {
+                $a = @($job.Action,'--id',$id,'--exact','--silent','--disable-interactivity')
+                if ($job.Action -ne 'uninstall') { $a += @('--source','winget','--accept-source-agreements') }
+                if ($job.Action -eq 'install') { $a += '--accept-package-agreements' }
+                $a
+            }
+    }
+    try {
+        $dir = Join-Path $env:TEMP 'CW-WinOptimizer'
+        [void][IO.Directory]::CreateDirectory($dir)
+        $token = [guid]::NewGuid().ToString('N')
+        $out = Join-Path $dir ($token+'.out')
+        $err = Join-Path $dir ($token+'.err')
+        $proc = Start-Process -FilePath $found.Source -ArgumentList $parameters -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err -ErrorAction Stop
+        $script:CWIActive = [pscustomobject]@{Job=$job;Process=$proc;Out=$out;Err=$err}
+        if ($job.Entry) { $job.Entry.State='running'; $job.Entry.Progress.IsIndeterminate=$true; $job.Entry.Progress.Visibility='Visible' }
+        Write-Log ("Installs: " + $job.Manager + ' ' + $job.Action + ' ' + $id) 'Gray'
+    } catch {
+        Write-Log ("Installs: no se pudo iniciar " + $exe + ' - ' + $_.Exception.Message) 'Red'
+        if ($job.Entry) { $job.Entry.State='error' }
+        Start-CWINext
+    }
+    Update-CWIRows
+}
+function Invoke-CWIAction {
+    param([ValidateSet('install','upgrade','uninstall')][string]$Action)
+    if ($script:CWIActive -or $script:CWIQueue.Count) {
+        [Windows.MessageBox]::Show('Hay una operacion en curso.','CW-WinOptimizer') | Out-Null
+        return
+    }
+    $chosen = @($script:CWIEntries | Where-Object { $_.Check.IsChecked -eq $true })
+    if (-not $chosen.Count) { [Windows.MessageBox]::Show('Selecciona una aplicacion.','CW-WinOptimizer') | Out-Null; return }
+    $mgr = [string]$script:CWIManager.SelectedItem.Content
+    $exe = if ($mgr -eq 'Chocolatey') { 'choco.exe' } else { 'winget.exe' }
+    if (-not (Get-Command $exe -CommandType Application -ErrorAction SilentlyContinue)) {
+        [Windows.MessageBox]::Show(("$exe no esta disponible. Instala el gestor desde su pagina oficial. Microsoft Store no se abrira."),'CW-WinOptimizer') | Out-Null
+        return
+    }
+    if ([Windows.MessageBox]::Show(("Confirmas " + $Action + " para " + $chosen.Count + " aplicacion(es) mediante " + $mgr + "?"),'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
+    foreach ($entry in $chosen) {
+        $script:CWIQueue.Enqueue([pscustomobject]@{Manager=$mgr;Action=$Action;Entry=$entry})
+        $entry.Check.IsChecked=$false
+    }
+    Start-CWINext
+    Update-CWIRows
+}
+function Invoke-CWIScan {
+    if ($script:CWIActive -or $script:CWIQueue.Count) { return }
+    $mgr = [string]$script:CWIManager.SelectedItem.Content
+    $script:CWIQueue.Enqueue([pscustomobject]@{Manager=$mgr;Action='scan';Entry=$null})
+    Start-CWINext
+}
+function Initialize-CWInstalls {
+    param($Window)
+    $script:CWIManager=$Window.FindName('CWIManager')
+    $script:CWICategory=$Window.FindName('CWICategory')
+    $script:CWISearch=$Window.FindName('CWISearch')
+    $script:CWICount=$Window.FindName('CWICount')
+    $rows=$Window.FindName('CWIRows')
+    $script:CWIQueue=New-Object System.Collections.Queue
+    $script:CWIActive=$null
+    $script:CWIEntries=@()
+    $brush=New-Object System.Windows.Media.BrushConverter
+    foreach ($app in @(Get-CWIApps)) {
+        $card=New-Object Windows.Controls.Border
+        $card.Background=$brush.ConvertFromString('#202020')
+        $card.BorderBrush=$brush.ConvertFromString('#80651D')
+        $card.BorderThickness=New-Object Windows.Thickness 1
+        $card.CornerRadius=New-Object Windows.CornerRadius 8
+        $card.Padding=New-Object Windows.Thickness 12,8,12,8
+        $card.Margin=New-Object Windows.Thickness 0,0,0,6
+        $dock=New-Object Windows.Controls.DockPanel
+        $check=New-Object Windows.Controls.CheckBox
+        $check.Width=25
+        $check.VerticalAlignment='Center'
+        [Windows.Controls.DockPanel]::SetDock($check,'Left')
+        [void]$dock.Children.Add($check)
+        $stack=New-Object Windows.Controls.StackPanel
+        $title=New-Object Windows.Controls.TextBlock
+        $title.Text=$app.Name
+        $title.FontWeight='SemiBold'
+        $title.FontSize=14
+        $title.Foreground=$brush.ConvertFromString('#D4AF37')
+        [void]$stack.Children.Add($title)
+        $status=New-Object Windows.Controls.TextBlock
+        $status.FontSize=11
+        $status.Margin=New-Object Windows.Thickness 0,3,0,3
+        [void]$stack.Children.Add($status)
+        $bar=New-Object Windows.Controls.ProgressBar
+        $bar.Height=5
+        $bar.Foreground=$brush.ConvertFromString('#D4AF37')
+        $bar.Background=$brush.ConvertFromString('#444444')
+        $bar.Visibility='Collapsed'
+        [void]$stack.Children.Add($bar)
+        [void]$dock.Children.Add($stack)
+        $card.Child=$dock
+        [void]$rows.Children.Add($card)
+        $entry=[pscustomobject]@{App=$app;Row=$card;Check=$check;Status=$status;Progress=$bar;State='unknown'}
+        $script:CWIEntries+= $entry
+        $check.Add_Checked({ Update-CWIRows })
+        $check.Add_Unchecked({ Update-CWIRows })
+    }
+    $script:CWISearch.Add_TextChanged({ Update-CWIRows })
+    $script:CWICategory.Add_SelectionChanged({ Update-CWIRows })
+    $script:CWIManager.Add_SelectionChanged({
+        foreach ($e in $script:CWIEntries) { $e.State='unknown' }
+        Update-CWIRows
+        Invoke-CWIScan
+    })
+    $Window.FindName('CWISelect').Add_Click({ foreach ($e in $script:CWIEntries) { if ($e.Row.Visibility -eq 'Visible') { $e.Check.IsChecked=$true } } })
+    $Window.FindName('CWIClear').Add_Click({ foreach ($e in $script:CWIEntries) { $e.Check.IsChecked=$false } })
+    $Window.FindName('CWIInstall').Add_Click({ Invoke-CWIAction install })
+    $Window.FindName('CWIUpgrade').Add_Click({ Invoke-CWIAction upgrade })
+    $Window.FindName('CWIUninstall').Add_Click({ Invoke-CWIAction uninstall })
+    $Window.FindName('CWIScan').Add_Click({ Invoke-CWIScan })
+    $script:CWITimer=New-Object Windows.Threading.DispatcherTimer
+    $script:CWITimer.Interval=[TimeSpan]::FromMilliseconds(450)
+    $script:CWITimer.Add_Tick({
+        $active=$script:CWIActive
+        if (-not $active) { return }
+        try {
+            if (-not $active.Process.HasExited) { return }
+            $code=[int]$active.Process.ExitCode
+            $job=$active.Job
+            $log=''
+            if (Test-Path $active.Out) { $log=[IO.File]::ReadAllText($active.Out) }
+            if (Test-Path $active.Err) { $log += [IO.File]::ReadAllText($active.Err) }
+            $active.Process.Dispose()
+            Remove-Item -LiteralPath @($active.Out,$active.Err) -Force -ErrorAction SilentlyContinue
+            $script:CWIActive=$null
+            if ($job.Action -eq 'scan') {
+                if ($code -eq 0) {
+                    foreach ($e in $script:CWIEntries) {
+                        $id=if ($job.Manager -eq 'Chocolatey') { $e.App.Choco } else { $e.App.Winget }
+                        $found=if ($job.Manager -eq 'Chocolatey') { $log -match ('(?im)^'+[regex]::Escape($id)+'\|[0-9]') }
+                            else { $log -match ('(?im)(?<![A-Za-z0-9._-])'+[regex]::Escape($id)+'(?![A-Za-z0-9._-])') }
+                        $e.State=if ($found) { 'installed' } else { 'missing' }
+                    }
+                } else { Write-Log ("Installs: fallo la deteccion (codigo " + $code + ')') 'Yellow' }
+            } else {
+                $job.Entry.Progress.IsIndeterminate=$false
+                $job.Entry.Progress.Visibility='Collapsed'
+                if ($code -eq 0) {
+                    $job.Entry.State=if ($job.Action -eq 'uninstall') { 'missing' } else { 'installed' }
+                    Write-Log ("Installs: " + $job.Entry.App.Name + ' completado') 'Green'
+                } else {
+                    $job.Entry.State='error'
+                    $tail=if ($log.Length -gt 350) { $log.Substring($log.Length-350) } else { $log }
+                    Write-Log ("Installs: fallo " + $job.Entry.App.Name + " ($code) " + $tail) 'Red'
+                }
+            }
+            Update-CWIRows
+            Start-CWINext
+        } catch {
+            Write-Log ("Installs: error supervisando proceso - " + $_.Exception.Message) 'Red'
+            if ($active.Job.Entry) { $active.Job.Entry.State='error'; $active.Job.Entry.Progress.Visibility='Collapsed' }
+            $script:CWIActive=$null
+            Update-CWIRows
+            Start-CWINext
+        }
+    })
+    $script:CWITimer.Start()
+    $Window.Add_Closed({ if ($script:CWITimer) { $script:CWITimer.Stop() } })
+    Update-CWIRows
+    Invoke-CWIScan
+}
+
 function Build-GUI {
     $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -1626,6 +1877,34 @@ function Build-GUI {
             </StackPanel>
           </ScrollViewer>
         </TabItem>
+        <TabItem Header="Installs" Tag="&#xE896;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
+            <TextBlock Text="INSTALLS - APLICACIONES" FontSize="24" FontWeight="Bold" Foreground="#D4AF37" Margin="0,0,0,5"/>
+            <TextBlock Text="Instala y administra programas con WinGet o Chocolatey, sin abrir Microsoft Store." Margin="0,0,0,12" TextWrapping="Wrap"/>
+            <WrapPanel Margin="0,0,0,12">
+              <TextBlock Text="Gestor:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <ComboBox x:Name="CWIManager" Width="145" SelectedIndex="0" Margin="0,0,12,0"><ComboBoxItem Content="WinGet"/><ComboBoxItem Content="Chocolatey"/></ComboBox>
+              <TextBox x:Name="CWISearch" Width="230" Height="30" Padding="8,4" Margin="0,0,12,0" ToolTip="Buscar aplicaciones / Search applications"/>
+              <ComboBox x:Name="CWICategory" Width="160" SelectedIndex="0">
+                <ComboBoxItem Content="Todas" Tag="Todas"/><ComboBoxItem Content="Navegadores" Tag="Navegadores"/>
+                <ComboBoxItem Content="Comunicacion" Tag="Comunicacion"/><ComboBoxItem Content="Gaming" Tag="Gaming"/>
+                <ComboBoxItem Content="Multimedia" Tag="Multimedia"/><ComboBoxItem Content="Utilidades" Tag="Utilidades"/>
+                <ComboBoxItem Content="Desarrollo" Tag="Desarrollo"/>
+              </ComboBox>
+            </WrapPanel>
+            <WrapPanel Margin="0,0,0,10">
+              <Button x:Name="CWISelect" Content="Seleccionar visibles" Padding="12,7" Margin="0,0,8,6"/>
+              <Button x:Name="CWIClear" Content="Limpiar seleccion" Padding="12,7" Margin="0,0,8,6"/>
+              <Button x:Name="CWIInstall" Content="Instalar seleccionadas" Padding="12,7" Margin="0,0,8,6" Background="#14532D" Foreground="White"/>
+              <Button x:Name="CWIUpgrade" Content="Actualizar seleccionadas" Padding="12,7" Margin="0,0,8,6"/>
+              <Button x:Name="CWIUninstall" Content="Desinstalar seleccionadas" Padding="12,7" Margin="0,0,8,6" Background="#7F1D1D" Foreground="White"/>
+              <Button x:Name="CWIScan" Content="Detectar instaladas" Padding="12,7" Margin="0,0,8,6"/>
+            </WrapPanel>
+            <TextBlock x:Name="CWICount" Foreground="#D4AF37" Text="0 seleccionadas" Margin="0,0,0,10"/>
+            <StackPanel x:Name="CWIRows"/>
+            <TextBlock Text="La barra animada indica actividad (no un porcentaje). Algunos instaladores pueden pedir permisos." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,10,0,0"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
         <TabItem Header="Diagnostico" Tag="&#xE9D9;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
             <TextBlock Text="DIAGNOSTICO DEL SISTEMA" FontSize="20" FontWeight="Bold" Foreground="#D4AF37" Margin="0,0,0,12"/>
@@ -1774,12 +2053,13 @@ function Build-GUI {
     $script:MainWindow = $window
     $script:ActionBar = $window.FindName('ActionBar')
     $script:MainTabsControl = $window.FindName('MainTabs')
+    Initialize-CWInstalls -Window $window
     $script:MainTabsControl.Add_SelectionChanged({
         param($sender,$e)
         if ($e.Source -ne $sender) { return }
-        $script:ActionBar.Visibility = if ($sender.SelectedIndex -in 2,3,4,5) { 'Visible' } else { 'Collapsed' }
+        $script:ActionBar.Visibility = if ($sender.SelectedIndex -in 3,4,5,6) { 'Visible' } else { 'Collapsed' }
     })
-    $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 2,3,4,5) { 'Visible' } else { 'Collapsed' }
+    $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 3,4,5,6) { 'Visible' } else { 'Collapsed' }
     $script:Language = 'es'
     $script:DiagControls = @(0..2 | ForEach-Object { $window.FindName("Diag$_") })
     function script:Get-CWDisplayModes {
@@ -2210,7 +2490,7 @@ Get-CWDiagnosticData'
     $script:DiagAutoFlashUntil = [datetime]::MinValue
     function script:Paint-CWDiagAuto {
         $seconds = [int]$script:DiagAutoCombo.SelectedItem.Tag
-        $active = $seconds -gt 0 -and $script:MainTabsControl.SelectedIndex -eq 1
+        $active = $seconds -gt 0 -and $script:MainTabsControl.SelectedIndex -eq 2
         $flash = [datetime]::UtcNow -lt $script:DiagAutoFlashUntil
         $color = if ($flash) { '#22A65A' } elseif ($active) { '#B89527' } else { '#888888' }
         $brush = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
@@ -2230,7 +2510,7 @@ Get-CWDiagnosticData'
         $script:DiagAutoTimer.Stop()
         $script:DiagAutoClock.Restart()
         Paint-CWDiagAuto
-        if ($script:MainTabsControl.SelectedIndex -eq 1 -and ([int]$script:DiagAutoCombo.SelectedItem.Tag -gt 0 -or [datetime]::UtcNow -lt $script:DiagAutoFlashUntil)) {
+        if ($script:MainTabsControl.SelectedIndex -eq 2 -and ([int]$script:DiagAutoCombo.SelectedItem.Tag -gt 0 -or [datetime]::UtcNow -lt $script:DiagAutoFlashUntil)) {
             $script:DiagAutoTimer.Start()
         }
     }
@@ -2244,7 +2524,7 @@ Get-CWDiagnosticData'
         } finally { Sync-CWDiagAutoTimer }
     }
     $script:DiagAutoTimer.Add_Tick({
-        if ($script:MainTabsControl.SelectedIndex -ne 1) { $script:DiagAutoTimer.Stop(); return }
+        if ($script:MainTabsControl.SelectedIndex -ne 2) { $script:DiagAutoTimer.Stop(); return }
         $seconds = [int]$script:DiagAutoCombo.SelectedItem.Tag
         if ($seconds -gt 0 -and $script:DiagAutoClock.Elapsed.TotalSeconds -ge $seconds) {
             Invoke-CWDiagRefresh
@@ -2258,7 +2538,7 @@ Get-CWDiagnosticData'
     $window.Add_Closed({ $script:DiagAutoTimer.Stop() })
     $window.FindName('BtnDiagRefresh').Add_Click({ $script:CWStaticDiag = $null; Invoke-CWDiagRefresh })
     $window.FindName('BtnDiagCopy').Add_Click({ [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
-    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1) { Update-CWDiagnostics } })
+    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 2) { Update-CWDiagnostics } })
     $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
     $script:WindowsLicenseChannel = $window.FindName('WindowsLicenseChannel')
     $script:WindowsDisplayVersion = $window.FindName('WindowsDisplayVersion')
@@ -2564,13 +2844,13 @@ Get-CWDiagnosticData'
 
     $btnSelectAll.Add_Click({
         $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
-        $target = @{2='Privacidad';3='Desbloat';4='Gaming';5='Servicios'}[$tab]
+        $target = @{3='Privacidad';4='Desbloat';5='Gaming';6='Servicios'}[$tab]
         foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $true } }
         Write-Log 'Todas las casillas marcadas.' 'Gray'
     })
     $btnUnselectAll.Add_Click({
         $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
-        $target = @{2='Privacidad';3='Desbloat';4='Gaming';5='Servicios'}[$tab]
+        $target = @{3='Privacidad';4='Desbloat';5='Gaming';6='Servicios'}[$tab]
         foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $false } }
         Write-Log 'Todas las casillas desmarcadas.' 'Gray'
     })
@@ -3310,7 +3590,7 @@ Get-CWDiagnosticData'
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log "Version $script:Version : correcciones visuales y sensores." 'Gray'
+Write-Log "Version $script:Version : Installs WinGet + Chocolatey." 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
