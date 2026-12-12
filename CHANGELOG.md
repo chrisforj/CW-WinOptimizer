@@ -416,6 +416,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e9c795c2719d156ae45e89541c074a9eb288c79e -->
+### **docs: record temperature sensor correction**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e9c795c2719d156ae45e89541c074a9eb288c79e)
+
 <!-- commit:d426a59a2cdf5179d5856eefe9ee0cade934a484 -->
 ### **docs: record compact Windows card**
 
