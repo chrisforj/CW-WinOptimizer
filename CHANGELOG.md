@@ -1,3 +1,9 @@
+## v9.6.2 – Reparacion de sintaxis
+
+- Elimina el fragmento duplicado posterior al final del programa.
+- Conserva el bloque principal y el comprobador de actualizaciones.
+- Pendiente de validacion y compilacion Windows.
+
 ## v9.6.1 – Correccion de compilacion
 
 - Restaura el bloque completo del comprobador de actualizaciones y la inicializacion del selector de tema.
