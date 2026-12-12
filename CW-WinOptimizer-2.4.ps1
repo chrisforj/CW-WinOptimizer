@@ -809,6 +809,8 @@ function Set-CWLanguage {
     foreach ($translationKey in $translations.Keys) { $reverseTranslations[$translations[$translationKey]] = $translationKey }
     foreach ($control in @(Get-CWVisualChildren -Parent $script:MainWindow)) {
         if ($null -eq $control) { continue }
+        # El boton de idioma se gestiona aparte: nunca traducir ni sobrescribir su Content.
+        if ($script:LanguageToggle -and [object]::ReferenceEquals($control, $script:LanguageToggle)) { continue }
         $controlId = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($control)
         foreach ($property in @('Text','Content','Header','ToolTip')) {
             try {
@@ -845,10 +847,16 @@ function Set-CWLanguage {
     }
     if ($script:GamingControls -and $script:GamingControls['AppsList']) { Refresh-CWBackgroundApps }
 
-    # Muestra la bandera del idioma actualmente activo.
+    # Actualiza la bandera del idioma activo. El control queda excluido del traductor general.
     if ($script:LanguageToggle) {
-        $script:LanguageToggle.Content = [string]$(if ($Language -eq 'es') { '🇪🇸' } else { '🇬🇧' })
-        $script:LanguageToggle.ToolTip = [string]$(if ($Language -eq 'es') { 'Idioma actual: Español. Click para cambiar a English.' } else { 'Current language: English. Click to switch to Español.' })
+        $script:LanguageToggle.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe UI Emoji')
+        if ($Language -eq 'es') {
+            $script:LanguageToggle.Content = [string]::new([char[]]@(0xD83C,0xDDEA,0xD83C,0xDDF8))
+            $script:LanguageToggle.ToolTip = 'Idioma actual: Español. Click para cambiar a English.'
+        } else {
+            $script:LanguageToggle.Content = [string]::new([char[]]@(0xD83C,0xDDEC,0xD83C,0xDDE7))
+            $script:LanguageToggle.ToolTip = 'Current language: English. Click to switch to Español.'
+        }
         $script:LanguageToggle.UpdateLayout()
     }
 }
@@ -1381,6 +1389,8 @@ function Build-GUI {
         Write-Log 'Todas las casillas desmarcadas.' 'Gray'
     })
     $btnApply.Add_Click({ Invoke-Apply })
+    # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
+    $script:LanguageToggle = $languageToggle
     Set-CWLanguage -Language 'es'
     $btnUndo.Add_Click({ Invoke-UndoSelected })
     $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
@@ -1393,13 +1403,13 @@ function Build-GUI {
 
     if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
     if ($languageToggle) {
-        # Guardamos una referencia estable al boton: el parametro $sender del evento
-        # puede no llegar como el control WPF esperado en algunos entornos PowerShell.
-        $script:LanguageToggle = $languageToggle
-        $languageToggle.Content = '🇪🇸'
+        $languageToggle.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe UI Emoji')
         $languageToggle.Add_Click({
-            $nextLanguage = if ($script:Language -eq 'es') { 'en' } else { 'es' }
-            Set-CWLanguage -Language $nextLanguage
+            if ($script:Language -eq 'es') {
+                Set-CWLanguage -Language 'en'
+            } else {
+                Set-CWLanguage -Language 'es'
+            }
         })
     }
 
