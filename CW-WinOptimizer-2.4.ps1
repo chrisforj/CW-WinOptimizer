@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.0'
+$script:Version     = '8.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1418,6 +1418,14 @@ function Build-GUI {
             <TextBlock x:Name="ActivityStatus" Text="Todo funciona correctamente" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/> 
 
           </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+            <TextBlock x:Name="MusicTitle" Text="Musica / Music" Foreground="#D4AF37" MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,5,0"/>
+            <Button x:Name="MusicOpen" Content="..." ToolTip="Elegir MP3 / Choose MP3" Padding="5,1"/>
+            <Button x:Name="MusicPlay" Content="Play" Padding="5,1" Margin="3,0"/>
+            <Button x:Name="MusicMute" Content="Mute" Padding="5,1"/>
+            <Slider x:Name="MusicVolume" Minimum="0" Maximum="100" Value="20" Width="75" Margin="5,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="MusicPercent" Text="20%" Foreground="#D4AF37" VerticalAlignment="Center"/>
+          </StackPanel>
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -2346,7 +2354,56 @@ function Build-GUI {
 
 
 
+    $script:MusicPlayer = New-Object System.Windows.Media.MediaPlayer
+    $script:MusicPlayer.Volume = 0.2
+    $script:MusicPlaying = $false
+    $script:MusicPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\background.mp3'
+    $script:MusicTitle = $window.FindName('MusicTitle')
+    $script:MusicPlay = $window.FindName('MusicPlay')
+    $script:MusicMute = $window.FindName('MusicMute')
+    $script:MusicPercent = $window.FindName('MusicPercent')
+    $script:MusicPlayer.Add_MediaEnded({ $script:MusicPlayer.Position = [TimeSpan]::Zero; if ($script:MusicPlaying) { $script:MusicPlayer.Play() } })
+    $script:MusicPlayer.Add_MediaFailed({ $script:MusicPlaying = $false; $script:MusicPlay.Content = 'Play'; $script:MusicTitle.Text = 'Audio error' })
+    $script:StartMusic = {
+        if (-not (Test-Path -LiteralPath $script:MusicPath -PathType Leaf)) { return }
+        $script:MusicPlayer.Open([Uri]::new($script:MusicPath))
+        $script:MusicPlayer.Play()
+        $script:MusicPlaying = $true
+        $script:MusicPlay.Content = 'Pause'
+        $script:MusicTitle.Text = 'Musica / Music'
+    }
+    $window.FindName('MusicOpen').Add_Click({
+        $picker = New-Object Microsoft.Win32.OpenFileDialog
+        $picker.Filter = 'MP3 (*.mp3)|*.mp3'
+        if ($picker.ShowDialog()) {
+            try {
+                $script:MusicPlayer.Close()
+                $script:MusicPlaying = $false
+                $script:MusicPlay.Content = 'Play'
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:MusicPath))
+                if ($picker.FileName -ne $script:MusicPath) { Copy-Item -LiteralPath $picker.FileName -Destination $script:MusicPath -Force -ErrorAction Stop }
+                & $script:StartMusic
+                $script:MusicTitle.Text = [IO.Path]::GetFileNameWithoutExtension($picker.FileName)
+            } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+        }
+    })
+    $script:MusicPlay.Add_Click({
+        if ($script:MusicPlaying) { $script:MusicPlayer.Pause(); $script:MusicPlaying = $false; $script:MusicPlay.Content = 'Play' }
+        elseif ($script:MusicPlayer.Source) { $script:MusicPlayer.Play(); $script:MusicPlaying = $true; $script:MusicPlay.Content = 'Pause' }
+        else { & $script:StartMusic }
+    })
+    $script:MusicMute.Add_Click({
+        $script:MusicPlayer.IsMuted = -not $script:MusicPlayer.IsMuted
+        $script:MusicMute.Content = if ($script:MusicPlayer.IsMuted) { 'Unmute' } else { 'Mute' }
+    })
+    $window.FindName('MusicVolume').Add_ValueChanged({
+        param($sender,$eventArgs)
+        $script:MusicPlayer.Volume = $sender.Value / 100
+        $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
+    })
+    & $script:StartMusic
     $window.Add_Closed({
+        if ($script:MusicPlayer) { $script:MusicPlayer.Close() }
         if ($script:ActivityTimer) { $script:ActivityTimer.Stop() }
         if ($script:InventoryTimer) { $script:InventoryTimer.Stop() }
         if ($script:ClockTimer) { $script:ClockTimer.Stop() }
