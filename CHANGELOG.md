@@ -1,3 +1,10 @@
+## v7.9 – Estado operativo
+
+- Nuevo texto verde: Todo funciona correctamente / Everything is working correctly.
+- Conserva LED animado, detección y diagnóstico de errores.
+- El estado indica ausencia de errores registrados por la aplicación, no una comprobación integral de Windows.
+- Pendiente de pruebas en Windows.
+
 ## v7.8 – Diagnóstico de errores
 
 - Clic en LED rojo o texto de error abre diagnóstico.
