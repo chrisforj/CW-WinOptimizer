@@ -1,3 +1,9 @@
+## v9.13.3 - Revision de pruebas Debloat
+- Amplia el catalogo de identificadores de reinstalacion de 18 a 28; disponibilidad y deteccion pendientes de pruebas Windows.
+- Hover dorado dirigido al borde del boton, sin iluminar toda la fila; flecha de instalacion.
+- Mantiene version fija v9.13.3.
+- Commit: 36606e8c1808aeae428dd06d6a40ff6cf23c34f3.
+
 ## v9.13.3 - Paquetes Debloat
 - Agrega identificadores para Teams, Outlook, Get Help y Office Hub; disponibilidad pendiente de comprobacion en Windows.
 - Botones sin identificador muestran No disponible y explicacion.
