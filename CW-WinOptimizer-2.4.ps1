@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 4.5 | Diagnostico de carpetas
+#  Version 4.6 | Revision de carpetas
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '4.5'
+$script:Version     = '4.6'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1795,13 +1795,16 @@ function Build-GUI {
                     $allowed = @($roots | Where-Object { [IO.Path]::GetDirectoryName($full) -eq $_.TrimEnd('\') }).Count -gt 0
                     $protected = $folder.Name -match '^(Common Files|Windows.*|Microsoft.*|Internet Explorer|ModifiableWindowsApps|Uninstall Information|dotnet|Reference Assemblies|MSBuild|NVIDIA.*|AMD.*|Intel.*)$'
                     $sameName = $folder.Name -eq $app.Name
-                    if ($allowed -and -not $protected -and $sameName -and -not ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    if ($allowed -and -not $protected -and -not ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
                         $others = @(Get-ItemProperty -Path @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*') -ErrorAction SilentlyContinue | Where-Object { $_.InstallLocation -and $_.InstallLocation.TrimEnd('\').StartsWith($full,[StringComparison]::OrdinalIgnoreCase) })
                         if ($others.Count -eq 0) {
                             $items = @(Get-ChildItem -LiteralPath $full -Force -Recurse -ErrorAction Stop)
                             if (@($items | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count -eq 0) {
                                 $prompt = if ($script:Language -eq 'en') { 'Remaining installation folder. Move to Recycle Bin? Review first; it may contain personal files.' } else { 'Carpeta residual. Mover a la Papelera? Revisa primero: puede contener archivos personales.' }
-                                if ([System.Windows.MessageBox]::Show(($prompt + [Environment]::NewLine + $full),'CW-WinOptimizer','YesNo','Warning') -eq 'Yes') {
+                                if (-not $sameName) {
+                                    $prompt += [Environment]::NewLine + 'Registered program / Programa: ' + $app.Name + [Environment]::NewLine + 'Folder name differs. Verify ownership / Verifica que pertenezca al programa.'
+                                }
+                                if ([System.Windows.MessageBox]::Show(($prompt + [Environment]::NewLine + $full),'CW-WinOptimizer','YesNo','Warning','No') -eq 'Yes') {
                                     Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction Stop
                                     [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($full,[Microsoft.VisualBasic.FileIO.UIOption]::AllDialogs,[Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin,[Microsoft.VisualBasic.FileIO.UICancelOption]::ThrowException)
                                     if (Test-Path -LiteralPath $full) { Write-Log "Folder remains: $full" 'Yellow' } else { Write-Log "Moved to Recycle Bin: $full" 'Green' }
@@ -1887,7 +1890,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 4.5: diagnostico de carpetas residuales.' 'Gray'
+Write-Log 'Version 4.6: revision de carpetas sin coincidencia exacta de nombre.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
