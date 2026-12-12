@@ -1,3 +1,7 @@
+## En desarrollo (v9.11) - Tarjeta de Windows
+- Tarjeta compacta junto a la placa madre, con logo, activacion en color, canal de licencia, version y arquitectura.
+- Commit: 2d4756d232202b97cfd4f56e51af3963009a3ff4.
+
 ## En desarrollo (v9.11) - Estado de Windows
 - Consulta de estado de licencia de Windows mediante CIM, sin modificar la activacion.
 - Informacion de producto y canal de licencia, con boton de consulta manual.
