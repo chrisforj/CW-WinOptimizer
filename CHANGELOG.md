@@ -560,6 +560,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:982460b2020cbbebac70213a4f3bbc4f1e619236 -->
+### **docs: record disk SMART and sidebar fixes**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/982460b2020cbbebac70213a4f3bbc4f1e619236)
+
 <!-- commit:81fc0f00e8576d4776d0be3da8104e0b89a19868 -->
 ### **feat(disks): live reliability refresh and localized disk readings v9.13.3**
 
