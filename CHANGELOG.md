@@ -1,3 +1,9 @@
+## v9.13.3 - Compatibilidad multimarcas (pruebas)
+- Amplia seleccion de sensores GPU AMD Radeon, Intel y NVIDIA y proveedores WMI opcionales.
+- Aisla errores de lectura por dispositivo. Conserva LibreHardwareMonitor 0.9.6 y NVIDIA-SMI.
+- Pendiente compilacion y pruebas fisicas; no garantiza todos los modelos.
+- Commit: 6d6c359c9e19ea00d28c61a27f69caa2faae178c.
+
 ## v9.13.3 - Lectura alternativa CPU (pruebas)
 - Consulta opcional de sensores WMI existentes y deteccion de DLL en subcarpetas.
 - No modifica protecciones de Windows ni cambia la biblioteca 0.9.6.
