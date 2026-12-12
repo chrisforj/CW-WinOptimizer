@@ -1,3 +1,9 @@
+## v8.5 – Diagnostico de audio
+
+- Muestra la excepcion de reproduccion en ventana y registro de errores.
+- Recomienda probar MP3 estandar si falla el audio.
+- No corrige aun la causa del fallo M4A; pendiente de prueba Windows.
+
 ## v8.4 – Audio M4A
 
 - Admite seleccion local MP3 y M4A y conserva el nombre y formato para el siguiente inicio.
