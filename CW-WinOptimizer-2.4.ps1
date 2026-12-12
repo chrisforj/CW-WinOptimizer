@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 2.5 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
+#  Version 2.7 | Sidebar WPF | Logo CW original | Monitoreo | Limpieza segura
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '2.6'
+$script:Version     = '2.7'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1156,10 +1156,7 @@ function Set-CWTheme {
 
     # Las banderas son imagenes vectoriales con colores propios: excluir
     # tanto sus botones como los Canvas internos para que el tema no los pinte.
-    $flagButtons = @(
-        $Window.FindName('BtnLanguageToggle'),
-        $Window.FindName('BtnEnglishQuick')
-    ) | Where-Object { $null -ne $_ }
+    $flagButtons = @($Window.FindName('BtnLanguageToggle')) | Where-Object { $null -ne $_ }
     $flagCanvases = @($flagButtons | ForEach-Object {
         if ($_.Content -is [System.Windows.Controls.Canvas]) { $_.Content }
     })
@@ -1279,7 +1276,6 @@ function Build-GUI {
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
         <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="CAMBIAR IDIOMA / SWITCH LANGUAGE - Pulsa esta bandera para cambiar entre Español e English / Click this flag to switch between Spanish and English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,4,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
-        <Button x:Name="BtnEnglishQuick" Content="🇬🇧" ToolTip="Cambiar directamente a English" Width="38" Height="32" Margin="0,2,8,2" Padding="2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
       </StackPanel>
     </Grid>
@@ -1431,7 +1427,6 @@ function Build-GUI {
     $btnCleanTemp   = $window.FindName('BtnCleanTemp')
     $btnExportReport = $window.FindName('BtnExportReport')
     $languageToggle = $window.FindName('BtnLanguageToggle')
-    $script:EnglishQuickButton = $window.FindName('BtnEnglishQuick')
     $script:MainWindow = $window
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
     if ($btnThemeToggle) {
@@ -1474,11 +1469,6 @@ function Build-GUI {
     # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
     $script:LanguageToggle = $languageToggle
     Set-CWLanguage -Language 'es'
-    # Bandera inglesa fija en miniatura: permite seleccionar English directamente.
-    if ($script:EnglishQuickButton) {
-        Set-CWLanguageFlag -Language 'en' -TargetButton $script:EnglishQuickButton
-        $script:EnglishQuickButton.Add_Click({ Set-CWLanguage -Language 'en' })
-    }
     $btnUndo.Add_Click({ Invoke-UndoSelected })
     $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
     $btnBloatAll.Add_Click({
@@ -1531,7 +1521,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 2.6: selector ES/EN, sensores ampliados, Windows Game Mode e informes HTML.' 'Gray'
+Write-Log 'Version 2.7: selector de idioma con una sola bandera fija, sensores ampliados, Windows Game Mode e informes HTML.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
