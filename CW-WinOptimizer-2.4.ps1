@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 3.9 | Debloat UI y seleccion
+#  Version 4.0 | Programas instalados
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '3.9'
+$script:Version     = '4.0'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -909,6 +909,7 @@ function Set-CWLanguage {
     $script:Language = $Language
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
+        'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Administrar / desinstalar en Windows'='Manage / uninstall in Windows'
         'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
@@ -1519,6 +1520,32 @@ function Build-GUI {
             <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
           </StackPanel></ScrollViewer>
         </TabItem>
+        <TabItem Header="Programas instalados">
+          <Grid Margin="14">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel>
+              <TextBlock Text="Programas instalados" FontSize="24" FontWeight="Bold" Margin="0,0,0,6"/>
+              <TextBlock Text="Revisa los programas registrados en Windows." Margin="0,0,0,12"/>
+            </StackPanel>
+            <DockPanel Grid.Row="1" Margin="0,0,0,10">
+              <Button x:Name="BtnScanPrograms" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"/>
+              <TextBox x:Name="ProgramSearch" Padding="8" ToolTip="Buscar programa"/>
+            </DockPanel>
+            <DataGrid x:Name="ProgramsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Programa" Binding="{Binding Name}" Width="2*"/>
+                <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
+                <DataGridTextColumn Header="Fabricante" Binding="{Binding Publisher}" Width="*"/>
+                <DataGridTextColumn Header="MB" Binding="{Binding SizeMB}" Width="70"/>
+                <DataGridTextColumn Header="Fecha" Binding="{Binding Date}" Width="90"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
+              <Button x:Name="BtnOpenInstalledApps" Content="Administrar / desinstalar en Windows" Padding="12,8"/>
+              <TextBlock x:Name="ProgramsCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Grid>
+        </TabItem>
         <TabItem Header="Info">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="12">
@@ -1701,6 +1728,27 @@ function Build-GUI {
         foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $false } }
         Write-Log 'Todas las casillas desmarcadas.' 'Gray'
     })
+
+    $script:ProgramsGrid = $window.FindName('ProgramsGrid')
+    $script:ProgramSearch = $window.FindName('ProgramSearch')
+    $script:ProgramsCount = $window.FindName('ProgramsCount')
+    $script:InstalledPrograms = @()
+    $window.FindName('BtnScanPrograms').Add_Click({
+        $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')
+        $script:InstalledPrograms = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object {
+            [pscustomobject]@{Name=[string]$_.DisplayName; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; Date=[string]$_.InstallDate}
+        } | Sort-Object Name,Version,Publisher -Unique)
+        $script:ProgramSearch.Text = ''
+        $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
+        $script:ProgramsCount.Text = [string]$script:InstalledPrograms.Count
+    })
+    $script:ProgramSearch.Add_TextChanged({
+        $query = $script:ProgramSearch.Text
+        $script:ProgramsGrid.ItemsSource = @($script:InstalledPrograms | Where-Object { $_.Name.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 })
+        $script:ProgramsCount.Text = [string]$script:ProgramsGrid.Items.Count
+    })
+    $window.FindName('BtnOpenInstalledApps').Add_Click({ Start-Process 'ms-settings:appsfeatures' })
+
     $btnApply.Add_Click({ Invoke-Apply })
     # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
     $script:LanguageToggle = $languageToggle
@@ -1766,7 +1814,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 3.9: panel Debloat compacto y controles de seleccion.' 'Gray'
+Write-Log 'Version 4.0: inventario de programas instalados.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
