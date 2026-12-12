@@ -1,3 +1,9 @@
+## v9.13.3 - Lectura alternativa CPU (pruebas)
+- Consulta opcional de sensores WMI existentes y deteccion de DLL en subcarpetas.
+- No modifica protecciones de Windows ni cambia la biblioteca 0.9.6.
+- Pendiente prueba en Ryzen 5 5500X3D y compilacion.
+- Commit: f5598814056b5da21b044bb5c20a94716521ed9b.
+
 ## v9.13.3 - Compatibilidad de sensores (pruebas)
 - Descarta temperaturas invalidas de CPU/GPU y agrega alternativa NVIDIA-SMI con limite de espera y cache de cinco segundos.
 - Commit: 82d72eeb10f78c20a37e8eeae732ca4ca374fd1e.
