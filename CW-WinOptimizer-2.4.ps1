@@ -922,7 +922,7 @@ function Set-CWLanguage {
         'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
         'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
-        'INICIO'='HOME'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
+        'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'; 'ESTADO DE WINDOWS'='WINDOWS STATUS'
         'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'; 'Sensor detectado'='Sensor detected'
         'HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)'='TEMPERATURE HISTORY (LAST 30 READINGS)'; 'CPU: dorado   |   GPU: naranja'='CPU: gold   |   GPU: orange'
@@ -1521,12 +1521,12 @@ function Build-GUI {
               <Setter.Value>
                 <ControlTemplate TargetType="{x:Type TabItem}">
                   <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                    <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel>
                   </Border>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsSelected" Value="True">
-                      <Setter TargetName="TabBorder" Property="Background" Value="#174A80"/>
-                      <Setter TargetName="TabBorder" Property="BorderBrush" Value="#479DEB"/>
+                      <Setter TargetName="TabBorder" Property="Background" Value="#3B3119"/>
+                      <Setter TargetName="TabBorder" Property="BorderBrush" Value="#D4AF37"/>
                       <Setter Property="Foreground" Value="White"/>
                     </Trigger>
                   </ControlTemplate.Triggers>
@@ -1535,7 +1535,7 @@ function Build-GUI {
             </Setter>
           </Style>
         </TabControl.Resources>
-        <TabItem Header="INICIO">
+        <TabItem Header="INICIO" Tag="&#xE80F;">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="14">
               <DockPanel Margin="0,0,0,12"><Button x:Name="BtnCopySystemInfo" DockPanel.Dock="Right" Content="COPIAR INFORMACION DEL SISTEMA" Padding="12,6" Foreground="#D4AF37" Background="#292416" BorderBrush="#80651D"/><TextBlock Text="PANEL DEL SISTEMA" Foreground="#D4AF37" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
@@ -1596,34 +1596,41 @@ function Build-GUI {
             </StackPanel>
           </ScrollViewer>
         </TabItem>
-        <TabItem Header="Privacidad">
+        <TabItem Header="Diagnostico" Tag="&#xE9D9;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
+            <TextBlock Text="DIAGNOSTICO DEL SISTEMA" FontSize="20" FontWeight="Bold" Foreground="#D4AF37" Margin="0,0,0,12"/>
+            <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="BIOS Y HARDWARE" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><TextBlock x:Name="Diag0" Text="..." Foreground="White" TextWrapping="Wrap" FontSize="15" LineHeight="26"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="RENDIMIENTO" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><TextBlock x:Name="Diag1" Text="..." Foreground="White" TextWrapping="Wrap" FontSize="15" LineHeight="26"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="SEGURIDAD DE WINDOWS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><TextBlock x:Name="Diag2" Text="..." Foreground="White" TextWrapping="Wrap" FontSize="15" LineHeight="26"/></StackPanel></Border>
+            <WrapPanel><Button x:Name="BtnDiagRefresh" Content="ACTUALIZAR / REFRESH" Padding="12,6" Margin="0,0,8,0"/><Button x:Name="BtnDiagCopy" Content="COPIAR INFO / COPY INFO" Padding="12,6"/></WrapPanel>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Privacidad" Tag="&#xEA18;">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="PanelPrivacidad" Margin="8"/>
           </ScrollViewer>
         </TabItem>
-        <TabItem Header="Desbloat">
+        <TabItem Header="Desbloat" Tag="&#xE74D;">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="PanelDesbloat" Margin="8"/>
           </ScrollViewer>
         </TabItem>
-        <TabItem Header="Gaming">
+        <TabItem Header="Gaming" Tag="&#xE7FC;">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="PanelGaming" Margin="8"/>
           </ScrollViewer>
         </TabItem>
-        <TabItem Header="Servicios">
+        <TabItem Header="Servicios" Tag="&#xE713;">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="PanelServicios" Margin="8"/>
           </ScrollViewer>
         </TabItem>
-        <TabItem Header="Informes">
+        <TabItem Header="Informes" Tag="&#xE9F9;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
             <TextBlock Text="INFORME DEL SISTEMA" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
             <TextBlock Text="Genera un reporte HTML con el hardware detectado, uso de CPU/RAM y lecturas de sensores disponibles." TextWrapping="Wrap" Margin="0,0,0,12"/>
             <Button x:Name="BtnExportReport" Content="EXPORTAR INFORME HTML" Width="220" Height="36" HorizontalAlignment="Left"/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Configuracion">
+        <TabItem Header="Configuracion" Tag="&#xE713;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
             <TextBlock Text="CONFIGURACION DE LA APLICACION" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
             <TextBlock Text="Guarda o recupera tus preferencias de la aplicacion en un archivo JSON. La importacion no ejecuta ni aplica cambios de Windows." TextWrapping="Wrap" Margin="0,0,0,14"/>
@@ -1631,7 +1638,7 @@ function Build-GUI {
             <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Programas instalados">
+        <TabItem Header="Programas instalados" Tag="&#xE7B8;">
           <Grid Margin="14">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <StackPanel>
@@ -1674,7 +1681,7 @@ function Build-GUI {
             </StackPanel>
           </Grid>
         </TabItem>
-        <TabItem Header="Info">
+        <TabItem Header="Info" Tag="&#xE946;">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="12">
               <TextBlock Foreground="#DDDDDD" FontSize="13" TextWrapping="Wrap" LineHeight="22"
@@ -1739,10 +1746,39 @@ function Build-GUI {
     $script:MainTabsControl.Add_SelectionChanged({
         param($sender,$e)
         if ($e.Source -ne $sender) { return }
-        $script:ActionBar.Visibility = if ($sender.SelectedIndex -in 1,2,3,4) { 'Visible' } else { 'Collapsed' }
+        $script:ActionBar.Visibility = if ($sender.SelectedIndex -in 2,3,4,5) { 'Visible' } else { 'Collapsed' }
     })
-    $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 1,2,3,4) { 'Visible' } else { 'Collapsed' }
+    $script:ActionBar.Visibility = if ($script:MainTabsControl.SelectedIndex -in 2,3,4,5) { 'Visible' } else { 'Collapsed' }
     $script:Language = 'es'
+    $script:DiagControls = @(0..2 | ForEach-Object { $window.FindName("Diag$_") })
+    function script:Update-CWDiagnostics {
+        $unknown = 'N/D'
+        $bios = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS' -ErrorAction SilentlyContinue
+        $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        $fw = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control' -ErrorAction SilentlyContinue).PEFirmwareType
+        $mode = switch ($fw) { 1 {'Legacy'} 2 {'UEFI'} default {'N/D'} }
+        $virt = if ($null -eq $cpu.VirtualizationFirmwareEnabled) { $unknown } else { [string]$cpu.VirtualizationFirmwareEnabled }
+        $script:DiagControls[0].Text = "BIOS: $($bios.BIOSVersion)`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
+        $hags = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).HwSchMode
+        $hs = switch ($hags) { 2 {'Enabled (configured)'} 1 {'Disabled (configured)'} default {'Default / N/D'} }
+        $gm = (Get-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -ErrorAction SilentlyContinue).AutoGameModeEnabled
+        $gs = switch ($gm) { 1 {'Enabled (configured)'} 0 {'Disabled (configured)'} default {'Default / N/D'} }
+        $script:DiagControls[1].Text = "Hardware-accelerated GPU scheduling: $hs`nWindows Game Mode: $gs"
+        $sb = $unknown
+        try { $sb = [string](Confirm-SecureBootUEFI -ErrorAction Stop) } catch {}
+        $dg = Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction SilentlyContinue
+        $vbs = switch ($dg.VirtualizationBasedSecurityStatus) { 0 {'Disabled'} 1 {'Enabled, not running'} 2 {'Running'} default {'N/D'} }
+        $mi = if ($null -eq $dg) { $unknown } elseif ($dg.SecurityServicesRunning -contains 2) { 'Running' } elseif ($dg.SecurityServicesConfigured -contains 2) { 'Configured, not running' } else { 'Not running' }
+        $ts = $unknown
+        try {
+            $bcd = & "$env:SystemRoot\System32\bcdedit.exe" /enum '{current}' 2>$null
+            if ($LASTEXITCODE -eq 0) { $line = $bcd | Where-Object { $_ -match '^\s*testsigning\s+' } | Select-Object -First 1; if ($line) { $ts = ($line -replace '^\s*testsigning\s+','').Trim() } else { $ts = 'Not explicitly configured' } }
+        } catch {}
+        $script:DiagControls[2].Text = "Secure Boot: $sb`nTest signing: $ts`nVirtualization-based security: $vbs`nMemory integrity: $mi"
+    }
+    $window.FindName('BtnDiagRefresh').Add_Click({ Update-CWDiagnostics })
+    $window.FindName('BtnDiagCopy').Add_Click({ Update-CWDiagnostics; [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
+    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1) { Update-CWDiagnostics } })
     $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
     $script:WindowsLicenseChannel = $window.FindName('WindowsLicenseChannel')
     $script:WindowsDisplayVersion = $window.FindName('WindowsDisplayVersion')
@@ -2018,13 +2054,13 @@ function Build-GUI {
 
     $btnSelectAll.Add_Click({
         $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
-        $target = @{1='Privacidad';2='Desbloat';3='Gaming';4='Servicios'}[$tab]
+        $target = @{2='Privacidad';3='Desbloat';4='Gaming';5='Servicios'}[$tab]
         foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $true } }
         Write-Log 'Todas las casillas marcadas.' 'Gray'
     })
     $btnUnselectAll.Add_Click({
         $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
-        $target = @{1='Privacidad';2='Desbloat';3='Gaming';4='Servicios'}[$tab]
+        $target = @{2='Privacidad';3='Desbloat';4='Gaming';5='Servicios'}[$tab]
         foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $false } }
         Write-Log 'Todas las casillas desmarcadas.' 'Gray'
     })
