@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 4.4 | Limpieza de carpetas
+#  Version 4.5 | Diagnostico de carpetas
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '4.4'
+$script:Version     = '4.5'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1808,7 +1808,14 @@ function Build-GUI {
                                 }
                             } else { Write-Log "Folder contains links; review only: $full" 'Yellow' }
                         } else { Write-Log "Folder still registered; review only: $full" 'Yellow' }
-                    } else { Write-Log "Folder not eligible for cleanup; review only: $full" 'Yellow' }
+                    } else {
+                        Write-Log "Folder review: $full | Registered name: $($app.Name) | Folder name: $($folder.Name) | Allowed root: $allowed | Protected: $protected | Exact name: $sameName | Reparse point: $([bool]($folder.Attributes -band [IO.FileAttributes]::ReparsePoint))" 'Yellow'
+                        if ($allowed -and -not $protected -and -not ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                            if ([System.Windows.MessageBox]::Show("Abrir carpeta para revisar su contenido? / Open folder for review?"+[Environment]::NewLine+$full,'CW-WinOptimizer','YesNo','Question') -eq 'Yes') {
+                                Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('"' + $full + '"')
+                            }
+                        }
+                    }
                 }
             } catch { Write-Log "$($app.Name): $($_.Exception.Message)" 'Yellow' }
         }
@@ -1880,7 +1887,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 4.4: limpieza confirmada de carpetas residuales.' 'Gray'
+Write-Log 'Version 4.5: diagnostico de carpetas residuales.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
