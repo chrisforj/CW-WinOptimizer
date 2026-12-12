@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:595feddafcef0931f28bf25ed92ce9f4183416c8 -->
+### **docs: add v2.8 live clock and date to changelog**
+
+- `~ CHANGELOG.md` (+11 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/595feddafcef0931f28bf25ed92ce9f4183416c8)
+
 ## v2.8 – Reloj y fecha en tiempo real
 
 - Se agregó un reloj digital en la parte superior de la aplicación.
