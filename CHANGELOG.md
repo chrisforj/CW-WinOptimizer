@@ -2392,3 +2392,5 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Retroiluminación del login ampliada a 180 × 140 y pulso de intensidad 60–100 %. Commit `b939c35b29ccb3f93c6831f01cd3be942b0acf94`. Pendiente prueba Windows.
 
 - Login: efectos digitales generados en memoria para hover, clic, éxito y error, con interruptor de sonido y amplitud del 20 %. Commit `269b341dd89fb1da0fbad977d3c0b5e03d701e59`. Pendiente prueba de audio Windows.
+
+- Login: corregida superficie interactiva de los CheckBox con fondo transparente y área de clic ampliada. Commit `908f54410a560343081ef8cf20313036803afb68`. Pendiente prueba Windows.
