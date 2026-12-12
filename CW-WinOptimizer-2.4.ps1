@@ -1044,6 +1044,7 @@ function Set-CWLanguage {
         # El boton de idioma se gestiona aparte: nunca traducir ni sobrescribir su Content.
         if ($script:LanguageToggle -and [object]::ReferenceEquals($control, $script:LanguageToggle)) { continue }
         if ($control -eq $script:CWDisksTab) { continue }
+        if ($control -is [Windows.Controls.CheckBox] -and $script:CheckBoxes -and $script:CheckBoxes['PowerHighPerf'] -eq $control) { continue }
         if ($control -is [Windows.FrameworkElement] -and ($control.Tag -eq 'CWDebloatDynamic' -or ($control.Tag -and $control.Tag.PSObject.Properties['Package'] -and $control.Tag.PSObject.Properties['Button']))) { continue }
         $controlId = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($control)
         foreach ($property in @('Text','Content','Header','ToolTip')) {
@@ -1074,6 +1075,10 @@ function Set-CWLanguage {
                 if ($translations.ContainsKey($name)) { $name = $translations[$name] }
                 if ($translations.ContainsKey($desc)) { $desc = $translations[$desc] }
                 elseif ($item.Id -like 'Appx:*') { $desc = $desc -replace '^Desinstala ', 'Uninstalls ' -replace '\(todos los usuarios \+ provisioned\)', '(all users + provisioned)' }
+            }
+            if ($item.Id -eq 'PowerHighPerf') {
+                $name = if ($Language -eq 'en') { 'Power plan: High performance' } else { 'Plan de energía: Alto rendimiento' }
+                $desc = if ($Language -eq 'en') { 'Enables high performance, disables AC sleep and hibernation' } else { 'Activa alto rendimiento, sin suspensión en CA ni hibernación' }
             }
             if ($item.Tab -eq 'Desbloat') { $cb.Content = $name } else { $cb.Content = "$name  -  $desc" }
             $cb.ToolTip = $desc
