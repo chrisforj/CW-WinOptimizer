@@ -1,3 +1,8 @@
+## v9.12.2 - Diagnostico
+- Manejo de resultados del trabajador de diagnostico y filas N/D como respaldo; registro de errores.
+- Conserva Debloat WinGet. Pendiente prueba funcional en Windows.
+- Commit: 2a6129396d42bde867aa76ea7ffef602a1bb0f95.
+
 ## En desarrollo (v9.11) - Contador de diagnostico
 - Contador MM:SS, barra de progreso e indicador verde durante un segundo tras actualizar; reinicio manual y pausa fuera de Diagnostico (fa9579d).
 - Pendiente validar interfaz y compilacion en Windows.
