@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.4 | Correccion de historial
+#  Version 5.5 | Diagnostico de historial
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.4'
+$script:Version     = '5.5'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1775,6 +1775,13 @@ function Build-GUI {
         $script:ProgramsCount.Text = [string]$script:ProgramsGrid.Items.Count
     })
     $script:ProgramHistoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\uninstall-history.json'
+    try {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $script:ProgramHistoryPath) -Force -ErrorAction Stop | Out-Null
+        if (-not (Test-Path -LiteralPath $script:ProgramHistoryPath)) {
+            Set-Content -LiteralPath $script:ProgramHistoryPath -Value '[]' -Encoding UTF8 -ErrorAction Stop
+        }
+        Write-Log "History path: $script:ProgramHistoryPath" 'Gray'
+    } catch { Write-Log "History initialization: $($_.Exception.Message)" 'Yellow' }
     $window.FindName('BtnProgramHistory').Add_Click({
         $english = $script:Language -eq 'en'
         $history = @()
@@ -1806,6 +1813,12 @@ function Build-GUI {
         [void]$panel.Children.Add($scroll)
         $render = {
             $cards.Children.Clear()
+            if (@($history).Count -eq 0) {
+                $empty = New-Object System.Windows.Controls.TextBlock
+                $empty.Text = if ($english) { 'No recorded uninstallations yet.' } else { 'Todavia no hay desinstalaciones registradas.' }
+                $empty.Foreground = '#AAB7C8'; $empty.Margin = '0,12,0,0'
+                [void]$cards.Children.Add($empty)
+            }
             foreach ($item in $history) {
                 if ([string]$item.Name -notlike ('*'+$search.Text+'*')) { continue }
                 $card = New-Object System.Windows.Controls.Border
@@ -1872,13 +1885,14 @@ function Build-GUI {
                 if ($arguments) { $params.ArgumentList = $arguments }
                 $process = Start-Process @params
                 Write-Log "Uninstall: $($app.Name) - Exit code: $($process.ExitCode)" 'Gray'
-                if ($process.ExitCode -in @(0,1641,3010)) {
+                if ($process.ExitCode -in @(0,1641,3010) -or ($app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath))) {
                     try {
                         $history = @()
                         if (Test-Path -LiteralPath $script:ProgramHistoryPath) { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) }
                         $history += [pscustomobject]@{Name=$app.Name;Version=$app.Version;Publisher=$app.Publisher;SizeText=$app.SizeText;RemovedAt=(Get-Date -Format 'dd/MM/yyyy HH:mm'); Status=if ($app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath)) { 'Verified' } else { 'Pending verification' }}
                         New-Item -ItemType Directory -Path (Split-Path -Parent $script:ProgramHistoryPath) -Force -ErrorAction Stop | Out-Null
                         ConvertTo-Json -InputObject @($history) -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop
+                        Write-Log "History saved: $($app.Name)" 'Gray'
                     } catch { Write-Log "History: $($_.Exception.Message)" 'Yellow' }
                 }
                 if ($process.ExitCode -eq 0 -and $app.RegistryPath -and (Test-Path -LiteralPath $app.RegistryPath)) {
@@ -2001,7 +2015,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.4: registro de desinstalaciones con verificacion pendiente.' 'Gray'
+Write-Log 'Version 5.5: inicializacion y diagnostico de historial.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
