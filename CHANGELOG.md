@@ -1,3 +1,11 @@
+## En desarrollo (v9.12) - Installs: WinGet + Chocolatey
+- Nueva pestaña Installs arriba de Diagnostico: catalogo de 21 programas, categorias y buscador.
+- Selector WinGet / Chocolatey, seleccion multiple y acciones de instalar, actualizar, desinstalar y detectar instaladas.
+- Procesos externos secuenciales, indicador dorado indeterminado por aplicacion, estados y registro de errores, sin abrir Microsoft Store.
+- Se ajustaron los indices de navegacion del panel Diagnostico y los controles de acciones tras insertar la nueva pestaña.
+- Cambios preparados en la rama feature/installs-winget-choco (commit aecb6f2).
+- Pendiente validar funcionamiento en Windows, deteccion de instalaciones y compilacion; aun no integrado a main.
+
 ## En desarrollo (v9.11) - Contador de diagnostico
 - Contador MM:SS, barra de progreso e indicador verde durante un segundo tras actualizar; reinicio manual y pausa fuera de Diagnostico (fa9579d).
 - Pendiente validar interfaz y compilacion en Windows.
