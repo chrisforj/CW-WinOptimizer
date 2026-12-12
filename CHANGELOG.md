@@ -1,3 +1,9 @@
+## En desarrollo (v9.11) - Diagnostico avanzado
+- Menu lateral con iconos y diagnostico de solo lectura (a5b8254).
+- Filas de estado, colores, TPM y BIOS alternativa (564124c).
+- Evidencia de recursos PCIe, nombres de monitores y diagnostico incluido en COPY SYSTEM INFO (838461c).
+- ReBAR efectivo, frecuencia actual por monitor y traduccion completa pendientes de validacion e implementacion.
+
 ## En desarrollo (v9.11) - Monitores y BIOS
 - Enumeracion de monitores activos por EDID y frecuencia maxima anunciada, cuando disponible.
 - Listado separado de pantallas principal/secundaria y resolucion.
