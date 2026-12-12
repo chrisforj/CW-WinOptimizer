@@ -344,6 +344,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:058b8c60abb51b2757142ab71ba3a2abf75f1190 -->
+### **docs: register v9.4 visual fixes**
+
+- `~ CHANGELOG.md` (+7 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/058b8c60abb51b2757142ab71ba3a2abf75f1190)
+
 <!-- commit:6fc17bcdab28064f63c29e9aff8a6176df0f2a8e -->
 ### **docs: register v9.3 audio recovery fix**
 
