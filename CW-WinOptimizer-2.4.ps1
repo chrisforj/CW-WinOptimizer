@@ -689,24 +689,59 @@ function Add-TemperatureSensorsFromHardware {
 function Get-HardwareTemperatures {
     $script:CurrentSensorRows = New-Object 'System.Collections.Generic.List[object]'
     $result = [ordered]@{ CPU = $null; GPU = $null; Sensors = @() }
-    if (-not $script:SensorComputer -and -not (Initialize-HardwareSensors)) { return [PSCustomObject]$result }
+    if (-not $script:SensorComputer) { [void](Initialize-HardwareSensors) }
     try {
         foreach ($hardware in @($script:SensorComputer.Hardware)) {
             Add-TemperatureSensorsFromHardware -Hardware $hardware
         }
         $result.Sensors = @($script:CurrentSensorRows | Sort-Object Hardware, Sensor -Unique)
-        $cpuRows = @($result.Sensors | Where-Object { $_.Type -match 'Cpu' -and $_.SensorType -eq 'Temperature' })
-        $gpuRows = @($result.Sensors | Where-Object { $_.Type -match '^Gpu' -and $_.SensorType -eq 'Temperature' })
+        $cpuRows = @($result.Sensors | Where-Object { $_.Type -match 'Cpu' -and $_.SensorType -eq 'Temperature' -and $_.Temperature -gt 0 -and $_.Temperature -lt 130 })
+        $gpuRows = @($result.Sensors | Where-Object { $_.Type -match '^Gpu' -and $_.SensorType -eq 'Temperature' -and $_.Temperature -gt 0 -and $_.Temperature -lt 130 })
         $preferredCpu = $cpuRows | Where-Object { $_.Sensor -match 'Package|Tctl|Tdie' } | Select-Object -First 1
         if (-not $preferredCpu) { $preferredCpu = $cpuRows | Where-Object { $_.Sensor -match 'CPU|Core' } | Select-Object -First 1 }
         $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match '^(GPU Core|Core|GPU Temperature|GPU)$' } | Select-Object -First 1
         if (-not $preferredGpu) { $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match 'Core' -and $_.Sensor -notmatch 'Hot.?Spot|Junction|Memory|VRM' } | Select-Object -First 1 }
+        if (-not $preferredCpu) { $preferredCpu = $cpuRows | Sort-Object Temperature -Descending | Select-Object -First 1 }
         if ($preferredCpu) { $result.CPU = $preferredCpu.Temperature }
         if ($preferredGpu) { $result.GPU = $preferredGpu.Temperature }
     } catch {
         Write-Log "Aviso leyendo sensores: $($_.Exception.Message)" 'Yellow'
     } finally {
         $script:CurrentSensorRows = $null
+    }
+    if ($null -eq $result.GPU) {
+        try {
+            if (-not $script:CWNvidiaProbeAt -or [datetime]::UtcNow -ge $script:CWNvidiaProbeAt) {
+                $script:CWNvidiaProbeAt = [datetime]::UtcNow.AddSeconds(5)
+                $script:CWNvidiaTemp = $null
+                $cmd = Get-Command nvidia-smi.exe -CommandType Application -ErrorAction SilentlyContinue
+                $exe = if ($cmd) { $cmd.Source } else { Join-Path $env:ProgramFiles 'NVIDIA Corporation\NVSMI\nvidia-smi.exe' }
+                if (Test-Path -LiteralPath $exe) {
+                    $psi = New-Object Diagnostics.ProcessStartInfo
+                    $psi.FileName = $exe
+                    $psi.Arguments = '--query-gpu=temperature.gpu --format=csv,noheader,nounits'
+                    $psi.UseShellExecute = $false
+                    $psi.CreateNoWindow = $true
+                    $psi.RedirectStandardOutput = $true
+                    $proc = [Diagnostics.Process]::Start($psi)
+                    try {
+                        if ($proc.WaitForExit(700)) {
+                            $raw = $proc.StandardOutput.ReadToEnd()
+                            if ($proc.ExitCode -eq 0) {
+                                foreach ($line in ($raw -split '\r?\n')) {
+                                    $v = 0
+                                    if ([int]::TryParse($line.Trim(),[ref]$v) -and $v -gt 0 -and $v -lt 130) { $script:CWNvidiaTemp = $v; break }
+                                }
+                            }
+                        } else { try { $proc.Kill() } catch {} }
+                    } finally { $proc.Dispose() }
+                }
+            }
+            if ($null -ne $script:CWNvidiaTemp) {
+                $result.GPU = $script:CWNvidiaTemp
+                $result.Sensors += [pscustomobject]@{Hardware='NVIDIA (nvidia-smi)';Sensor='GPU Core';Temperature=$result.GPU;Value=("$($result.GPU) C");SensorType='Temperature';Type='GpuNvidia'}
+            }
+        } catch {}
     }
     return [PSCustomObject]$result
 }
