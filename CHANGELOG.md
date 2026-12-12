@@ -288,6 +288,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ed1d798ff5a46a93e9cbadbb124fade678265fb2 -->
+### **docs: record v8.5 audio diagnostics**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ed1d798ff5a46a93e9cbadbb124fade678265fb2)
+
 <!-- commit:2bd152ca59fd500fc698ebceed99a6273ec9845e -->
 ### **docs: record v8.4 M4A support**
 
