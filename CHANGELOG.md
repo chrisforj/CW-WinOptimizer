@@ -1,3 +1,9 @@
+## v9.6.3 – Ventana de actualizaciones
+
+- Dialogo WPF negro y dorado con versiones instalada y disponible.
+- Distingue ausencia de Release (404) de otros errores de consulta.
+- Botones y mensajes bilingues; apertura manual de GitHub.
+
 ## v9.6.2 – Reparacion de sintaxis
 
 - Elimina el fragmento duplicado posterior al final del programa.
