@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '8.3'
+$script:Version     = '8.4'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1425,11 +1425,11 @@ function Build-GUI {
             <StackPanel>
               <DockPanel LastChildFill="True">
                 <Button x:Name="MusicPlay" DockPanel.Dock="Right" Content="Play" Foreground="#D4AF37" Background="#252525" Padding="7,3"/>
-                <Button x:Name="MusicOpen" DockPanel.Dock="Right" Content="..." ToolTip="Elegir MP3 / Choose MP3" Margin="3,0" Padding="5,2"/>
+                <Button x:Name="MusicOpen" DockPanel.Dock="Right" Content="..." ToolTip="Elegir audio / Choose audio" Margin="3,0" Padding="5,2"/>
                 <Border DockPanel.Dock="Left" Background="#292317" CornerRadius="7" Padding="8" Margin="0,0,7,0"><TextBlock Text="&#9835;" FontSize="22" Foreground="#D4AF37"/></Border>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock x:Name="MusicTitle" Text="Musica / Music" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="MP3 | Auto repeat" Foreground="#AAAAAA" FontSize="10"/>
+                  <TextBlock Text="MP3 / M4A | Auto repeat" Foreground="#AAAAAA" FontSize="10"/>
                 </StackPanel>
               </DockPanel>
               <DockPanel Margin="0,6,0,0" LastChildFill="True">
@@ -2369,6 +2369,17 @@ function Build-GUI {
     $script:MusicPlayer.Volume = 0.2
     $script:MusicPlaying = $false
     $script:MusicPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\background.mp3'
+    $script:MusicConfig = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-selection.json'
+    $script:MusicName = 'Musica / Music'
+    try {
+        if (Test-Path -LiteralPath $script:MusicConfig) {
+            $selection = Get-Content -LiteralPath $script:MusicConfig -Raw | ConvertFrom-Json
+            if ($selection.Extension -in @('.mp3','.m4a')) {
+                $script:MusicPath = Join-Path $env:LOCALAPPDATA ('CW-WinOptimizer\background' + $selection.Extension)
+                $script:MusicName = [string]$selection.Name
+            }
+        }
+    } catch {}
     $script:MusicTitle = $window.FindName('MusicTitle')
     $script:MusicPlay = $window.FindName('MusicPlay')
     $script:MusicMute = $window.FindName('MusicMute')
@@ -2381,20 +2392,24 @@ function Build-GUI {
         $script:MusicPlayer.Play()
         $script:MusicPlaying = $true
         $script:MusicPlay.Content = 'Pause'
-        $script:MusicTitle.Text = 'Musica / Music'
+        $script:MusicTitle.Text = $script:MusicName
     }
     $window.FindName('MusicOpen').Add_Click({
         $picker = New-Object Microsoft.Win32.OpenFileDialog
-        $picker.Filter = 'MP3 (*.mp3)|*.mp3'
+        $picker.Filter = 'Audio (*.mp3;*.m4a)|*.mp3;*.m4a'
         if ($picker.ShowDialog()) {
             try {
                 $script:MusicPlayer.Close()
                 $script:MusicPlaying = $false
                 $script:MusicPlay.Content = 'Play'
                 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:MusicPath))
+                $ext = [IO.Path]::GetExtension($picker.FileName).ToLowerInvariant()
+                if ($ext -notin @('.mp3','.m4a')) { return }
+                $script:MusicPath = Join-Path $env:LOCALAPPDATA ('CW-WinOptimizer\background' + $ext)
                 if ($picker.FileName -ne $script:MusicPath) { Copy-Item -LiteralPath $picker.FileName -Destination $script:MusicPath -Force -ErrorAction Stop }
+                $script:MusicName = [IO.Path]::GetFileNameWithoutExtension($picker.FileName)
+                @{Extension=$ext;Name=$script:MusicName} | ConvertTo-Json | Set-Content -LiteralPath $script:MusicConfig -Encoding UTF8
                 & $script:StartMusic
-                $script:MusicTitle.Text = [IO.Path]::GetFileNameWithoutExtension($picker.FileName)
             } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
         }
     })
