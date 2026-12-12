@@ -358,6 +358,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:18d8215dafe1a8a2667261fcb5186260a44225ef -->
+### **ci: build Windows executable for review**
+
+- `+ .github/workflows/build-exe.yml` (+35 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/18d8215dafe1a8a2667261fcb5186260a44225ef)
+
 <!-- commit:fc830e2fa4b55b2b725f4706642b69da4916aa55 -->
 ### **docs: register v9.6 update checker**
 
