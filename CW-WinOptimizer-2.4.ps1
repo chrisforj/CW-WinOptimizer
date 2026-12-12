@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 7.1 | Estado debajo del nombre
+#  Version 7.2 | Indicador de errores
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '7.1'
+$script:Version     = '7.2'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -84,6 +84,9 @@ if (-not (Test-Path $script:ConfigDir)) {
 # -----------------------------------------------------------------------------
 function Write-Log {
     param([string]$Message, [string]$Color = 'White')
+    if ($Color -eq 'Red') {
+        $script:ActivityLastError = $Message
+    }
     $line = "[$((Get-Date).ToString('HH:mm:ss'))] $Message"
     if ($script:LogBox) {
         $script:LogBox.AppendText("$line`r`n")
@@ -2239,8 +2242,17 @@ function Build-GUI {
     $script:ActivityTimer.Add_Tick({
         $status = $script:MainWindow.FindName('ActivityStatus')
         if ($status) {
-            $status.Text = if ($script:Language -eq 'en') { 'Running' } else { 'En funcionamiento' }
-            $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::LightGreen } else { [System.Windows.Media.Brushes]::ForestGreen }
+            if ($script:ActivityLastError) {
+                $status.Text = 'Error'
+                $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::DarkRed }
+                $status.ToolTip = $script:ActivityLastError
+                $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::Red
+                $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::Red
+                $script:ActivityLed.ToolTip = $script:ActivityLastError
+            } else {
+                $status.Text = if ($script:Language -eq 'en') { 'Running' } else { 'En funcionamiento' }
+                $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::LightGreen } else { [System.Windows.Media.Brushes]::ForestGreen }
+            }
         }
     })
     $script:ActivityTimer.Start()
@@ -2266,7 +2278,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 7.1: estado debajo del nombre.' 'Gray'
+Write-Log 'Version 7.2: indicador de errores.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
