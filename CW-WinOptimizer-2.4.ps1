@@ -1552,7 +1552,7 @@ function Build-GUI {
                       <Setter TargetName="TabLed" Property="Visibility" Value="Visible"/>
                       <Setter Property="Foreground" Value="White"/>
                     </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
+                    <Trigger SourceName="TabBorder" Property="IsMouseOver" Value="True">
                       <Setter TargetName="TabBorder" Property="Background" Value="#39301C"/>
                       <Setter TargetName="TabBorder" Property="BorderBrush" Value="#EAC34D"/>
                       <Setter TargetName="TabLed" Property="Visibility" Value="Visible"/>
