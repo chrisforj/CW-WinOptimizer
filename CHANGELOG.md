@@ -2268,3 +2268,8 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 - Login y registro con Supabase, consulta de licencia y diagnóstico de errores.
 - Corrección de la URL del proyecto: `2e3731d534b073595a4a18276a3b609cf87fd37f`.
 - Pendiente de pruebas en Windows e integración con el optimizador.
+
+## v9.13.4 — Login integrado
+- Apertura del optimizador tras validar licencia activa FREE o PRO; plan en título de ventana.
+- Sin restricciones premium todavía; pendiente prueba Windows.
+- Commit: `b5d743630771e324449b4180780c35ba615172e7`.
