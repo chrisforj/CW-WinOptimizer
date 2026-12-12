@@ -783,55 +783,40 @@ function Update-SystemDashboard {
 function Set-CWLanguage {
     param([ValidateSet('es','en')][string]$Language)
     $script:Language = $Language
-    $map = @{
-        'es' = @{
-            'INICIO'='INICIO'; 'PANEL DEL SISTEMA'='PANEL DEL SISTEMA'; 'Privacidad'='Privacidad'; 'Desbloat'='Desbloat'; 'Gaming'='Gaming'; 'Servicios'='Servicios'; 'Informes'='Informes'; 'Info'='Info'
-            'PROCESADOR'='PROCESADOR'; 'MEMORIA RAM'='MEMORIA RAM'; 'TARJETA GRAFICA'='TARJETA GRAFICA'; 'TEMPERATURA CPU'='TEMPERATURA CPU'; 'PLACA MADRE'='PLACA MADRE'; 'SISTEMA OPERATIVO'='SISTEMA OPERATIVO'
-            'Uso de CPU'='Uso de CPU'; 'Uso de memoria fisica'='Uso de memoria fisica'; 'Temperatura GPU'='Temperatura GPU'; 'Sensor no disponible'='Sensor no disponible'
-            'TODOS LOS SENSORES DETECTADOS'='TODOS LOS SENSORES DETECTADOS'; 'Componente'='Componente'; 'Sensor'='Sensor'; 'Lectura'='Lectura'
-            'INFORME DEL SISTEMA'='INFORME DEL SISTEMA'; 'EXPORTAR INFORME HTML'='EXPORTAR INFORME HTML'; 'Marcar todo'='Marcar todo'; 'Desmarcar todo'='Desmarcar todo'
-            'APLICAR SELECCION'='APLICAR SELECCION'; 'DESHACER SELECCION'='DESHACER SELECCION'; 'Deshacer todo (registro)'='Deshacer todo (registro)'
-            'Desinstalar TODO bloat'='Desinstalar TODO bloat'; 'LIMPIAR TEMPORALES'='LIMPIAR TEMPORALES'
-        }
-        'en' = @{
-            'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Gaming'='Gaming'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
-            'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'
-            'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'
-            'TODOS LOS SENSORES DETECTADOS'='ALL DETECTED SENSORS'; 'Componente'='Component'; 'Sensor'='Sensor'; 'Lectura'='Reading'
-            'INFORME DEL SISTEMA'='SYSTEM REPORT'; 'EXPORTAR INFORME HTML'='EXPORT HTML REPORT'; 'Marcar todo'='Select all'; 'Desmarcar todo'='Deselect all'
-            'APLICAR SELECCION'='APPLY SELECTION'; 'DESHACER SELECCION'='UNDO SELECTION'; 'Deshacer todo (registro)'='Undo all (log)'
-            'Desinstalar TODO bloat'='REMOVE ALL BLOATWARE'; 'LIMPIAR TEMPORALES'='CLEAN TEMP FILES'
-            'CENTRO DE RENDIMIENTO GAMING'='GAMING PERFORMANCE CENTER'; 'Activa un perfil reversible, revisa aplicaciones abiertas y cierra solo las que selecciones.'='Enable a reversible profile, review open apps, and close only the ones you select.'
-            'ACTIVAR PERFIL DE RENDIMIENTO'='ENABLE PERFORMANCE PROFILE'; 'RESTAURAR AJUSTES ANTERIORES'='RESTORE PREVIOUS SETTINGS'; 'APLICACIONES EN SEGUNDO PLANO'='BACKGROUND APPLICATIONS'
-            'Lista aplicaciones abiertas de tu sesion, ordenadas por RAM. CPU muestra tiempo acumulado desde que se inicio cada proceso.'='Lists open apps in your session, sorted by RAM. CPU shows accumulated time since each process started.'
-            'ACTUALIZAR APLICACIONES'='REFRESH APPLICATIONS'; 'CERRAR SELECCIONADAS'='CLOSE SELECTED'; 'No se detectaron aplicaciones con ventana en esta sesion.'='No background applications detected in this session.';
-            'Desactivar telemetria'='Disable telemetry'; 'Bloquear apps sugeridas / publicidad'='Block suggested apps / ads'; 'Desactivar Copilot / Recall'='Disable Copilot / Recall'
-            'Bloquear dominios de telemetria (hosts)'='Block telemetry domains (hosts)'; 'Desactivar Game DVR / capturas de fondo'='Disable Game DVR / background captures'
-            'Prioridad CPU/GPU para juegos (MMCSS)'='CPU/GPU priority for games (MMCSS)'; 'Plan de energia: Alto rendimiento'='Power plan: High performance'
-            'Red de baja latencia (Nagle off)'='Low-latency networking (Nagle off)'; 'Efectos visuales: rendimiento'='Visual effects: performance'; 'Barra de tareas limpia'='Clean taskbar'
-            'AllowTelemetry=0 + servicios DiagTrack/dmwappush deshabilitados'='AllowTelemetry=0 + DiagTrack/dmwappush services disabled'
-            'DisableWindowsConsumerFeatures=1 + sin contenido sugerido en Inicio'='DisableWindowsConsumerFeatures=1 + no suggested Start content'
-            'TurnOffWindowsCopilot=1, Recall (WindowsAI) deshabilitado'='TurnOffWindowsCopilot=1, Recall (WindowsAI) disabled'
-            'Anade entradas 0.0.0.0 a servidores de telemetria de Microsoft'='Adds 0.0.0.0 entries for Microsoft telemetry servers'
-            'Elimina la grabacion en segundo plano (libera GPU, mas FPS)'='Disables background recording (frees GPU resources)'
-            'Tarea Games: Priority 6, GPU 8, SFIO High, SystemResponsiveness 0'='Games task: Priority 6, GPU 8, SFIO High, SystemResponsiveness 0'
-            'Activa SCHEME_MIN, sin suspension en AC, hibernacion off'='Enables SCHEME_MIN, disables AC sleep and hibernation'
-            'TcpAckFrequency=1 y TCPNoDelay=1 en adaptadores activos'='Sets TcpAckFrequency=1 and TCPNoDelay=1 on active adapters'
-            'Transparencias y animaciones pesadas desactivadas'='Disables transparency and heavy animations'
-            'Quita widgets (TaskbarDa) y chat (TaskbarMn) de la barra'='Removes taskbar widgets (TaskbarDa) and chat (TaskbarMn)'
-        }
+    if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
+    $translations = @{
+        'INICIO'='HOME'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
+        'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'
+        'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'
+        'HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)'='TEMPERATURE HISTORY (LAST 30 READINGS)'; 'CPU: dorado   |   GPU: naranja'='CPU: gold   |   GPU: orange'
+        'TODAS LAS TEMPERATURAS DETECTADAS'='ALL DETECTED TEMPERATURES'; 'TODOS LOS SENSORES DETECTADOS'='ALL DETECTED SENSORS'; 'Componente'='Component'; 'Sensor'='Sensor'; 'Lectura'='Reading'
+        'Se muestran las lecturas que exponga el hardware y LibreHardwareMonitor: temperaturas, carga, frecuencia, ventiladores, potencia y voltaje, si están disponibles.'='Hardware and LibreHardwareMonitor readings are shown when available: temperatures, load, clocks, fans, power and voltage.'
+        'Las lecturas se actualizan automaticamente cada 1 segundo. Las temperaturas requieren LibreHardwareMonitorLib.dll compatible.'='Readings update every second. Temperatures require a compatible LibreHardwareMonitorLib.dll.'
+        'INFORME DEL SISTEMA'='SYSTEM REPORT'; 'Genera un reporte HTML con el hardware detectado, uso de CPU/RAM y lecturas de sensores disponibles.'='Generate an HTML report with detected hardware, CPU/RAM usage and available sensor readings.'
+        'EXPORTAR INFORME HTML'='EXPORT HTML REPORT'; 'Marcar todo'='Select all'; 'Desmarcar todo'='Deselect all'; 'APLICAR SELECCION'='APPLY SELECTION'; 'DESHACER SELECCION'='UNDO SELECTION'
+        'Deshacer todo (registro)'='Undo all (registry)'; 'Desinstalar TODO bloat'='REMOVE ALL BLOATWARE'; 'LIMPIAR TEMPORALES'='CLEAN TEMP FILES'
+        'CENTRO DE RENDIMIENTO GAMING'='GAMING PERFORMANCE CENTER'; 'Activa un perfil reversible, revisa aplicaciones abiertas y cierra solo las que selecciones.'='Enable a reversible profile, review open apps, and close only the ones you select.'
+        'ACTIVAR PERFIL DE RENDIMIENTO'='ENABLE PERFORMANCE PROFILE'; 'RESTAURAR AJUSTES ANTERIORES'='RESTORE PREVIOUS SETTINGS'; 'APLICACIONES EN SEGUNDO PLANO'='BACKGROUND APPLICATIONS'
+        'Lista aplicaciones abiertas de tu sesion, ordenadas por RAM. CPU muestra tiempo acumulado desde que se inicio cada proceso.'='Lists open apps in your session, sorted by RAM. CPU shows accumulated time since each process started.'
+        'ACTUALIZAR APLICACIONES'='REFRESH APPLICATIONS'; 'CERRAR SELECCIONADAS'='CLOSE SELECTED'; 'No se detectaron aplicaciones con ventana en esta sesion.'='No background applications detected in this session.'
+        'Desactivar telemetria'='Disable telemetry'; 'Bloquear apps sugeridas / publicidad'='Block suggested apps / ads'; 'Desactivar Copilot / Recall'='Disable Copilot / Recall'
+        'Bloquear dominios de telemetria (hosts)'='Block telemetry domains (hosts)'; 'Desactivar Game DVR / capturas de fondo'='Disable Game DVR / background captures'
+        'Prioridad CPU/GPU para juegos (MMCSS)'='CPU/GPU priority for games (MMCSS)'; 'Plan de energia: Alto rendimiento'='Power plan: High performance'
+        'Red de baja latencia (Nagle off)'='Low-latency networking (Nagle off)'; 'Efectos visuales: rendimiento'='Visual effects: performance'; 'Barra de tareas limpia'='Clean taskbar'
+        'USO:&#10;1. Marca las casillas que quieras (pestanas Privacidad / Desbloat / Gaming / Servicios).&#10;2. Pulsa APLICAR SELECCION.&#10;3. Para revertir: marca las mismas casillas y pulsa DESHACER SELECCION.&#10;&#10;Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.&#10;Las apps UWP desinstaladas pueden reinstalarse desde Microsoft Store.&#10;&#10;Marcar todo / Desmarcar todo afecta a las cuatro pestanas a la vez.'='USAGE:&#10;1. Select the options you want (Privacy / Debloat / Gaming / Services tabs).&#10;2. Click APPLY SELECTION.&#10;3. To revert: select the same options and click UNDO SELECTION.&#10;&#10;A restore point is required before applying changes. If it cannot be created, the operation is cancelled.&#10;Uninstalled UWP apps can be reinstalled from Microsoft Store.&#10;&#10;Select all / Deselect all applies to all four tabs.'
     }
     foreach ($control in @(Get-CWVisualChildren -Parent $script:MainWindow)) {
+        if ($null -eq $control) { continue }
+        $controlId = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($control)
         foreach ($property in @('Text','Content','Header','ToolTip')) {
             try {
                 $value = $control.$property
-                if ($value -is [string]) {
-                    if ($Language -eq 'en' -and $map['es'].ContainsKey($value)) { $control.$property = $map['en'][$value] }
-                    elseif ($Language -eq 'es') {
-                        $reverse = $map['en'].GetEnumerator() | Where-Object { $_.Value -ceq $value } | Select-Object -First 1
-                        if ($reverse) { $control.$property = [string]$reverse.Key }
-                    }
-                }
+                if ($value -isnot [string]) { continue }
+                $key = "$controlId|$property"
+                if (-not $script:LanguageOriginals.ContainsKey($key)) { $script:LanguageOriginals[$key] = $value }
+                $original = [string]$script:LanguageOriginals[$key]
+                if ($Language -eq 'en' -and $translations.ContainsKey($original)) { $control.$property = $translations[$original] }
+                else { $control.$property = $original }
             } catch { }
         }
     }
@@ -842,8 +827,8 @@ function Set-CWLanguage {
             $name = [string]$item.Name
             $desc = [string]$item.Desc
             if ($Language -eq 'en') {
-                if ($map['en'].ContainsKey($name)) { $name = $map['en'][$name] }
-                if ($map['en'].ContainsKey($desc)) { $desc = $map['en'][$desc] }
+                if ($translations.ContainsKey($name)) { $name = $translations[$name] }
+                if ($translations.ContainsKey($desc)) { $desc = $translations[$desc] }
                 elseif ($item.Id -like 'Appx:*') { $desc = $desc -replace '^Desinstala ', 'Uninstalls ' -replace '\(todos los usuarios \+ provisioned\)', '(all users + provisioned)' }
             }
             $cb.Content = "$name  -  $desc"
@@ -1393,7 +1378,8 @@ function Build-GUI {
 
     if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
     if ($languageSelector) { $languageSelector.Add_SelectionChanged({
-        $selected = $languageSelector.SelectedItem
+        param($sender, $eventArgs)
+        $selected = $sender.SelectedItem
         if ($selected -and $selected.Tag -eq 'en') { Set-CWLanguage -Language 'en' } else { Set-CWLanguage -Language 'es' }
     }) }
 
