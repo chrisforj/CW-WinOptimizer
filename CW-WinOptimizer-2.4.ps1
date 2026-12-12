@@ -922,7 +922,7 @@ function Set-CWLanguage {
         'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
         'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
-        'ACTUALIZAR / REFRESH'='REFRESH'; 'COPIAR INFO / COPY INFO'='COPY INFO'; 'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
+        'ACTUALIZAR'='REFRESH'; 'COPIAR INFO'='COPY INFO'; 'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
         'PROCESADOR'='PROCESSOR'; 'MEMORIA RAM'='RAM'; 'TARJETA GRAFICA'='GRAPHICS CARD'; 'TEMPERATURA CPU'='CPU TEMPERATURE'; 'PLACA MADRE'='MOTHERBOARD'; 'SISTEMA OPERATIVO'='OPERATING SYSTEM'; 'ESTADO DE WINDOWS'='WINDOWS STATUS'
         'Leyendo...'='Loading...'; 'Uso de CPU'='CPU usage'; 'Uso de memoria fisica'='Physical memory usage'; 'Temperatura GPU'='GPU temperature'; 'Sensor no disponible'='Sensor unavailable'; 'Requiere sensor compatible'='Compatible sensor required'; 'Sensor detectado'='Sensor detected'
         'HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)'='TEMPERATURE HISTORY (LAST 30 READINGS)'; 'CPU: dorado   |   GPU: naranja'='CPU: gold   |   GPU: orange'
@@ -987,6 +987,9 @@ function Set-CWLanguage {
 
     # Actualiza el icono vectorial de la bandera segun el idioma activo.
     Set-CWLanguageFlag -Language $Language
+    if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
+        Update-CWDiagnostics
+    }
     Update-CWClock
 }
 
@@ -1600,7 +1603,7 @@ function Build-GUI {
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
             <TextBlock Text="DIAGNOSTICO DEL SISTEMA" FontSize="20" FontWeight="Bold" Foreground="#D4AF37" Margin="0,0,0,12"/>
             <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="BIOS Y HARDWARE" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows0"/><TextBlock x:Name="Diag0" Visibility="Collapsed"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="RENDIMIENTO" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows1"/><TextBlock x:Name="Diag1" Visibility="Collapsed"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="SEGURIDAD DE WINDOWS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows2"/><TextBlock x:Name="Diag2" Visibility="Collapsed"/></StackPanel></Border>
-            <WrapPanel><Button x:Name="BtnDiagRefresh" Content="ACTUALIZAR / REFRESH" Padding="12,6" Margin="0,0,8,0"/><Button x:Name="BtnDiagCopy" Content="COPIAR INFO / COPY INFO" Padding="12,6"/></WrapPanel>
+            <WrapPanel><Button x:Name="BtnDiagRefresh" Content="ACTUALIZAR" Padding="12,6" Margin="0,0,8,0"/><Button x:Name="BtnDiagCopy" Content="COPIAR INFO" Padding="12,6"/></WrapPanel>
           </StackPanel></ScrollViewer>
         </TabItem>
         <TabItem Header="Privacidad" Tag="&#xEA18;">
@@ -2063,7 +2066,12 @@ public static class CWDisplayMode {
     if ($btnThemeToggle) {
         $btnThemeToggle.Add_Click({ Set-CWTheme -Window $script:MainWindow -Dark (-not $script:IsDarkTheme) })
     }
-    Set-CWTheme -Window $window -Dark $true
+    $initialDark = $true
+    try {
+        $personalize = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop
+        $initialDark = ($personalize.AppsUseLightTheme -eq 0)
+    } catch {}
+    Set-CWTheme -Window $window -Dark $initialDark
 
     $panelMap = @{
         'Privacidad' = $window.FindName('PanelPrivacidad')
