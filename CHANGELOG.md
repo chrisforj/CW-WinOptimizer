@@ -1,3 +1,9 @@
+## v9.13.3 - Discos y cola Debloat
+- Nueva pestaña Discos con consulta de inventario y contadores de fiabilidad en segundo plano, solo lectura.
+- Cola secuencial de instalaciones WinGet seleccionadas, confirmacion conjunta y contador pendiente.
+- Pendiente compilacion y pruebas Windows; SMART depende del controlador.
+- Commit: f84ac90cc9aa1ab5853936bab28cd78064a9c123.
+
 ## v9.13.3 - Sincronizacion visual Debloat
 - Excluye botones y estados dinamicos del cache de traducciones y refresca acciones al cambiar idioma.
 - Pendiente validacion Windows.
