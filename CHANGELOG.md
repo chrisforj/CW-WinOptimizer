@@ -433,6 +433,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e710294768c12696ac129a6dad3538050971c5de -->
+### **feat: current display modes and Spanish diagnostic labels**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+34 / -2)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e710294768c12696ac129a6dad3538050971c5de)
+
 <!-- commit:376b56408be2db6d0534eaf0bd457c2b301f4cfc -->
 ### **docs: record advanced diagnostics development**
 
