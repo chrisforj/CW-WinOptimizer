@@ -1,4 +1,11 @@
 
+
+## v9.13.5 — Login Black & Gold
+- Encabezado CW TECH con reflejo metálico animado cada 2,8 segundos.
+- Línea divisoria dorada y subtítulo WINOPTIMIZER.
+- Se conserva el logo original y su efecto existente, sin modificar la autenticación.
+- Commit: e1dd126b965368851592d621a1372025c4f51ad4.
+
 ## v9.13.4 — Corrección de idioma SMART LIVE
 - Reconstrucción de tarjetas de discos al alternar ES/EN y traducción del estado de análisis.
 - Commit: `bc966fc202664ab438616b530f2b2d400fb52876`.
