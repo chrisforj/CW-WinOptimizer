@@ -2254,3 +2254,8 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 ## v9.13.4 — Audio nativo y silencio
 - Reproducción WAV sin Windows Media Player; silencio mediante pausa y reanudación de la pista.
 - Commit: `a3c125fe63ded64172930a804fafcabb9855df45`.
+
+## v9.13.4 — Autenticación (prototipo)
+- Login y registro con Supabase, consulta de licencia y diagnóstico de errores.
+- Corrección de la URL del proyecto: `2e3731d534b073595a4a18276a3b609cf87fd37f`.
+- Pendiente de pruebas en Windows e integración con el optimizador.
