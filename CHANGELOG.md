@@ -433,6 +433,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f15d03a1caed587699d502c6ef4374b3f6c443bf -->
+### **feat: provisional ReBAR partial evidence status and diagnostic colors**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+1052 / -2)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f15d03a1caed587699d502c6ef4374b3f6c443bf)
+
 <!-- commit:e710294768c12696ac129a6dad3538050971c5de -->
 ### **feat: current display modes and Spanish diagnostic labels**
 
