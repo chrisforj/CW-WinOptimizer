@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f83edf2b4c1ad48719d1c02cdcf98116e4f082dc -->
+### **docs: record v3.4 CWTECH banner W correction**
+
+- `~ CHANGELOG.md` (+8 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f83edf2b4c1ad48719d1c02cdcf98116e4f082dc)
+
 ## v3.4 – Corregir la letra W del banner CWTECH
 
 - Se rediseñó el banner con letras de bloque individuales para evitar que la W se confunda con una V.
