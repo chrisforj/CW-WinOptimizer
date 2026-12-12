@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 7.6 | Estado bilingue
+#  Version 7.7 | Estado final
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '7.6'
+$script:Version     = '7.7'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1414,7 +1414,6 @@ function Build-GUI {
               <Ellipse.Effect><DropShadowEffect Color="#22C55E" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Ellipse.Effect>
             </Ellipse>
             <TextBlock x:Name="ActivityStatus" Text="En funcionamiento" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/> 
-            <Button x:Name="BtnTestActivity" Content="Probar LED" FontSize="10" Padding="5,1" Margin="8,0,0,0" ToolTip="Simular error / Simulate error"/>
 
           </StackPanel>
         </StackPanel>
@@ -2244,19 +2243,12 @@ function Build-GUI {
     $script:ActivityLed.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $pulse)
     $script:ActivityTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:ActivityTimer.Interval = [TimeSpan]::FromSeconds(1)
-    $script:ActivityTestButton = $window.FindName('BtnTestActivity')
-    $script:ActivityTestButton.Add_Click({
-        $script:ActivityTest = -not $script:ActivityTest
-        if ($script:ActivityTest) { Write-Log '[TEST] Error simulado / Simulated error' 'Gray' }
-        else { Write-Log '[TEST] Simulacion finalizada / Simulation ended' 'Gray' }
-    })
     $script:ActivityTimer.Add_Tick({
         $status = $script:MainWindow.FindName('ActivityStatus')
         if ($status) {
-            $script:ActivityTestButton.Content = if ($script:ActivityTest) { if ($script:Language -eq 'en') { 'End test' } else { 'Finalizar prueba' } } else { if ($script:Language -eq 'en') { 'Test LED' } else { 'Probar LED' } }
-            if ($script:ActivityLastError -or $script:ActivityTest) {
-                $detail = if ($script:ActivityLastError) { $script:ActivityLastError } else { 'Error simulado / Simulated error' }
-                $status.Text = if ($script:ActivityLastError) { if ($script:Language -eq 'en') { 'Error detected' } else { 'Error detectado' } } else { if ($script:Language -eq 'en') { 'Simulated error' } else { 'Error simulado' } }
+            if ($script:ActivityLastError) {
+                $detail = $script:ActivityLastError
+                $status.Text = if ($script:Language -eq 'en') { 'Error detected' } else { 'Error detectado' }
                 $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::DarkRed }
                 $status.ToolTip = $detail
                 $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::Red
@@ -2295,7 +2287,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 7.6: estado bilingue.' 'Gray'
+Write-Log 'Version 7.7: estado final.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
