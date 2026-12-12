@@ -1,3 +1,9 @@
+## v8.4 – Audio M4A
+
+- Admite seleccion local MP3 y M4A y conserva el nombre y formato para el siguiente inicio.
+- Mantiene autoplay, repeticion, pausa, mute y volumen.
+- No distribuye archivos musicales. Pendiente de prueba de codecs en Windows.
+
 ## v8.3 – Reproductor en encabezado central
 
 - Reubica el panel musical entre el logo y los controles de idioma y horario.
