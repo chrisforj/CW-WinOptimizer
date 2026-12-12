@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8701ec52a9c93cee7e8e1be86359116a03dc5b1b -->
+### **docs: record v3.3 CWTECH ASCII banner**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8701ec52a9c93cee7e8e1be86359116a03dc5b1b)
+
 ## v3.3 – Banner ASCII CWTECH con letras grandes
 
 - Se reemplazó el texto separado por un diseño ASCII de seis letras grandes.
