@@ -2532,14 +2532,15 @@ Get-CWDiagnosticData'
                 $stamp.Text = $(if ($en) {'Last reading: '} else {'Ultima lectura: '}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
                 $stamp.Margin = '0,4,0,0'
                 [void]$stack.Children.Add($stamp)
-                $card.MaxWidth = 780
-                $card.HorizontalAlignment = 'Stretch'
+                $card.Width = 460
+                $card.MaxWidth = 460
+                $card.HorizontalAlignment = 'Left'
                 $card.Child = $stack
                 [void]$script:CWDisksCards.Children.Add($card)
             }
             $script:CWDisksStatus.Tag = "CWDebloatDynamic"
             $script:CWDisksStatus.Foreground = [Windows.Media.Brushes]::SeaGreen
-            $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {"Actualizacion automatica"}) + " | $($rows.Count) SSD / HDD"
+            $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {"Actualizacion automatica"}) + " | $($rows.Count) SSD / HDD | SMART UI 2 | " + $script:CWDisksReadAt.ToString("HH:mm:ss")
     }
     $script:CWDisksTab = $window.FindName('CWDisksTab')
     $script:CWDisksButton.Tag='CWDebloatDynamic'
@@ -2547,7 +2548,7 @@ Get-CWDiagnosticData'
     $script:CWDisksAuto = New-Object Windows.Threading.DispatcherTimer
     $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(10)
     $script:CWDisksAuto.Add_Tick({
-        if ($script:MainTabsControl.SelectedItem -eq $script:CWDisksTab -and -not $script:CWDisksWorker -and $script:MainWindow.WindowState -ne 'Minimized') {
+        if ($script:CWDisksTab.IsSelected -and -not $script:CWDisksWorker -and $script:MainWindow.WindowState -ne 'Minimized') {
             $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
         }
     })
