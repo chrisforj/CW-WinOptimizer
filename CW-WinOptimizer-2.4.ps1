@@ -805,6 +805,8 @@ function Set-CWLanguage {
         'Red de baja latencia (Nagle off)'='Low-latency networking (Nagle off)'; 'Efectos visuales: rendimiento'='Visual effects: performance'; 'Barra de tareas limpia'='Clean taskbar'
         'USO:&#10;1. Marca las casillas que quieras (pestanas Privacidad / Desbloat / Gaming / Servicios).&#10;2. Pulsa APLICAR SELECCION.&#10;3. Para revertir: marca las mismas casillas y pulsa DESHACER SELECCION.&#10;&#10;Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.&#10;Las apps UWP desinstaladas pueden reinstalarse desde Microsoft Store.&#10;&#10;Marcar todo / Desmarcar todo afecta a las cuatro pestanas a la vez.'='USAGE:&#10;1. Select the options you want (Privacy / Debloat / Gaming / Services tabs).&#10;2. Click APPLY SELECTION.&#10;3. To revert: select the same options and click UNDO SELECTION.&#10;&#10;A restore point is required before applying changes. If it cannot be created, the operation is cancelled.&#10;Uninstalled UWP apps can be reinstalled from Microsoft Store.&#10;&#10;Select all / Deselect all applies to all four tabs.'
     }
+    $reverseTranslations = @{}
+    foreach ($translationKey in $translations.Keys) { $reverseTranslations[$translations[$translationKey]] = $translationKey }
     foreach ($control in @(Get-CWVisualChildren -Parent $script:MainWindow)) {
         if ($null -eq $control) { continue }
         $controlId = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($control)
@@ -815,8 +817,14 @@ function Set-CWLanguage {
                 $key = "$controlId|$property"
                 if (-not $script:LanguageOriginals.ContainsKey($key)) { $script:LanguageOriginals[$key] = $value }
                 $original = [string]$script:LanguageOriginals[$key]
-                if ($Language -eq 'en' -and $translations.ContainsKey($original)) { $control.$property = $translations[$original] }
-                else { $control.$property = $original }
+                if ($Language -eq 'en') {
+                    if ($translations.ContainsKey($original)) { $control.$property = $translations[$original] }
+                    elseif ($reverseTranslations.ContainsKey([string]$value)) { $control.$property = [string]$value }
+                    else { $control.$property = $original }
+                } else {
+                    if ($reverseTranslations.ContainsKey([string]$value)) { $control.$property = $reverseTranslations[[string]$value] }
+                    else { $control.$property = $original }
+                }
             } catch { }
         }
     }
@@ -1378,15 +1386,13 @@ function Build-GUI {
 
     if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
     if ($languageToggle) {
-        $languageToggle.Add_Click({
-            if ($script:Language -eq 'es') {
-                Set-CWLanguage -Language 'en'
-            } else {
-                Set-CWLanguage -Language 'es'
-            }
-            $languageToggle.Content = if ($script:Language -eq 'es') { 'EN' } else { 'ES' }
-        })
         $languageToggle.Content = 'EN'
+        $languageToggle.Add_Click({
+            param($sender, $eventArgs)
+            $nextLanguage = if ($script:Language -eq 'es') { 'en' } else { 'es' }
+            Set-CWLanguage -Language $nextLanguage
+            $sender.Content = if ($nextLanguage -eq 'es') { 'EN' } else { 'ES' }
+        })
     }
 
     $btnCleanTemp.Add_Click({
