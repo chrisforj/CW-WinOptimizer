@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:a22abee5777d2e9a185a30590822a642093f4c9e -->
+### **Fix language flag toggle state and rendering**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+19 / -9)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/a22abee5777d2e9a185a30590822a642093f4c9e)
+
 <!-- commit:077209e74fb57ace465de222098ed7ff923ea0ec -->
 ### **ci: registrar archivos y detalles de cada commit**
 
