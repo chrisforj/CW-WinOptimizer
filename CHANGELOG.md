@@ -330,6 +330,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:7d4466c74cac3cb3ba57e9eafc4309163167e3c1 -->
+### **docs: register v9.2 track selector fix**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/7d4466c74cac3cb3ba57e9eafc4309163167e3c1)
+
 <!-- commit:3c85beae1f03ed7e15d0eebe700c6db0cac715b2 -->
 ### **docs: record v9.1 player styling**
 
