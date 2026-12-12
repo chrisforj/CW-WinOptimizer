@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.2 | Historial de desinstalaciones
+#  Version 5.3 | Tarjetas de historial
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.2'
+$script:Version     = '5.3'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1786,44 +1786,66 @@ function Build-GUI {
         $dialog.Width = 780; $dialog.Height = 480
         $dialog.Owner = $script:MainWindow
         $dialog.WindowStartupLocation = 'CenterOwner'
+        $dialog.Background = '#101722'
         $panel = New-Object System.Windows.Controls.DockPanel
-        $panel.Margin = '12'
+        $panel.Margin = '18'
+        $heading = New-Object System.Windows.Controls.TextBlock
+        $heading.Text = if ($english) { 'Uninstall history' } else { 'Historial de desinstalaciones' }
+        $heading.FontSize = 24; $heading.FontWeight = 'Bold'; $heading.Foreground = '#D4AF37'; $heading.Margin = '0,0,0,12'
+        [System.Windows.Controls.DockPanel]::SetDock($heading,'Top')
+        [void]$panel.Children.Add($heading)
         $search = New-Object System.Windows.Controls.TextBox
-        $search.Margin = '0,0,0,8'
-        $search.ToolTip = if ($english) { 'Search' } else { 'Buscar' }
+        $search.Margin = '0,0,0,12'; $search.Padding = '8'
+        $search.ToolTip = if ($english) { 'Search' } else { 'Buscar programa' }
         [System.Windows.Controls.DockPanel]::SetDock($search,'Top')
         [void]$panel.Children.Add($search)
-        $button = New-Object System.Windows.Controls.Button
-        $button.Content = if ($english) { 'Find installer in WinGet' } else { 'Buscar instalador en WinGet' }
-        $button.Padding = '12,8'
-        [System.Windows.Controls.DockPanel]::SetDock($button,'Bottom')
-        [void]$panel.Children.Add($button)
-        $grid = New-Object System.Windows.Controls.DataGrid
-        $grid.IsReadOnly = $true; $grid.AutoGenerateColumns = $false; $grid.CanUserAddRows = $false; $grid.SelectionMode = 'Single'
-        $headers = if ($english) { @('Program','Version','Publisher','Size','Uninstalled') } else { @('Programa','Version','Fabricante','Peso','Desinstalado') }
-        $fields = @('Name','Version','Publisher','SizeText','RemovedAt')
-        for ($i=0; $i -lt $fields.Count; $i++) {
-            $column = New-Object System.Windows.Controls.DataGridTextColumn
-            $column.Header = $headers[$i]
-            $column.Binding = New-Object System.Windows.Data.Binding($fields[$i])
-            [void]$grid.Columns.Add($column)
-        }
-        $grid.ItemsSource = $history
-        [void]$panel.Children.Add($grid)
-        $search.Add_TextChanged({
-            $grid.ItemsSource = @($history | Where-Object { $_.Name.IndexOf($search.Text,[StringComparison]::OrdinalIgnoreCase) -ge 0 })
-        }.GetNewClosure())
-        $button.Add_Click({
-            $item = $grid.SelectedItem
-            if (-not $item) { return }
-            $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
-            if (-not $winget) { [void][System.Windows.MessageBox]::Show('WinGet unavailable / WinGet no disponible'); return }
-            if ($item.Name -match '[\x00-\x1F"]') { return }
-            try {
-                $result = & $winget.Source search --name $item.Name --exact --source winget --disable-interactivity 2>&1 | Out-String
-                [void][System.Windows.MessageBox]::Show($result,'WinGet - verify package / verificar paquete')
-            } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
-        }.GetNewClosure())
+        $scroll = New-Object System.Windows.Controls.ScrollViewer
+        $scroll.VerticalScrollBarVisibility = 'Auto'
+        $cards = New-Object System.Windows.Controls.StackPanel
+        $scroll.Content = $cards
+        [void]$panel.Children.Add($scroll)
+        $render = {
+            $cards.Children.Clear()
+            foreach ($item in $history) {
+                if ([string]$item.Name -notlike ('*'+$search.Text+'*')) { continue }
+                $card = New-Object System.Windows.Controls.Border
+                $card.Background = '#192536'; $card.CornerRadius = '8'; $card.Padding = '12'; $card.Margin = '0,0,0,8'
+                $row = New-Object System.Windows.Controls.DockPanel
+                $button = New-Object System.Windows.Controls.Button
+                $button.Content = if ($english) { 'Find installer' } else { 'Buscar instalador' }
+                $button.Foreground = '#4ADE80'; $button.Background = '#26354A'; $button.Padding = '12,8'; $button.Tag = $item
+                [System.Windows.Controls.DockPanel]::SetDock($button,'Right')
+                [void]$row.Children.Add($button)
+                $button.Add_Click({
+                    param($sender,$eventArgs)
+                    $item = $sender.Tag
+                    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+                    if (-not $winget) { [void][System.Windows.MessageBox]::Show('WinGet unavailable / WinGet no disponible'); return }
+                    if ($item.Name -match '[\x00-\x1F"]') { return }
+                    try {
+                        $result = & $winget.Source search --name $item.Name --exact --source winget --disable-interactivity 2>&1 | Out-String
+                        [void][System.Windows.MessageBox]::Show($result,'WinGet - verify package / verificar paquete')
+                    } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+                })
+                $icon = New-Object System.Windows.Controls.TextBlock
+                $icon.Text = [string][char]0x25A3; $icon.FontSize = 28; $icon.Foreground = '#94A3B8'; $icon.Margin = '0,0,12,0'
+                [System.Windows.Controls.DockPanel]::SetDock($icon,'Left')
+                [void]$row.Children.Add($icon)
+                $details = New-Object System.Windows.Controls.StackPanel
+                $name = New-Object System.Windows.Controls.TextBlock
+                $name.Text = $item.Name; $name.Foreground = '#FFFFFF'; $name.FontWeight = 'Bold'; $name.FontSize = 15; $name.TextWrapping = 'Wrap'
+                [void]$details.Children.Add($name)
+                $meta = New-Object System.Windows.Controls.TextBlock
+                $status = if ($english) { 'Uninstalled' } else { 'Desinstalado' }
+                $meta.Text = "$($item.SizeText) | $status | $($item.RemovedAt)"; $meta.Foreground = '#AAB7C8'; $meta.TextWrapping = 'Wrap'
+                [void]$details.Children.Add($meta)
+                [void]$row.Children.Add($details)
+                $card.Child = $row
+                [void]$cards.Children.Add($card)
+            }
+        }.GetNewClosure()
+        $search.Add_TextChanged({ & $render }.GetNewClosure())
+        & $render
         $dialog.Content = $panel
         [void]$dialog.ShowDialog()
     })
@@ -1979,7 +2001,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.2: historial y busqueda de instaladores.' 'Gray'
+Write-Log 'Version 5.3: historial con tarjetas.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
