@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.8 | Opciones de recuperacion
+#  Version 5.9 | Reinstalacion WinGet
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.8'
+$script:Version     = '5.9'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1831,7 +1831,7 @@ function Build-GUI {
                 $card.Background = '#192536'; $card.CornerRadius = '8'; $card.Padding = '12'; $card.Margin = '0,0,0,8'
                 $row = New-Object System.Windows.Controls.DockPanel
                 $button = New-Object System.Windows.Controls.Button
-                $button.Content = if ($english) { 'Find installer' } else { 'Buscar instalador' }
+                $button.Content = if ($english) { 'Reinstall' } else { 'Reinstalar' }
                 $button.Foreground = '#4ADE80'; $button.Background = '#26354A'; $button.Padding = '12,8'; $button.Tag = $item
                 [System.Windows.Controls.DockPanel]::SetDock($button,'Right')
                 [void]$row.Children.Add($button)
@@ -1840,6 +1840,30 @@ function Build-GUI {
                     $item = $sender.Tag
                     $name = ([string]$item.Name -replace '\s+(?:version|v)\s*\d[\d.]*\s*$','').Trim()
                     if (-not $name -or $name -match '[\x00-\x1F"]') { return }
+                    $knownPackages = @{
+                        'Discord'='Discord.Discord'
+                        'OBS Studio'='OBSProject.OBSStudio'
+                        'Steam'='Valve.Steam'
+                        'Google Chrome'='Google.Chrome'
+                        'Spotify'='Spotify.Spotify'
+                        'WinRAR'='RARLab.WinRAR'
+                        'Git'='Git.Git'
+                    }
+                    if ($knownPackages.ContainsKey($name)) {
+                        $id = $knownPackages[$name]
+                        $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+                        if ($winget) {
+                            $prompt = if ($script:Language -eq 'en') { "Install $name from WinGet ($id)? Review installer prompts." } else { "Reinstalar $name desde WinGet ($id)? Revisa los avisos del instalador." }
+                            if ([System.Windows.MessageBox]::Show($prompt,'CW-WinOptimizer','YesNo','Question','No') -eq 'Yes') {
+                                try {
+                                    $result = & $winget.Source install --id $id --exact --source winget 2>&1 | Out-String
+                                    $exit = $LASTEXITCODE
+                                    [void][System.Windows.MessageBox]::Show(("Exit code: $exit" + [Environment]::NewLine + $result),'WinGet')
+                                } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+                                return
+                            }
+                        }
+                    }
                     $choice = New-Object System.Windows.Window
                     $choice.Title = 'Recovery / Recuperacion'
                     $choice.Width = 440; $choice.SizeToContent = 'Height'; $choice.WindowStartupLocation = 'CenterScreen'
@@ -2102,7 +2126,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.8: opciones de busqueda de instaladores.' 'Gray'
+Write-Log 'Version 5.9: reinstalacion WinGet por identificador conocido.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
