@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 7.9 | Estado operativo
+#  Version 8.0 | Tooltip de estado
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '7.9'
+$script:Version     = '8.0'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -2285,6 +2285,38 @@ function Build-GUI {
     }
     $script:ActivityLed.Add_MouseLeftButtonUp({ & $script:ShowActivityDiagnostics })
     $window.FindName('ActivityStatus').Add_MouseLeftButtonUp({ & $script:ShowActivityDiagnostics })
+    $script:ActivityTipKey = ''
+    $script:UpdateActivityTip = {
+        param([bool]$failed)
+        $en = $script:Language -eq 'en'
+        $key = "$failed|$en|$($script:ActivityLastError)"
+        if ($script:ActivityTipKey -eq $key) { return }
+        $script:ActivityTipKey = $key
+        foreach ($target in @($script:ActivityLed, $script:MainWindow.FindName('ActivityStatus'))) {
+            $tip = New-Object System.Windows.Controls.ToolTip
+            $tip.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#252525')
+            $tip.Foreground = [System.Windows.Media.Brushes]::White
+            $tip.Padding = '12'
+            $stack = New-Object System.Windows.Controls.StackPanel
+            $stack.MaxWidth = 360
+            $heading = New-Object System.Windows.Controls.TextBlock
+            $heading.FontWeight = 'Bold'
+            $heading.Text = if ($en) { 'Optimizer status' } else { 'Estado del optimizador' }
+            $body = New-Object System.Windows.Controls.TextBlock
+            $body.TextWrapping = 'Wrap'
+            $body.Margin = '0,6,0,6'
+            $body.Text = if ($failed) { $script:ActivityLastError } elseif ($en) { 'No errors detected during the current session.' } else { 'No se han detectado errores durante la sesion actual.' }
+            $foot = New-Object System.Windows.Controls.TextBlock
+            $foot.TextWrapping = 'Wrap'
+            $foot.Foreground = if ($failed) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::LightGreen }
+            $foot.Text = if ($failed) { if ($en) { 'Click to view diagnostics' } else { 'Haz clic para consultar el diagnostico' } } else { if ($en) { 'Normal operation' } else { 'Funcionamiento normal' } }
+            [void]$stack.Children.Add($heading)
+            [void]$stack.Children.Add($body)
+            [void]$stack.Children.Add($foot)
+            $tip.Content = $stack
+            $target.ToolTip = $tip
+        }
+    }
     $script:ActivityTimer.Add_Tick({
         $status = $script:MainWindow.FindName('ActivityStatus')
         if ($status) {
@@ -2294,17 +2326,17 @@ function Build-GUI {
                 $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::DarkRed }
                 $status.Cursor = [System.Windows.Input.Cursors]::Hand
                 $script:ActivityLed.Cursor = [System.Windows.Input.Cursors]::Hand
-                $status.ToolTip = $detail
+
                 $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::Red
                 $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::Red
-                $script:ActivityLed.ToolTip = $detail
+                & $script:UpdateActivityTip $true
             } else {
                 $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::LimeGreen
                 $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::LimeGreen
-                $script:ActivityLed.ToolTip = 'Todo funciona correctamente / Everything is working correctly'
+                & $script:UpdateActivityTip $false
                 $status.Cursor = [System.Windows.Input.Cursors]::Arrow
                 $script:ActivityLed.Cursor = [System.Windows.Input.Cursors]::Arrow
-                $status.ToolTip = $null
+
                 $status.Text = if ($script:Language -eq 'en') { 'Everything is working correctly' } else { 'Todo funciona correctamente' }
                 $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::LightGreen } else { [System.Windows.Media.Brushes]::ForestGreen }
             }
@@ -2333,7 +2365,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 7.9: estado operativo.' 'Gray'
+Write-Log 'Version 8.0: tooltip de estado.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
