@@ -1776,7 +1776,7 @@ public static class CWDisplayMode {
  public static string MonitorId(string device) {
   for(uint i=0;i<32;i++) {
    DISPLAY_DEVICE d=new DISPLAY_DEVICE(); d.cb=Marshal.SizeOf(typeof(DISPLAY_DEVICE));
-   if(!EnumDisplayDevices(device,i,ref d,0)) break;
+   if(!EnumDisplayDevices(device,i,ref d,1)) break;
    if((d.StateFlags & 1)!=0) return d.DeviceID;
   }
   return null;
@@ -1796,21 +1796,25 @@ public static class CWDisplayMode {
         Add-Type -AssemblyName System.Windows.Forms
         $monitorIds = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue | Where-Object Active)
         foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
-            $id = [CWDisplayMode]::MonitorId($screen.DeviceName)
             $name = $screen.DeviceName
-            if ($id) {
-                $segments = $id -split '\\'
-                if ($segments.Count -ge 3) {
-                    $matchesMonitor = @($monitorIds | Where-Object { $_.InstanceName -like "DISPLAY\$($segments[1])\$($segments[2])*" })
-                    if ($matchesMonitor.Count -eq 1) {
-                        $friendly = -join @($matchesMonitor[0].UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
-                        if ($friendly) { $name = $friendly }
+            $mode = $null
+            try {
+                $id = [CWDisplayMode]::MonitorId($screen.DeviceName)
+                if ($id) {
+                    $parts = $id -split '#'
+                    if ($parts.Count -ge 3) {
+                        $instance = 'DISPLAY\' + $parts[1] + '\' + $parts[2]
+                        $matched = @($monitorIds | Where-Object { ($_.InstanceName -replace '_\d+$','') -eq $instance })
+                        if ($matched.Count -eq 1) {
+                            $friendly = -join @($matched[0].UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
+                            if ($friendly) { $name = $friendly }
+                        }
                     }
                 }
-            }
-            $mode = [CWDisplayMode]::Current($screen.DeviceName)
+            } catch {}
+            try { $mode = [CWDisplayMode]::Current($screen.DeviceName) } catch {}
             if ($mode -and $mode[2] -gt 1) { "$($name): $($mode[0])x$($mode[1]) | $($mode[2]) Hz" }
-            else { "$($name): N/D" }
+            else { "$($name): $($screen.Bounds.Width)x$($screen.Bounds.Height) | N/D" }
         }
     }
     function script:Get-CWHagsStatus {
@@ -1916,7 +1920,13 @@ public static class CWFirmwareNative {
                 if ($large.Count) { $script:DiagControls[0].Text += "`nPCIe large memory ($($gpuDevice.Name)): Detected (ReBAR not confirmed)" }
             }
         } catch {}
-        try { foreach ($display in @(Get-CWDisplayModes)) { $script:DiagControls[0].Text += "`nMonitor $display" } } catch {}
+        try {
+            $displays = @(Get-CWDisplayModes)
+            if ($displays.Count -eq 0) { $script:DiagControls[0].Text += "`nMonitor: N/D" }
+            foreach ($display in $displays) { $script:DiagControls[0].Text += "`nMonitor $display" }
+        } catch {
+            $script:DiagControls[0].Text += "`nMonitor: N/D"
+        }
         if ($script:DiagControls[0].Text -match 'Detected \(ReBAR not confirmed\)') {
             $script:DiagControls[0].Text = $script:DiagControls[0].Text.Replace('Resizable BAR: N/D (driver confirmation required)','Resizable BAR: Partial (driver confirmation required)')
         }
