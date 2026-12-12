@@ -1,3 +1,9 @@
+## v5.4 – Corrección de historial
+
+- Guarda resultados de desinstalación con códigos 0, 1641 y 3010 aunque permanezca la entrada original.
+- Distingue registros verificados y pendientes de verificación.
+- No recupera desinstalaciones previas no registradas; pendiente de pruebas Windows.
+
 ## v5.3 – Tarjetas de historial
 
 - Diseño oscuro con tarjetas, icono genérico, nombre, peso, estado y fecha.
