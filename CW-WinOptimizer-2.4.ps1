@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 5.3 | Tarjetas de historial
+#  Version 5.4 | Correccion de historial
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '5.3'
+$script:Version     = '5.4'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1836,7 +1836,7 @@ function Build-GUI {
                 $name.Text = $item.Name; $name.Foreground = '#FFFFFF'; $name.FontWeight = 'Bold'; $name.FontSize = 15; $name.TextWrapping = 'Wrap'
                 [void]$details.Children.Add($name)
                 $meta = New-Object System.Windows.Controls.TextBlock
-                $status = if ($english) { 'Uninstalled' } else { 'Desinstalado' }
+                $status = if ($item.Status -eq 'Pending verification') { if ($english) { 'Pending verification' } else { 'Pendiente de verificar' } } elseif ($english) { 'Uninstalled' } else { 'Desinstalado' }
                 $meta.Text = "$($item.SizeText) | $status | $($item.RemovedAt)"; $meta.Foreground = '#AAB7C8'; $meta.TextWrapping = 'Wrap'
                 [void]$details.Children.Add($meta)
                 [void]$row.Children.Add($details)
@@ -1872,11 +1872,11 @@ function Build-GUI {
                 if ($arguments) { $params.ArgumentList = $arguments }
                 $process = Start-Process @params
                 Write-Log "Uninstall: $($app.Name) - Exit code: $($process.ExitCode)" 'Gray'
-                if ($process.ExitCode -eq 0 -and $app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath)) {
+                if ($process.ExitCode -in @(0,1641,3010)) {
                     try {
                         $history = @()
                         if (Test-Path -LiteralPath $script:ProgramHistoryPath) { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) }
-                        $history += [pscustomobject]@{Name=$app.Name;Version=$app.Version;Publisher=$app.Publisher;SizeText=$app.SizeText;RemovedAt=(Get-Date -Format 'dd/MM/yyyy HH:mm')}
+                        $history += [pscustomobject]@{Name=$app.Name;Version=$app.Version;Publisher=$app.Publisher;SizeText=$app.SizeText;RemovedAt=(Get-Date -Format 'dd/MM/yyyy HH:mm'); Status=if ($app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath)) { 'Verified' } else { 'Pending verification' }}
                         New-Item -ItemType Directory -Path (Split-Path -Parent $script:ProgramHistoryPath) -Force -ErrorAction Stop | Out-Null
                         ConvertTo-Json -InputObject @($history) -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop
                     } catch { Write-Log "History: $($_.Exception.Message)" 'Yellow' }
@@ -2001,7 +2001,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 5.3: historial con tarjetas.' 'Gray'
+Write-Log 'Version 5.4: registro de desinstalaciones con verificacion pendiente.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
