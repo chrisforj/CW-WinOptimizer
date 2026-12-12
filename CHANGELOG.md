@@ -474,6 +474,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:755b0f62eb9498978562f42385f3c381ce7c9ee5 -->
+### **docs: record hover styling v9.13.2**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/755b0f62eb9498978562f42385f3c381ce7c9ee5)
+
 <!-- commit:5ddae13f1d172a2728950a6df275bfe96c15448a -->
 ### **docs: record Debloat styling v9.13.1**
 
