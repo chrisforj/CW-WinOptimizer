@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 7.0 | Animacion LED
+#  Version 7.1 | Estado debajo del nombre
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '7.0'
+$script:Version     = '7.1'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1402,14 +1402,14 @@ function Build-GUI {
       <StackPanel Grid.Column="0" Orientation="Horizontal">
         <Image x:Name="LogoImage" Width="46" Height="46" Margin="0,0,12,0" Stretch="Uniform"/>
         <StackPanel VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="CW WinUtil-Optimizer" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
-            <Ellipse x:Name="ActivityLed" Width="11" Height="11" Fill="#22C55E" VerticalAlignment="Center" Margin="10,0,0,0" ToolTip="En funcionamiento / Running">
+          <TextBlock Text="CW WinUtil-Optimizer" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
+          <TextBlock Text="v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
+          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+            <Ellipse x:Name="ActivityLed" Width="11" Height="11" Fill="#22C55E" VerticalAlignment="Center" Margin="0,0,0,0" ToolTip="En funcionamiento / Running">
               <Ellipse.Effect><DropShadowEffect Color="#22C55E" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Ellipse.Effect>
             </Ellipse>
             <TextBlock x:Name="ActivityStatus" Text="En funcionamiento" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/>
           </StackPanel>
-          <TextBlock Text="  v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -2266,7 +2266,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
-Write-Log 'Version 7.0: animacion LED.' 'Gray'
+Write-Log 'Version 7.1: estado debajo del nombre.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
