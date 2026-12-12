@@ -1,3 +1,10 @@
+## v7.0 – Animación LED
+
+- Sustituye el parpadeo por una animación WPF de opacidad con transición sinusoidal de 850 ms por fase.
+- Conserva el estado bilingüe y los colores por tema.
+- La animación puede continuar durante bloqueos de interfaz; no es una prueba de respuesta del hilo principal.
+- Pendiente de pruebas visuales en Windows.
+
 ## v6.9 – Estado de actividad
 
 - Texto En funcionamiento / Running junto al LED verde intermitente.
