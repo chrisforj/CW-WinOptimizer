@@ -1,3 +1,9 @@
+## v9.13.3 - Panel visual de instalacion optimizada
+- Cabecera Debloat con rayo dorado, estado activo y texto ES/EN.
+- Indicador por operacion junto al progreso existente; conserva medicion real.
+- Pendiente compilacion y validacion visual Windows.
+- Commit: 12705e533e0e7d87c177d6825e1a9d7c96197f7b.
+
 ## v9.13.3 - Rendimiento Debloat (pruebas)
 - Cache de ruta WinGet y reutilizacion de inventario AppX al ocultar indicadores finalizados.
 - Evita releer salida de progreso sin cambios de longitud y registra duracion de operaciones.
