@@ -4,6 +4,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:5304f1900b4d3040fa6d677f1df87f3b00ac2be5 -->
+### **Add mini English flag shortcut**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+17 / -6)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/5304f1900b4d3040fa6d677f1df87f3b00ac2be5)
+
 <!-- commit:bf1ae39872584e286e48fa21917416c1a9fb190e -->
 ### **Expand README with PC optimizer overview and app features**
 
