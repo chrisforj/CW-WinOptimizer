@@ -602,6 +602,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:434d916973930d5dac8f9ca78960c7247071542b -->
+### **v9.13.4 – Add Debloat installed and missing application counters**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+52 / -0)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/434d916973930d5dac8f9ca78960c7247071542b)
+
 <!-- commit:381c084105b9f4ee5dfdd2585c76e4134f8cca73 -->
 ### **v9.13.4 – Preserve UTF-8 BOM for Windows PowerShell 5.1 UI**
 
