@@ -602,6 +602,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:2cd757707d054d387488688556f8656a66c7a8f9 -->
+### **v9.13.4 – Fix SMART disk temperature and Spanish text encoding**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+7 / -7)
+
+- **Fecha:** 2026-12-12
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/2cd757707d054d387488688556f8656a66c7a8f9)
+
 <!-- commit:b24a07e92b37eafc820c5d170723e7c38bcda0f4 -->
 ### **docs: record per-disk live headers**
 
