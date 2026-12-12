@@ -1,3 +1,9 @@
+## v6.8 – CW WinUtil-Optimizer
+
+- Nuevo nombre visible en encabezado y título de ventana.
+- Conserva LED verde, nombre de archivo, repositorio y rutas de datos existentes.
+- Pendiente de pruebas visuales en Windows.
+
 ## v6.7 – Indicador de actividad
 
 - LED verde intermitente junto al título, con brillo y tooltip bilingüe.
