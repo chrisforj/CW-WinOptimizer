@@ -1,6 +1,6 @@
 ﻿# =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 2.9 | Exportar e importar configuración JSON
+#  Version 3.0 | Banner CWTech en consola al iniciar
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -32,7 +32,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '2.9'
+$script:Version     = '3.0'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -49,6 +49,24 @@ $script:CpuLoadPercent = $null
 $script:DashboardControls = @{}
 $script:TemperatureHistory = [ordered]@{ CPU = @(); GPU = @() }
 $script:IsDarkTheme = $true
+
+# Banner de inicio: colores fijos para conservar el aspecto en cualquier tema.
+function Show-CWTechBanner {
+    $art = @(
+        '   _____ __        ______         __',
+        '  / ___// /  /\   /_  __/__  _____/ /_',
+        ' / /   / /  /  \   / / / _ \/ ___/ __/',
+        '/ /___/ /__/ /\ \ / / /  __(__  ) /_',
+        '\____/____/_/  \_/_/  \___/____/\__/'
+    )
+    Write-Host ''
+    foreach ($line in $art) { Write-Host $line -ForegroundColor Cyan }
+    Write-Host '                 CW-WinOptimizer' -ForegroundColor White
+    Write-Host ("                 Version {0}  |  {1}" -f $script:Version, (Get-Date -Format 'dd/MM/yyyy HH:mm:ss')) -ForegroundColor Yellow
+    Write-Host '                 Optimizador para Windows' -ForegroundColor Gray
+    Write-Host ''
+}
+Show-CWTechBanner
 
 if (-not (Test-Path $script:ConfigDir)) {
     New-Item $script:ConfigDir -ItemType Directory -Force | Out-Null
@@ -1623,7 +1641,7 @@ function Build-GUI {
 $script:Catalog = Get-Catalog
 $window = Build-GUI
 Write-Log "CW-WinOptimizer v$Version iniciado como Administrador." 'Green'
-Write-Log 'Version 2.9: exportacion e importacion segura de preferencias mediante JSON.' 'Gray'
+Write-Log 'Version 3.0: banner CWTech con version y fecha/hora al iniciar.' 'Gray'
 Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
 Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
 Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
