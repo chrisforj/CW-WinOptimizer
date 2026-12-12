@@ -1,3 +1,10 @@
+## v5.8 – Opciones de recuperación
+
+- Búsqueda WinGet por nombre sin sufijo de versión.
+- Búsqueda web de página oficial y selector de instalador local que abre su ubicación.
+- Menú bilingüe; no ejecuta instaladores automáticamente ni verifica sitios oficiales.
+- Pendiente de pruebas Windows y reinstalación directa.
+
 ## v5.7 – Corrección JSON
 
 - Enumera individualmente los elementos de inventario e historial al leer JSON.
