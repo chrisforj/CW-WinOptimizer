@@ -1,3 +1,8 @@
+## v9.13.3 - Etapas de progreso WinGet
+- Interpreta mensajes de descarga e instalacion, cantidades transferidas y porcentajes reportados; elimina secuencias ANSI.
+- Mantiene progreso indeterminado si no hay medicion. Pendiente prueba Windows.
+- Commit: 6aa21e53378c9f7f3b5bfc503b5fcabe4fc01fc7.
+
 ## v9.13.3 - Panel visual de instalacion optimizada
 - Cabecera Debloat con rayo dorado, estado activo y texto ES/EN.
 - Indicador por operacion junto al progreso existente; conserva medicion real.
