@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:de116c385e2d9f843d738505d36627a95cd6e7d6 -->
+### **Keep only RKT in music player without changing version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+9 / -68)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/de116c385e2d9f843d738505d36627a95cd6e7d6)
+
 <!-- commit:ed97510a00909494a3041b239beb5d2e67d9c739 -->
 ### **docs: record v9.13.9 music update**
 
