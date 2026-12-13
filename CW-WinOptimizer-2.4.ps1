@@ -937,32 +937,64 @@ function script:Save-CWLanguageMode([string]$mode) {
     } catch { Write-Warning 'Language preference could not be saved.' }
 }
 function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
-    $menu = New-Object Windows.Controls.ContextMenu
-    $menu.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#222222')
-    $menu.Foreground = [Windows.Media.Brushes]::White
-    $menu.Tag = $loginScreen
+    [xml]$markup = @'
+<Popup xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="False" Placement="Bottom">
+<Border Background="#141414" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="10" Padding="12" Margin="5" Width="260">
+<Border.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="12" ShadowDepth="0" Opacity="0.35"/></Border.Effect>
+<StackPanel>
+<TextBlock Text="LANGUAGE / IDIOMA" Foreground="#D4AF37" FontWeight="Bold" Margin="4,2,4,10"/>
+<StackPanel x:Name="Options"/>
+<TextBlock Text="Auto save / Guardado automatico" Foreground="#AAAAAA" FontSize="11" HorizontalAlignment="Center" Margin="0,10,0,2"/>
+</StackPanel></Border></Popup>
+'@
+    $popup = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($markup))
+    $popup.PlacementTarget = $button
+    $popup.Tag = $loginScreen
+    $options = $popup.FindName('Options')
+    [xml]$styleXml = @'
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
+<Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,3"/><Setter Property="Padding" Value="12,9"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Left"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#FFD700"/><Setter TargetName="Frame" Property="Effect"><Setter.Value><DropShadowEffect Color="#D4AF37" BlurRadius="12" ShadowDepth="0" Opacity="0.8"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+'@
+    $style = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($styleXml))
+    $brush = [Windows.Media.BrushConverter]::new()
     foreach ($mode in @('auto','es','en')) {
-        $item = New-Object Windows.Controls.MenuItem
-        $item.Header = switch ($mode) { 'auto' { 'Automatico / Windows' } 'es' { 'Español' } 'en' { 'English' } }
+        $item = New-Object Windows.Controls.Button
+        $item.Style = $style
         $item.Tag = $mode
-        $item.IsCheckable = $true
-        $item.IsChecked = $script:CWLanguageMode -eq $mode
+        $item.Background = $brush.ConvertFromString($(if ($script:CWLanguageMode -eq $mode) {'#30291A'} else {'#1C1C1C'}))
+        $item.BorderBrush = $brush.ConvertFromString($(if ($script:CWLanguageMode -eq $mode) {'#D4AF37'} else {'#333333'}))
+        $panel = New-Object Windows.Controls.StackPanel
+        $heading = New-Object Windows.Controls.TextBlock
+        $heading.FontSize = 15
+        $heading.FontWeight = [Windows.FontWeights]::SemiBold
+        $heading.Text = switch ($mode) { 'auto' { ([char]0x25CE).ToString() + '  Automatico' } 'es' { 'ES  Español' } 'en' { 'EN  English' } }
+        if ($script:CWLanguageMode -eq $mode) { $heading.Text += '  ' + [char]0x2713; $heading.Foreground = $brush.ConvertFromString('#D4AF37') }
+        $detail = New-Object Windows.Controls.TextBlock
+        $detail.FontSize = 11
+        $detail.Foreground = $brush.ConvertFromString('#AAAAAA')
+        $detail.Text = switch ($mode) { 'auto' { 'Detectar idioma de Windows' } 'es' { 'Spanish' } 'en' { 'Ingles' } }
+        [void]$panel.Children.Add($heading)
+        [void]$panel.Children.Add($detail)
+        $item.Content = $panel
         $item.Add_Click({
             param($sender,$e)
-            $parentMenu = [Windows.Controls.ItemsControl]::ItemsControlFromItemContainer($sender)
+            $p = $script:CWLanguagePopup
+            $isLogin = $p.Tag -eq $true
+            $p.IsOpen = $false
             Save-CWLanguageMode ([string]$sender.Tag)
             $script:Language = Resolve-CWLanguage
-            if ($parentMenu.Tag -eq $true) {
+            if ($isLogin) {
                 Update-CWLoginLanguage
                 if ($script:CWCaptchaButton -and -not $script:CWCaptchaToken) { Reset-CWCaptcha }
             } else { Set-CWLanguage -Language $script:Language }
         })
-        [void]$menu.Items.Add($item)
+        [void]$options.Children.Add($item)
     }
-    $button.ContextMenu = $menu
-    $menu.PlacementTarget = $button
-    $menu.Placement = [Windows.Controls.Primitives.PlacementMode]::Bottom
-    $menu.IsOpen = $true
+    if ($script:CWLanguagePopup) { $script:CWLanguagePopup.IsOpen = $false }
+    $script:CWLanguagePopup = $popup
+    $popup.IsOpen = $true
 }
 $script:CWLanguagePath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\language.txt'
 $script:CWLanguageMode = 'auto'
