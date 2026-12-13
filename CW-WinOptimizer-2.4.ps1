@@ -4108,9 +4108,10 @@ public static class CWNativeAudio {
         $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
     })
     $script:SelectBuiltInMusic = {
-    param([ValidateRange(0,4)][int]$track)
+    param([int]$track = 4)
+    $track = 4
     $script:CurrentTrack = $track
-    $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient','RKT - Cumbia')
+    $names = @('RKT - Cumbia')
     if ($track -eq 4) {
         $rktPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\Rkt.mp3'
         try {
@@ -4121,88 +4122,28 @@ public static class CWNativeAudio {
                 Move-Item -LiteralPath $rktTemp -Destination $rktPath -Force
             }
             $script:MusicPath = $rktPath
-            $script:MusicName = $names[$track]
+            $script:MusicName = $names[0]
             & $script:StartMusic
             Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-track-v9.13.9.txt') -Value $track -ErrorAction SilentlyContinue
-        } catch { Write-Log ("RKT audio: " + $_.Exception.Message) 'Yellow'; & $script:SelectBuiltInMusic 0 }
+        } catch { Write-Log ("RKT audio: " + $_.Exception.Message) 'Yellow' }
         return
-    }
-    $defaultAudio = Join-Path $env:LOCALAPPDATA ('CW-WinOptimizer\CW-track-' + $track + '.wav')
-    if (-not (Test-Path -LiteralPath $defaultAudio -PathType Leaf) -or (Get-Item -LiteralPath $defaultAudio).Length -ne (44 + 32 * 16000 * 2)) {
-        try {
-            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($defaultAudio))
-            $rate = 16000
-            $length = 32 * $rate
-            $tmpAudio = $defaultAudio + '.tmp'
-            $writer = [IO.BinaryWriter]::new([IO.File]::Create($tmpAudio))
-            try {
-                $writer.Write([Text.Encoding]::ASCII.GetBytes('RIFF'))
-                $writer.Write([int](36 + 2 * $length))
-                $writer.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
-                $writer.Write([int]16)
-                $writer.Write([int16]1)
-                $writer.Write([int16]1)
-                $writer.Write([int]$rate)
-                $writer.Write([int](2 * $rate))
-                $writer.Write([int16]2)
-                $writer.Write([int16]16)
-                $writer.Write([Text.Encoding]::ASCII.GetBytes('data'))
-                $writer.Write([int](2 * $length))
-                $chords = @(@(45,52,57,60),@(41,48,55,60),@(48,55,59,64),@(43,50,57,62))
-                if ($track -eq 1) { $chords = @(@(38,45,50,53),@(34,41,46,50),@(36,43,48,51),@(33,40,45,48)) }
-                if ($track -eq 2) { $chords = @(@(48,55,60,64),@(43,50,55,59),@(45,52,57,60),@(41,48,53,57)) }
-                if ($track -eq 3) { $chords = @(@(42,49,54,57),@(45,52,57,61),@(40,47,52,56),@(47,54,59,62)) }
-                $melody = @(69,72,76,74,67,72,77,76,71,76,79,74,69,74,77,71)
-                if ($track -eq 1) { $melody = @(62,65,69,65,58,62,65,62,60,63,67,63,57,60,64,60) }
-                if ($track -eq 2) { $melody = @(72,76,79,76,71,74,79,74,69,72,76,72,65,69,72,69) }
-                if ($track -eq 3) { $melody = @(66,73,69,73,69,76,73,76,64,71,68,71,71,78,74,78) }
-                $tau = 2 * [Math]::PI
-                for ($i=0; $i -lt $length; $i++) {
-                    $t = $i / $rate
-                    $bar = [int][Math]::Floor($t / 8)
-                    $local = $t % 8
-                    $envPad = [Math]::Pow([Math]::Sin([Math]::PI * $local / 8),0.65)
-                    $v = 0.0
-                    foreach ($n in $chords[$bar]) {
-                        $f = 440 * [Math]::Pow(2,($n-69)/12)
-                        $v += 0.035 * $envPad * ([Math]::Sin($tau*$f*$t) + 0.22*[Math]::Sin($tau*$f*2.003*$t))
-                    }
-                    $step = [int][Math]::Floor($t/2)
-                    $p = $t % 2
-                    $f = 440 * [Math]::Pow(2,($melody[$step]-69)/12)
-                    $envNote = (1-[Math]::Exp(-12*$p))*[Math]::Exp(-2.1*$p)*[Math]::Min(1,(2-$p)*5)
-                    $v += 0.09*$envNote*([Math]::Sin($tau*$f*$p)+0.25*[Math]::Sin($tau*2*$f*$p))
-                    $fade = [Math]::Min(1,[Math]::Min($t,32-$t)*2)
-                    $writer.Write([int16]([Math]::Round(32767*$v*$fade)))
-                }
-            } finally { $writer.Dispose() }
-            Move-Item -LiteralPath $tmpAudio -Destination $defaultAudio -Force
-        } catch { Write-Log ("Audio setup: " + $_.Exception.Message) 'Yellow' }
-    }
-    if (Test-Path -LiteralPath $defaultAudio -PathType Leaf) {
-        $script:MusicPath = $defaultAudio
-        $script:MusicName = $names[$track]
-        Stop-CWNativeAudio
-        & $script:StartMusic
-        Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-track-v9.13.9.txt') -Value $track -ErrorAction SilentlyContinue
     }
     }
     $trackIndex = 4
-    try { $saved = [int](Get-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-track-v9.13.9.txt') -ErrorAction Stop); if ($saved -in 0,1,2,3,4) { $trackIndex = $saved } } catch {}
     $script:MusicPopup = $window.FindName('MusicPopup')
     $window.FindName('MusicOpen').Add_Click({ $script:MusicPopup.IsOpen = -not $script:MusicPopup.IsOpen })
-    $window.FindName('MusicPrev').Add_Click({ & $script:SelectBuiltInMusic (($script:CurrentTrack + 4) % 5) })
-    $window.FindName('MusicNext').Add_Click({ & $script:SelectBuiltInMusic (($script:CurrentTrack + 1) % 5) })
+    $window.FindName('MusicPrev').Add_Click({ & $script:SelectBuiltInMusic 4 })
+    $window.FindName('MusicNext').Add_Click({ & $script:SelectBuiltInMusic 4 })
     $musicMenu = $window.FindName('MusicTracks')
     $musicMenu.Content = 'Elegir pista / Choose track'
     $musicMenu.Add_Click({
         param($sender,$e)
         $menu = New-Object System.Windows.Controls.ContextMenu
-        $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient','RKT - Cumbia')
+        $names = @('RKT - Cumbia')
         for ($j=0; $j -lt $names.Count; $j++) {
             $item = New-Object System.Windows.Controls.MenuItem
             $item.Header = $names[$j]
-            $item.Tag = $j
+            $item.Tag = 4
             $item.Add_Click({ param($sender,$e) & $script:SelectBuiltInMusic ([int]$sender.Tag) })
             [void]$menu.Items.Add($item)
         }
