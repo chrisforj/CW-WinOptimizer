@@ -1734,7 +1734,7 @@ function Build-GUI {
                 <ControlTemplate TargetType="{x:Type TabItem}">
                   <Grid>
                     <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                      <StackPanel Orientation="Horizontal"><TextBlock x:Name="CWTabIcon" FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel>
+                      <StackPanel Orientation="Horizontal"><TextBlock x:Name="CWTabIcon" FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel><TextBlock x:Name="CWRightLock" FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="#D4AF37" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/>
                     </Border>
                     <Border x:Name="TabLed" Width="3" HorizontalAlignment="Left" Margin="1,7,0,7" CornerRadius="2" Background="#FFDA65" Visibility="Collapsed" IsHitTestVisible="False">
                       <Border.Effect><DropShadowEffect Color="#FFD54A" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/></Border.Effect>
@@ -1757,8 +1757,8 @@ function Build-GUI {
                       <Setter TargetName="TabGlow" Property="Visibility" Value="Visible"/>
                       <Setter Property="Foreground" Value="#FFE49B"/>
                     </Trigger>
-                    <Trigger Property="Tag" Value="&#xE72E;">
-                      <Setter TargetName="CWTabIcon" Property="Foreground" Value="#D4AF37"/>
+                    <Trigger Property="ToolTip" Value="PRO">
+                      <Setter TargetName="CWRightLock" Property="Visibility" Value="Visible"/>
                     </Trigger>
                   </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -1994,7 +1994,6 @@ function Build-GUI {
     if ($script:CWVerifiedPlan -ne 'PRO') {
         foreach ($index in @(1,3,4,5)) {
             $lockedTab = $script:MainTabsControl.Items[$index]
-            $lockedTab.Tag = [string][char]0xE72E
             $lockedTab.ToolTip = 'PRO'
             $lockedTab.Content.IsEnabled = $false
         }
@@ -2006,7 +2005,7 @@ function Build-GUI {
             $dialog = New-Object Windows.Window
             $dialog.Owner = $script:MainWindow
             $dialog.Title = 'CW TECH | PRO'
-            $dialog.Width = 420
+            $dialog.Width = 520
             $dialog.SizeToContent = 'Height'
             $dialog.WindowStartupLocation = 'CenterOwner'
             $dialog.ResizeMode = 'NoResize'
@@ -2017,15 +2016,33 @@ function Build-GUI {
             $heading.Text = if ($en) { 'PRO EXCLUSIVE FEATURE' } else { 'FUNCION EXCLUSIVA PRO' }
             $heading.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
             $heading.FontSize = 22
+            $heading.TextAlignment = 'Center'
             $heading.FontWeight = 'Bold'
             $heading.TextWrapping = 'Wrap'
+            $lockIcon = New-Object Windows.Controls.TextBlock
+            $lockIcon.FontFamily = 'Segoe MDL2 Assets'
+            $lockIcon.Text = [string][char]0xE72E
+            $lockIcon.Foreground = $heading.Foreground
+            $lockIcon.FontSize = 28
+            $lockIcon.HorizontalAlignment = 'Center'
+            $lockIcon.Margin = '0,0,0,12'
+            [void]$panel.Children.Add($lockIcon)
             [void]$panel.Children.Add($heading)
             $message = New-Object Windows.Controls.TextBlock
             $message.Text = if ($en) { 'Debloat, Gaming, Diagnostics and Services require a PRO license.' } else { 'Debloat, Gaming, Diagnostico y Servicios requieren una licencia PRO.' }
             $message.Foreground = [Windows.Media.Brushes]::White
             $message.TextWrapping = 'Wrap'
             $message.Margin = '0,16,0,16'
+            $message.TextAlignment = 'Center'
             [void]$panel.Children.Add($message)
+            $benefits = if ($en) { @('Advanced Debloat','Gaming optimization','System diagnostics','Service management') } else { @('Debloat avanzado','Optimizacion Gaming','Diagnostico del sistema','Gestion de servicios') }
+            foreach ($benefit in $benefits) {
+                $line = New-Object Windows.Controls.TextBlock
+                $line.Text = ([string][char]0x2713) + '  ' + $benefit
+                $line.Foreground = $heading.Foreground
+                $line.Margin = '0,5,0,5'
+                [void]$panel.Children.Add($line)
+            }
             $close = New-Object Windows.Controls.Button
             $close.Content = if ($en) { 'Back' } else { 'Volver' }
             $close.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
