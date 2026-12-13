@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:9492ef2e73bf13680153dfc2fdcc6446519738d1 -->
+### **Integrate hCaptcha image challenge into login with bounded loopback POST and existing Supabase token flow; preserve version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+377 / -4)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/9492ef2e73bf13680153dfc2fdcc6446519738d1)
+
 <!-- commit:dca9a9b44d8014384a9ebd62f81bdad63396c011 -->
 ### **Add hCaptcha login callback page using loopback POST**
 
