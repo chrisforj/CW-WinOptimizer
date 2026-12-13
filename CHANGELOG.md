@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:7c8674223f363be8f9c38dd3dff9809b8f461650 -->
+### **Add isolated Black Gold hCaptcha challenge test**
+
+- `+ docs/hcaptcha-test.html` (+1 / -0)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/7c8674223f363be8f9c38dd3dff9809b8f461650)
+
 <!-- commit:ed608096d657a3806fca166c0df863b68aacca34 -->
 ### **Connect GeeTest test page to server verification using publishable API key**
 
