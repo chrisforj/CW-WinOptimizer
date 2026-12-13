@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:96129778dbf950d0d1d8d17dffecaf0cf5b5707e -->
+### **Fix WPF Border single-child XAML error by wrapping navigation icon and gold lock in Grid; preserve version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+1 / -1)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/96129778dbf950d0d1d8d17dffecaf0cf5b5707e)
+
 <!-- commit:8849f61e7c32bf53b67852b1b92fffae3f734156 -->
 ### **Polish PRO dialog and move gold locks to right while preserving original navigation icons**
 
