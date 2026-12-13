@@ -4545,7 +4545,8 @@ $script:CWCaptchaButton.Add_Click({
                 if ($ctx.Request.HttpMethod -eq 'POST' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $ctx.Request.ContentLength64 -gt 0 -and $ctx.Request.ContentLength64 -le 16384 -and $ctx.Request.ContentType -like 'application/x-www-form-urlencoded*') {
                     $reader = [IO.StreamReader]::new($ctx.Request.InputStream, [Text.Encoding]::UTF8)
                     try { $formBody = $reader.ReadToEnd() } finally { $reader.Dispose() }
-                    if ($formBody -match '^token=([^&]+)
+                    if ($formBody -match '^token=([^&]+)$') { $token = [Net.WebUtility]::UrlDecode($Matches[1]) }
+                }
                 $valid = $ctx.Request.HttpMethod -eq 'POST' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $token -and $token.Length -le 8192
                 if ($valid) {
                     $global:CWWinOptimizerCaptchaState.Phase = 'verified'
