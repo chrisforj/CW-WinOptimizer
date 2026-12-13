@@ -987,7 +987,7 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
             $script:Language = Resolve-CWLanguage
             if ($isLogin) {
                 Update-CWLoginLanguage
-                if ($script:CWCaptchaButton -and -not $global:CWWinOptimizerCaptchaState.Token) { Reset-CWCaptcha }
+                if ($script:CWCaptchaButton -and $global:CWWinOptimizerCaptchaState.Phase -eq 'idle') { Reset-CWCaptcha 'language change' }
             } else { Set-CWLanguage -Language $script:Language }
         })
         [void]$options.Children.Add($item)
@@ -4510,7 +4510,7 @@ function script:Reset-CWCaptcha {
     $script:CWCaptchaButton.IsEnabled = $true
     $global:CWWinOptimizerCaptchaState.Token = $null
     $global:CWWinOptimizerCaptchaState.At = [DateTime]::MinValue
-    $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Verify human / CAPTCHA' } else { 'Verificar que soy humano' }
+    $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Verify human / hCaptcha' } else { 'Verificar con imagenes' }
     $script:CWCaptchaButton.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
 }
 $script:CWCaptchaButton.Add_Click({
@@ -4531,7 +4531,7 @@ $script:CWCaptchaButton.Add_Click({
         $script:CWCaptchaListener.Prefixes.Add("http://127.0.0.1:$port/")
         $script:CWCaptchaListener.Start()
         $script:CWCaptchaPending = $script:CWCaptchaListener.GetContextAsync()
-        $script:CWCaptchaDeadline = [DateTime]::UtcNow.AddMinutes(3)
+        $script:CWCaptchaDeadline = [DateTime]::UtcNow.AddMinutes(5)
         $script:CWCaptchaTimer = [Windows.Threading.DispatcherTimer]::new()
         $script:CWCaptchaTimer.Interval = [TimeSpan]::FromMilliseconds(200)
         $script:CWCaptchaTimer.Add_Tick({
@@ -4541,7 +4541,380 @@ $script:CWCaptchaButton.Add_Click({
                 if ([DateTime]::UtcNow -gt $script:CWCaptchaDeadline) { Stop-CWCaptcha; Reset-CWCaptcha 'challenge timeout'; return }
                 if (-not $script:CWCaptchaPending.IsCompleted) { return }
                 $ctx = $script:CWCaptchaPending.GetAwaiter().GetResult()
-                $token = $ctx.Request.QueryString['token']
+                $token = $null
+                if ($ctx.Request.HttpMethod -eq 'POST' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $ctx.Request.ContentLength64 -gt 0 -and $ctx.Request.ContentLength64 -le 16384 -and $ctx.Request.ContentType -like 'application/x-www-form-urlencoded*') {
+                    $reader = [IO.StreamReader]::new($ctx.Request.InputStream, [Text.Encoding]::UTF8)
+                    try { $formBody = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                    if ($formBody -match '^token=([^&]+)
+                $valid = $ctx.Request.HttpMethod -eq 'POST' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $token -and $token.Length -le 8192
+                if ($valid) {
+                    $global:CWWinOptimizerCaptchaState.Phase = 'verified'
+                    $global:CWWinOptimizerCaptchaState.Token = [string]$token
+                    $global:CWWinOptimizerCaptchaState.At = [DateTime]::UtcNow
+                }
+                $ctx.Response.StatusCode = if ($valid) { 200 } else { 400 }
+                $ctx.Response.Headers.Add('Cache-Control','no-store')
+                $ctx.Response.ContentType = 'text/plain; charset=utf-8'
+                $msg = if ($valid) { 'Return to CW-WinOptimizer / Volve a CW-WinOptimizer.' } else { 'Invalid request.' }
+                $out = [Text.Encoding]::UTF8.GetBytes($msg)
+                $ctx.Response.OutputStream.Write($out,0,$out.Length)
+                $ctx.Response.Close()
+                if ($valid) {
+                    $global:CWWinOptimizerCaptchaState.Token = $token
+                    $global:CWWinOptimizerCaptchaState.At = [DateTime]::UtcNow
+                    Write-Host '[CW CAPTCHA] Callback accepted; token stored.'
+                    $script:CWCaptchaButton.IsEnabled = $false
+                    $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Challenge completed' } else { 'Desafio completado' }
+                    $script:CWCaptchaButton.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#22C55E')
+                    Stop-CWCaptcha
+                } else { $script:CWCaptchaPending = $script:CWCaptchaListener.GetContextAsync() }
+            } catch { Stop-CWCaptcha; if (-not $global:CWWinOptimizerCaptchaState.Token) { Reset-CWCaptcha }; Write-Warning ('CAPTCHA callback: ' + $_.Exception.Message) }
+        })
+        $script:CWCaptchaTimer.Start()
+        Start-Process ("https://chrisforj.github.io/CW-WinOptimizer/hcaptcha-login.html?port=$port&state="+$script:CWCaptchaState)
+    } catch {
+        Stop-CWCaptcha
+        $script:CWCaptchaButton.Content = 'CAPTCHA unavailable / no disponible'
+    }
+})
+$w.Add_Closed({ Stop-CWCaptcha })
+Reset-CWCaptcha
+
+function Invoke-CWAuth([bool]$signup) {
+    if (-not $email.Text.Trim() -or -not $password.Password) { $status.Text = if ($script:Language -eq 'en') { 'Enter your email and password.' } else { 'Ingresá correo y contraseña.' }; return }
+    if (-not $global:CWWinOptimizerCaptchaState.Token -or ([DateTime]::UtcNow - $global:CWWinOptimizerCaptchaState.At).TotalSeconds -gt 100) {
+        Reset-CWCaptcha 'missing or expired token at sign-in'
+        $status.Text = if ($script:Language -eq 'en') { 'Complete CAPTCHA first.' } else { 'Completa primero el CAPTCHA.' }
+        return
+    }
+    $body = @{email=$email.Text.Trim();password=$password.Password;gotrue_meta_security=@{captcha_token=$global:CWWinOptimizerCaptchaState.Token}} | ConvertTo-Json -Depth 4 -Compress
+    Write-Host '[CW CAPTCHA] Sending token to authentication.'
+    $global:CWWinOptimizerCaptchaState.Phase = 'submitted'
+    Stop-CWCaptcha
+    $global:CWWinOptimizerCaptchaState.Token = $null
+    $password.Clear()
+    try {
+        $endpoint = if ($signup) { '/auth/v1/signup' } else { '/auth/v1/token?grant_type=password' }
+        $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
+        if ($signup) { Reset-CWCaptcha 'signup response'; $status.Text = if ($script:Language -eq 'en') { 'Check your email to confirm registration.' } else { 'Revisá tu correo para confirmar el registro.' }; return }
+        Confirm-CWSession $response
+        Play-CWLoginSound 'success'
+        $w.Close()
+    } catch { Write-Host '[CW CAPTCHA] Authentication failed.'; Reset-CWCaptcha 'authentication failed'; $script:Token = $null; $status.Text = if ($script:Language -eq 'en') { 'Could not sign in or validate the license.' } else { 'No se pudo iniciar sesión o validar la licencia.' }; Play-CWLoginSound 'error' }
+}
+$login.Add_Click({ Invoke-CWAuth $false })
+$register.Add_Click({ Invoke-CWAuth $true })
+Update-CWLoginLanguage
+$logout.IsEnabled = $true
+$logout.Add_Click({ Clear-CWSession; $email.Clear(); $password.Clear(); $remember.IsChecked = $false; $status.Text = if ($script:Language -eq 'en') { 'Saved account removed.' } else { 'Cuenta olvidada.' } })
+if (Test-Path -LiteralPath $script:CWSessionPath) {
+    try {
+        $bytes = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($script:CWSessionPath),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+        $saved = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
+        $email.Text = [string]$saved.email
+        $remember.IsChecked = $true
+        $auto.IsChecked = [bool]$saved.auto
+        if ($saved.auto -and $saved.refresh) {
+            $response = Invoke-RestMethod -Uri ($script:Base+'/auth/v1/token?grant_type=refresh_token') -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body (@{refresh_token=$saved.refresh}|ConvertTo-Json -Compress) -TimeoutSec 15 -ErrorAction Stop
+            Confirm-CWSession $response
+        }
+    } catch { Clear-CWSession; $auto.IsChecked = $false; $status.Text = if ($script:Language -eq 'en') { 'Please sign in again.' } else { 'Iniciá sesión nuevamente.' } }
+}
+if (-not $script:CWVerifiedPlan) {
+    $script:CWHealthClient = $null
+    $script:CWHealthTask = $null
+    $script:CWHealthTimer = $null
+    $script:CWHealthNext = [DateTime]::MinValue
+    $script:CWHealthText = $w.FindName('CWConnectionText')
+    $script:CWHealthShield = $w.FindName('CWConnectionShield')
+    function Set-CWHealthState([string]$message,[string]$color) {
+        $brush = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
+        $script:CWHealthText.Text = $message
+        $script:CWHealthText.Foreground = $brush
+        $script:CWHealthShield.Stroke = $brush
+    }
+    try {
+        Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
+        $handler = [System.Net.Http.HttpClientHandler]::new()
+        $handler.AllowAutoRedirect = $false
+        $script:CWHealthClient = [System.Net.Http.HttpClient]::new($handler)
+        $script:CWHealthClient.Timeout = [TimeSpan]::FromSeconds(8)
+        $script:CWHealthClient.DefaultRequestHeaders.Add('apikey',$script:PublicKey)
+        $script:CWHealthTimer = [Windows.Threading.DispatcherTimer]::new()
+        $script:CWHealthTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+        $script:CWHealthTimer.Add_Tick({
+            try {
+                if ($null -ne $script:CWHealthTask) {
+                    if (-not $script:CWHealthTask.IsCompleted) { return }
+                    $reply = $script:CWHealthTask.GetAwaiter().GetResult()
+                    try {
+                        if ($reply.IsSuccessStatusCode) { Set-CWHealthState 'Conexión segura' '#22C55E' }
+                        else { Set-CWHealthState 'Servidor no disponible' '#EF4444' }
+                    } finally { $reply.Dispose() }
+                    $script:CWHealthTask = $null
+                    $script:CWHealthNext = [DateTime]::UtcNow.AddSeconds(30)
+                } elseif ([DateTime]::UtcNow -ge $script:CWHealthNext) {
+                    Set-CWHealthState 'Verificando conexión...' '#D4AF37'
+                    $script:CWHealthTask = $script:CWHealthClient.GetAsync($script:Base+'/auth/v1/health')
+                }
+            } catch {
+                $script:CWHealthTask = $null
+                $script:CWHealthNext = [DateTime]::UtcNow.AddSeconds(30)
+                Set-CWHealthState 'Servidor no disponible' '#EF4444'
+            }
+        })
+        $script:CWHealthTimer.Start()
+    } catch { Set-CWHealthState 'No se pudo verificar la conexión' '#EF4444' }
+    try { [void]$w.ShowDialog() }
+    finally {
+        if ($script:CWHealthTimer) { $script:CWHealthTimer.Stop() }
+        if ($script:CWHealthClient) { $script:CWHealthClient.Dispose() }
+    }
+}
+if (-not $script:CWVerifiedPlan) { return }
+
+# Welcome transition after successful authentication.
+[xml]$cwWelcomeXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="700" Height="210" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterScreen" ShowInTaskbar="False" Topmost="True">
+  <Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="22">
+    <StackPanel>
+      <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center"/>
+      <TextBlock Text="¡Bienvenido a CW TECH!" FontSize="19" FontWeight="SemiBold" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,8,0,12"/>
+      <Border x:Name="WelcomePlanBadge" Background="#292013" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="5" Padding="14,3" HorizontalAlignment="Center"><TextBlock x:Name="WelcomePlan" Foreground="#EFCA70" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center"/></Border>
+      <TextBlock Text="Autenticación exitosa" Foreground="#22C55E" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+      <TextBlock Text="Iniciando CW-WinOptimizer..." Foreground="#DDDDDD" HorizontalAlignment="Center" Margin="0,5,0,8"/>
+      <ProgressBar x:Name="WelcomeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#353535" BorderThickness="0"/>
+    </StackPanel>
+  </Border>
+</Window>
+'@
+try {
+    $cwWelcome = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwWelcomeXaml))
+    $cwPlanText = $cwWelcome.FindName('WelcomePlan')
+    $cwPlanBadge = $cwWelcome.FindName('WelcomePlanBadge')
+    $cwPlanText.Text = $script:CWVerifiedPlan
+    if ($script:CWVerifiedPlan -eq 'PRO') {
+        $cwPlanText.Text = ([string][char]0x265B) + ' PRO'
+    } elseif ($script:CWVerifiedPlan -eq 'FREE') {
+        $cwBrush = [Windows.Media.BrushConverter]::new()
+        $cwPlanBadge.Background = $cwBrush.ConvertFromString('#191919')
+        $cwPlanBadge.BorderBrush = $cwBrush.ConvertFromString('#777777')
+        $cwPlanText.Foreground = $cwBrush.ConvertFromString('#CCCCCC')
+    }
+    $cwProgress = $cwWelcome.FindName('WelcomeProgress')
+    $cwAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
+    $cwAnimation.From = 0
+    $cwAnimation.To = 100
+    $cwAnimation.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(1500))
+    $cwWelcome.Add_ContentRendered({
+        $cwProgress.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty, $cwAnimation)
+    })
+    $cwTimer = [Windows.Threading.DispatcherTimer]::new()
+    $cwTimer.Interval = [TimeSpan]::FromMilliseconds(1700)
+    $cwTimer.Add_Tick({ $cwTimer.Stop(); $cwWelcome.Close() })
+    $cwWelcome.Add_Closed({ $cwTimer.Stop() })
+    $cwTimer.Start()
+    [void]$cwWelcome.ShowDialog()
+} catch {
+    if ($cwTimer) { $cwTimer.Stop() }
+    Write-Warning 'Welcome animation unavailable; continuing startup.'
+}
+
+
+$script:Catalog = Get-Catalog
+$window = Build-GUI
+$window.Title = $window.Title + ' | ' + $script:CWVerifiedPlan
+$badge = $window.FindName('CWLicenseBadge')
+$badgeText = $window.FindName('CWLicenseBadgeText')
+if ($badge -and $badgeText -and $script:CWVerifiedPlan -eq 'FREE') {
+    $badge.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#D1D5DB')
+    $badge.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#9CA3AF')
+}
+
+Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
+Write-Log "Version $script:Version : correcciones visuales y sensores." 'Gray'
+Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
+Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
+Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
+$cwAccountButton = $window.FindName('CWAccountButton')
+if ($cwAccountButton) {
+    $cwAccountButton.Add_Click({
+        $expiry = 'Sin vencimiento / No expiry'
+        if ($script:CWExpires) {
+            try {
+                $cwDate = [DateTimeOffset]::Parse([string]$script:CWExpires)
+                $cwZone = [TimeZoneInfo]::FindSystemTimeZoneById('Argentina Standard Time')
+                $expiry = [TimeZoneInfo]::ConvertTime($cwDate,$cwZone).ToString('dd/MM/yyyy - HH:mm') + ' ART'
+            } catch { $expiry = [string]$script:CWExpires }
+        }
+        [xml]$cwAccountXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW TECH - Mi cuenta" Width="440" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Segoe UI">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Height" Value="40"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ButtonFrame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonFrame" Property="BorderBrush" Value="#FFD66B"/><Setter TargetName="ButtonFrame" Property="Effect"><Setter.Value><DropShadowEffect Color="#D4AF37" BlurRadius="12" ShadowDepth="0" Opacity="0.65"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<Border x:Name="AccountFrame" Background="#1B1B1B" BorderBrush="#806735" BorderThickness="1" CornerRadius="14" Padding="20">
+<StackPanel x:Name="AccountBody" TextBlock.Foreground="#EEEEEE">
+<DockPanel><Button x:Name="AccountClose" DockPanel.Dock="Right" Content="&#x2715;" Width="28" Height="26" Background="Transparent" Foreground="#AAAAAA" BorderBrush="Transparent" IsCancel="True"/><TextBlock Text="CW TECH - Mi cuenta" Foreground="#D4AF37" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
+<Image x:Name="AccountLogo" Width="72" Height="72" Stretch="Uniform" Margin="0,12,0,8"/>
+<TextBlock Text="Mi cuenta / My account" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+<Border x:Name="AccountPlanBadge" Background="#292013" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="5" Padding="15,4" HorizontalAlignment="Center" Margin="0,10,0,14"><TextBlock x:Name="AccountPlan" Foreground="#EFCA70" FontWeight="Bold"/></Border>
+<Border x:Name="AccountInfo" Background="#111111" CornerRadius="8" Padding="14"><StackPanel>
+<TextBlock Text="Correo / Email" Opacity="0.75" FontSize="12"/><TextBlock x:Name="AccountEmail" TextWrapping="Wrap" Margin="0,4,0,12"/>
+<TextBlock Text="Vencimiento / Expiry" Opacity="0.75" FontSize="12"/><TextBlock x:Name="AccountExpiry" TextWrapping="Wrap" Margin="0,4,0,10"/>
+<TextBlock x:Name="AccountStatus" Foreground="#22C55E" FontWeight="SemiBold"/>
+</StackPanel></Border>
+<TextBlock Text="Cerrar sesi&#xF3;n y salir? / Sign out and exit?" TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,14"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Button x:Name="AccountConfirm" Content="Cerrar sesi&#xF3;n / Sign out" Background="#D4AF37" Foreground="#151515" BorderBrush="#D4AF37" FontWeight="Bold" Margin="0,0,5,0"/><Button x:Name="AccountCancel" Grid.Column="1" Content="Cancelar / Cancel" Background="#252525" Foreground="#EEEEEE" BorderBrush="#555555" Margin="5,0,0,0" IsCancel="True"/></Grid>
+</StackPanel></Border></Window>
+'@
+        $cwDialog = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwAccountXaml))
+        $cwDialog.Owner = $window
+        $cwBrush = [Windows.Media.BrushConverter]::new()
+        $cwDialog.FindName('AccountEmail').Text = [string]$script:CWAccountEmail
+        $cwDialog.FindName('AccountExpiry').Text = $expiry
+        $cwDialog.FindName('AccountStatus').Text = 'Licencia verificada / Verified license'
+        $cwPlan = $cwDialog.FindName('AccountPlan')
+        $cwPlan.Text = $script:CWVerifiedPlan
+        if ($script:CWVerifiedPlan -eq 'PRO') { $cwPlan.Text = ([string][char]0x265B) + ' PRO' }
+        else {
+            $cwDialog.FindName('AccountPlanBadge').Background = $cwBrush.ConvertFromString('#303030')
+            $cwDialog.FindName('AccountPlanBadge').BorderBrush = $cwBrush.ConvertFromString('#999999')
+            $cwPlan.Foreground = $cwBrush.ConvertFromString('#DDDDDD')
+        }
+        try {
+            if ($cwLogo -and $cwLogo.Source) { $cwDialog.FindName('AccountLogo').Source = $cwLogo.Source }
+            elseif (Test-Path -LiteralPath $script:LogoPath) { $cwDialog.FindName('AccountLogo').Source = [Windows.Media.Imaging.BitmapImage]::new([Uri]$script:LogoPath) }
+        } catch {}
+        if (-not $script:IsDarkTheme) {
+            $cwDialog.FindName('AccountFrame').Background = $cwBrush.ConvertFromString('#FAFAFA')
+            $cwDialog.FindName('AccountInfo').Background = $cwBrush.ConvertFromString('#EEEEEE')
+            $cwDialog.FindName('AccountBody').SetValue([Windows.Controls.TextBlock]::ForegroundProperty,$cwBrush.ConvertFromString('#222222'))
+            $cwDialog.FindName('AccountStatus').Foreground = $cwBrush.ConvertFromString('#166534')
+        }
+        foreach ($cwName in @('AccountConfirm','AccountCancel','AccountClose')) {
+            $cwControl = $cwDialog.FindName($cwName)
+            $cwControl.Add_MouseEnter({ if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() } })
+        }
+        $cwDialog.FindName('AccountConfirm').Add_Click({ $cwDialog.DialogResult = $true }.GetNewClosure())
+        $cwDialog.FindName('AccountCancel').Add_Click({ $cwDialog.DialogResult = $false }.GetNewClosure())
+        $cwDialog.FindName('AccountClose').Add_Click({ $cwDialog.DialogResult = $false }.GetNewClosure())
+        if ($cwDialog.ShowDialog() -eq $true) {
+            Clear-CWSession
+            $cwRemoteEnded = $false
+            try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout?scope=local') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null; $cwRemoteEnded = $true } catch { Write-Warning 'Remote logout unavailable; local session removed.' }
+            $script:Token = $null
+            try {
+                [xml]$cwByeXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="440" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+<Border Background="#111111" BorderBrush="#806735" BorderThickness="1" CornerRadius="14" Padding="26">
+<StackPanel>
+<Image x:Name="ByeLogo" Width="72" Height="72" Stretch="Uniform" Margin="0,0,0,8"/>
+<TextBlock Text="CW TECH" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"><TextBlock.Foreground><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A47B2E" Offset="0"/><GradientStop Color="#FFF0B2" Offset="0.5"/><GradientStop Color="#A47B2E" Offset="1"/></LinearGradientBrush></TextBlock.Foreground></TextBlock>
+<TextBlock Text="W I N O P T I M I Z E R" Foreground="#C9AA65" FontSize="10" HorizontalAlignment="Center" Margin="0,4,0,20"/>
+<TextBlock Text="&#x2713;" Foreground="#D4AF37" FontSize="34" HorizontalAlignment="Center"/>
+<TextBlock x:Name="ByeStatus" Foreground="#EEEEEE" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,8"/>
+<TextBlock x:Name="ByeDetail" Foreground="#AAAAAA" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,14"/>
+<ProgressBar x:Name="ByeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#333333" BorderThickness="0"/>
+<TextBlock Text="Gracias por utilizar CW-WinOptimizer" Foreground="#C7A85E" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+</StackPanel></Border></Window>
+'@
+                $cwBye = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwByeXaml))
+                $cwBye.Owner = $window
+                $cwBye.FindName('ByeStatus').Text = 'Sesion local cerrada correctamente'
+                $cwBye.FindName('ByeDetail').Text = if ($cwRemoteEnded) { 'Hasta pronto!' } else { 'No se pudo confirmar el cierre remoto.' }
+                try { $cwBye.FindName('ByeLogo').Source = $cwDialog.FindName('AccountLogo').Source } catch {}
+                $cwByeProgress = $cwBye.FindName('ByeProgress')
+                $cwByeAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
+                $cwByeAnimation.From = 0
+                $cwByeAnimation.To = 100
+                $cwByeAnimation.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(2800))
+                $cwByeTimer = [Windows.Threading.DispatcherTimer]::new()
+                $cwByeTimer.Interval = [TimeSpan]::FromMilliseconds(3000)
+                $cwByeTimer.Add_Tick({ $cwByeTimer.Stop(); $cwBye.Close() }.GetNewClosure())
+                $cwBye.Add_Closed({ $cwByeTimer.Stop() }.GetNewClosure())
+                $cwBye.Add_ContentRendered({
+                    $cwByeProgress.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty,$cwByeAnimation)
+                    $cwByeTimer.Start()
+                }.GetNewClosure())
+                if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
+                [void]$cwBye.ShowDialog()
+            } catch { Write-Warning 'Farewell animation unavailable.' }
+            $script:CWExitApproved = $true
+            $window.Close()
+        }
+    })
+}
+
+$script:CWExitApproved = $false
+$window.Add_Closing({
+    param($sender,$e)
+    if ($script:CWExitApproved) { return }
+    $e.Cancel = $true
+    try {
+        [xml]$exitXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="460" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+<Window.Resources><Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="14,10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="#806735" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFF0B2"/><Setter TargetName="B" Property="Effect"><Setter.Value><DropShadowEffect Color="#D4AF37" BlurRadius="15" ShadowDepth="0"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Window.Resources>
+<Border Background="#111111" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="14" Margin="12" Padding="24"><Border.Effect><DropShadowEffect x:Name="ExitGlow" Color="#D4AF37" ShadowDepth="0" BlurRadius="18" Opacity="0.55"/></Border.Effect>
+<StackPanel><DockPanel><Button x:Name="ExitX" DockPanel.Dock="Right" Content="&#x2715;" Background="#222222" Foreground="#EEEEEE" Padding="8,3"/><TextBlock Text="C W  T E C H" Foreground="#D4AF37" FontWeight="Bold" FontSize="17" VerticalAlignment="Center"/></DockPanel>
+<Separator Background="#685528" Margin="0,12"/>
+<Border Width="64" Height="64" CornerRadius="32" BorderBrush="#D4AF37" BorderThickness="1" Margin="0,12"><TextBlock Text="&#x23FB;" Foreground="#D4AF37" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<TextBlock x:Name="ExitTitle" Foreground="#FFFFFF" FontSize="22" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"/>
+<TextBlock x:Name="ExitThanks" Foreground="#AAAAAA" TextAlignment="Center" Margin="0,10"/>
+<TextBlock x:Name="ExitDetail" Foreground="#CCCCCC" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,22"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Button x:Name="ExitCancel" Background="#222222" Foreground="#FFFFFF" Margin="0,0,6,0" IsCancel="True"/><Button x:Name="ExitConfirm" Grid.Column="1" Background="#D4AF37" Foreground="#111111" FontWeight="Bold" Margin="6,0,0,0"/></Grid>
+<TextBlock Text="CW TECH &#xB7; PREMIUM EXPERIENCE" Foreground="#C7A85E" FontSize="10" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+</StackPanel></Border></Window>
+'@
+        $exitDialog = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($exitXaml))
+        $exitDialog.Owner = $sender
+        $en = $script:Language -eq 'en'
+        $exitDialog.FindName('ExitTitle').Text = if ($en) { 'Close CW-WinOptimizer?' } else { 'Cerrar CW-WinOptimizer?' }
+        $exitDialog.FindName('ExitThanks').Text = if ($en) { 'Thank you for using CW TECH.' } else { 'Gracias por utilizar CW TECH.' }
+        $exitDialog.FindName('ExitDetail').Text = if ($en) { 'Your saved session will remain available.' } else { 'Tu sesion guardada se conservara.' }
+        $exitDialog.FindName('ExitCancel').Content = if ($en) { 'Cancel' } else { 'Cancelar' }
+        $exitDialog.FindName('ExitConfirm').Content = if ($en) { 'Close application' } else { 'Cerrar aplicacion' }
+        $exitDialog.FindName('ExitX').Add_Click({ $exitDialog.DialogResult = $false }.GetNewClosure())
+        $exitDialog.FindName('ExitConfirm').Add_Click({ $exitDialog.DialogResult = $true }.GetNewClosure())
+        $pulse = [Windows.Media.Animation.DoubleAnimation]::new(0.25,0.9,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(850)))
+        $pulse.AutoReverse = $true
+        $pulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $glow = $exitDialog.FindName('ExitGlow')
+        if ($glow) { $glow.BeginAnimation([Windows.Media.Effects.DropShadowEffect]::OpacityProperty,$pulse) }
+        if ($exitDialog.ShowDialog() -ne $true) { return }
+        $script:CWExitApproved = $true
+        if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
+        $sender.IsEnabled = $false
+        $script:CWExitWindow = $sender
+        $script:CWExitStep = 0
+        $script:CWExitTimer = [Windows.Threading.DispatcherTimer]::new()
+        $script:CWExitTimer.Interval = [TimeSpan]::FromMilliseconds(35)
+        $script:CWExitTimer.Add_Tick({
+            $script:CWExitStep++
+            $fraction = [Math]::Max(0,1 - $script:CWExitStep / 20.0)
+            try {
+                if ($script:CWAudioOpen -and -not $script:CWAudioMuted) {
+                    $level = [int]($script:CWAudioVolume * 10 * $fraction)
+                    [void](Invoke-CWAudioCommand "setaudio cwmusic volume to $level")
+                }
+                $script:CWExitWindow.Opacity = $fraction
+            } catch {}
+            if ($script:CWExitStep -ge 20) {
+                $script:CWExitTimer.Stop()
+                $script:CWExitWindow.Close()
+            }
+        })
+        $script:CWExitTimer.Start()
+    } catch {
+        $script:CWExitApproved = $false
+        $sender.IsEnabled = $true
+        $sender.Opacity = 1
+        Write-Warning ('Exit dialog: ' + $_.Exception.Message)
+        if ([Windows.MessageBox]::Show('Cerrar CW-WinOptimizer?','CW TECH','YesNo','Question') -eq 'Yes') { $e.Cancel = $false }
+    }
+})
+$window.ShowDialog() | Out-Null
+) { $token = [Net.WebUtility]::UrlDecode($Matches[1]) }
+                }
                 $valid = $ctx.Request.HttpMethod -eq 'GET' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $token -and $token.Length -le 2048
                 if ($valid) {
                     $global:CWWinOptimizerCaptchaState.Phase = 'verified'
