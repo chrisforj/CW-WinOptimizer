@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0404a081d3a7b7a8770af678980eef3dc40df476 -->
+### **Fix login language menu event scope and overlapping header controls**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+13 / -4)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0404a081d3a7b7a8770af678980eef3dc40df476)
+
 <!-- commit:02aaf10820acdbce0fa8b8ee857c41b77f4480bb -->
 ### **Integrate browser-based Turnstile challenge into desktop login without version bump**
 
