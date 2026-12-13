@@ -1938,33 +1938,19 @@ function Build-GUI {
           </ScrollViewer>
         </TabItem>
         <TabItem x:Name="CWSubscriptionTab" Header="PRO" Tag="&#xE735;">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="24">
-              <TextBlock Text="CW TECH PREMIUM" Foreground="#D4AF37" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
-              <TextBlock x:Name="CWSubscriptionStatus" Text="$($script:CWVerifiedPlan)" FontSize="16" HorizontalAlignment="Center" Margin="0,12,0,20"/>
-              <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border Grid.Column="0" BorderBrush="#777777" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,8,0">
-                  <StackPanel>
-                    <TextBlock Text="FREE" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
-                    <TextBlock Text="$0" FontSize="26" HorizontalAlignment="Center" Margin="0,10"/>
-                    <TextBlock Text="Inicio / Home&#10;Privacidad / Privacy" LineHeight="26"/>
-                    <TextBlock Text="&#xE72E;  Debloat&#10;&#xE72E;  Gaming&#10;&#xE72E;  Diagnostics&#10;&#xE72E;  Services" FontFamily="Segoe UI, Segoe MDL2 Assets" Foreground="#D4AF37" LineHeight="26"/>
-                  </StackPanel>
-                </Border>
-                <Border Grid.Column="1" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="10" Padding="18" Margin="8,0,0,0">
-                  <StackPanel>
-                    <TextBlock Text="PRO" Foreground="#D4AF37" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
-                    <TextBlock Text="Precio pendiente / Price TBD" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,10"/>
-                    <TextBlock Text="&#x2713; Inicio / Home&#10;&#x2713; Privacidad / Privacy&#10;&#x2713; Debloat&#10;&#x2713; Gaming&#10;&#x2713; Diagnostics&#10;&#x2713; Services" Foreground="#D4AF37" LineHeight="26"/>
-                    <Button Content="OBTENER PRO / GET PRO" IsEnabled="False" Background="#D4AF37" Foreground="#151515" Padding="10" Margin="0,16,0,0"/>
-                    <TextBlock Text="Pagos no disponibles / Payments not available" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                  </StackPanel>
-                </Border>
-              </Grid>
-            </StackPanel>
-          </ScrollViewer>
-        </TabItem>
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel MaxWidth="920" Margin="24">
+<TextBlock Text="&#x265B;" FontSize="36" Foreground="#D4AF37" HorizontalAlignment="Center"/>
+<TextBlock Text="CW TECH PREMIUM" FontSize="28" FontWeight="Bold" Foreground="#D4AF37" HorizontalAlignment="Center"/>
+<TextBlock x:Name="CWSubscriptionStatus" Text="PLAN / $($script:CWVerifiedPlan)" HorizontalAlignment="Center" Margin="0,12,0,20"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Border Grid.Column="0" BorderBrush="#555555" BorderThickness="1" CornerRadius="12" Padding="22" Margin="8"><StackPanel><TextBlock Text="FREE" Foreground="#EEEEEE" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="USD 0" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,12"/><Separator Margin="0,8"/><TextBlock Text="&#x2713; Inicio&#10;&#x2713; Privacidad&#10;&#xE72E; Debloat avanzado&#10;&#xE72E; Gaming&#10;&#xE72E; Diagnostico&#10;&#xE72E; Servicios" FontFamily="Segoe UI, Segoe MDL2 Assets" FontSize="16" LineHeight="30" Foreground="#D4AF37"/><TextBlock Text="Acceso gratuito" HorizontalAlignment="Center" Margin="0,16,0,0"/></StackPanel></Border>
+<Border Grid.Column="1" BorderBrush="#D4AF37" BorderThickness="2" CornerRadius="12" Padding="22" Margin="8"><StackPanel><TextBlock Text="&#x265B; PRO" Foreground="#D4AF37" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="USD 4.99 / mes" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,12"/><Separator Margin="0,8"/><TextBlock Text="&#x2713; Inicio&#10;&#x2713; Privacidad&#10;&#x2713; Debloat avanzado&#10;&#x2713; Gaming&#10;&#x2713; Diagnostico&#10;&#x2713; Servicios" FontFamily="Segoe UI, Segoe MDL2 Assets" FontSize="16" LineHeight="30" Foreground="#D4AF37"/><TextBlock Text="Acceso completo" HorizontalAlignment="Center" Margin="0,16,0,0"/></StackPanel></Border></Grid>
+<TextBlock Text="ELEGIR SUSCRIPCION / CHOOSE PLAN" Foreground="#D4AF37" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,20,0,8"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Border Grid.Column="0" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="False" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="MENSUAL" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 4.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border>
+<Border Grid.Column="1" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="True" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="ANUAL" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 39.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border>
+<Border Grid.Column="2" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="False" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="LIFETIME" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 79.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border></Grid>
+<Border Background="#D4AF37" CornerRadius="8" Padding="14" Margin="8,12"><TextBlock Text="CONTINUAR AL PAGO / CHECKOUT" Foreground="#151515" FontWeight="Bold" HorizontalAlignment="Center"/></Border>
+<TextBlock Text="Precios de ejemplo. Pagos no habilitados / Sample prices. Payments disabled." TextWrapping="Wrap" HorizontalAlignment="Center"/>
+</StackPanel></ScrollViewer></TabItem>
       </TabControl>
     </Grid>
 
