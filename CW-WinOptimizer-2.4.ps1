@@ -4245,6 +4245,7 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <Border Background="White" CornerRadius="5" Margin="0,10,0,14" Padding="7,0"><PasswordBox x:Name="Password" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
 <CheckBox x:Name="RememberAccount" Content="Recordar mi cuenta" Margin="0,0,0,14"/>
 <CheckBox x:Name="AutoLogin" Content="Iniciar sesión automáticamente" IsEnabled="False" Margin="0,0,0,14"/>
+<Button x:Name="CWCaptcha" Content="Verificar / Verify" Foreground="#D4AF37" BorderBrush="#806735" Margin="0,0,0,10"/>
 <Button x:Name="Login" Content="INICIAR SESIÓN / SIGN IN" Background="#D4AF37" Foreground="#151515" BorderBrush="#D4AF37" FontWeight="Bold" Margin="0,0,0,10" IsDefault="True"/>
 <Button x:Name="Register" Content="CREAR CUENTA / SIGN UP" Margin="0,0,0,10"/>
 <Button x:Name="Logout" Content="OLVIDAR CUENTA / FORGET ACCOUNT" Height="39"/>
@@ -4452,9 +4453,81 @@ function Confirm-CWSession($response) {
     $script:CWVerifiedPlan = $l.plan.ToUpperInvariant()
     Save-CWSession $response
 }
+
+$script:CWCaptchaToken = $null
+$script:CWCaptchaAt = [DateTime]::MinValue
+$script:CWCaptchaButton = $w.FindName('CWCaptcha')
+function script:Stop-CWCaptcha {
+    if ($script:CWCaptchaTimer) { $script:CWCaptchaTimer.Stop() }
+    if ($script:CWCaptchaListener) { try { $script:CWCaptchaListener.Close() } catch {} }
+    $script:CWCaptchaListener = $null
+}
+function script:Reset-CWCaptcha {
+    $script:CWCaptchaToken = $null
+    $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Verify human / CAPTCHA' } else { 'Verificar que soy humano' }
+    $script:CWCaptchaButton.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+}
+$script:CWCaptchaButton.Add_Click({
+    Stop-CWCaptcha
+    Reset-CWCaptcha
+    try {
+        $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+        $probe.Start()
+        $port = $probe.LocalEndpoint.Port
+        $probe.Stop()
+        $bytes = New-Object byte[] 32
+        $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+        $script:CWCaptchaState = [BitConverter]::ToString($bytes).Replace('-','').ToLowerInvariant()
+        $script:CWCaptchaListener = [Net.HttpListener]::new()
+        $script:CWCaptchaListener.Prefixes.Add("http://127.0.0.1:$port/")
+        $script:CWCaptchaListener.Start()
+        $script:CWCaptchaPending = $script:CWCaptchaListener.GetContextAsync()
+        $script:CWCaptchaDeadline = [DateTime]::UtcNow.AddMinutes(3)
+        $script:CWCaptchaTimer = [Windows.Threading.DispatcherTimer]::new()
+        $script:CWCaptchaTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+        $script:CWCaptchaTimer.Add_Tick({
+            try {
+                if ([DateTime]::UtcNow -gt $script:CWCaptchaDeadline) { Stop-CWCaptcha; Reset-CWCaptcha; return }
+                if (-not $script:CWCaptchaPending.IsCompleted) { return }
+                $ctx = $script:CWCaptchaPending.GetAwaiter().GetResult()
+                $token = $ctx.Request.QueryString['token']
+                $valid = $ctx.Request.HttpMethod -eq 'GET' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $token -and $token.Length -le 2048
+                $ctx.Response.StatusCode = if ($valid) { 200 } else { 400 }
+                $ctx.Response.Headers.Add('Cache-Control','no-store')
+                $ctx.Response.ContentType = 'text/plain; charset=utf-8'
+                $msg = if ($valid) { 'Return to CW-WinOptimizer / Volve a CW-WinOptimizer.' } else { 'Invalid request.' }
+                $out = [Text.Encoding]::UTF8.GetBytes($msg)
+                $ctx.Response.OutputStream.Write($out,0,$out.Length)
+                $ctx.Response.Close()
+                if ($valid) {
+                    $script:CWCaptchaToken = $token
+                    $script:CWCaptchaAt = [DateTime]::UtcNow
+                    $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Challenge completed' } else { 'Desafio completado' }
+                    $script:CWCaptchaButton.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#22C55E')
+                    Stop-CWCaptcha
+                } else { $script:CWCaptchaPending = $script:CWCaptchaListener.GetContextAsync() }
+            } catch { Stop-CWCaptcha; Reset-CWCaptcha }
+        })
+        $script:CWCaptchaTimer.Start()
+        Start-Process ("https://chrisforj.github.io/CW-WinOptimizer/captcha.html?port=$port&state="+$script:CWCaptchaState)
+    } catch {
+        Stop-CWCaptcha
+        $script:CWCaptchaButton.Content = 'CAPTCHA unavailable / no disponible'
+    }
+})
+$w.Add_Closed({ Stop-CWCaptcha })
+Reset-CWCaptcha
+
 function Invoke-CWAuth([bool]$signup) {
     if (-not $email.Text.Trim() -or -not $password.Password) { $status.Text = if ($script:Language -eq 'en') { 'Enter your email and password.' } else { 'Ingresá correo y contraseña.' }; return }
-    $body = @{email=$email.Text.Trim();password=$password.Password} | ConvertTo-Json -Compress
+    if (-not $script:CWCaptchaToken -or ([DateTime]::UtcNow - $script:CWCaptchaAt).TotalSeconds -gt 240) {
+        Reset-CWCaptcha
+        $status.Text = if ($script:Language -eq 'en') { 'Complete CAPTCHA first.' } else { 'Completa primero el CAPTCHA.' }
+        return
+    }
+    $body = @{email=$email.Text.Trim();password=$password.Password;gotrue_meta_security=@{captcha_token=$script:CWCaptchaToken}} | ConvertTo-Json -Depth 4 -Compress
+    Reset-CWCaptcha
     $password.Clear()
     try {
         $endpoint = if ($signup) { '/auth/v1/signup' } else { '/auth/v1/token?grant_type=password' }
