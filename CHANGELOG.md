@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8849f61e7c32bf53b67852b1b92fffae3f734156 -->
+### **Polish PRO dialog and move gold locks to right while preserving original navigation icons**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+22 / -5)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8849f61e7c32bf53b67852b1b92fffae3f734156)
+
 <!-- commit:f67128deae110a03e0974587be6a711655d6e4b6 -->
 ### **Keep FREE locked tab icons gold independently of hover and theme; preserve version**
 
