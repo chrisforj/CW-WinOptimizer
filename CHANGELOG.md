@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f6dd4e6238f029828dabf9173ba5ab29d2fab031 -->
+### **Restrict Diagnostics Debloat Gaming Services to verified PRO plan; add locked tabs and bilingual dialog without version bump**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+53 / -0)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f6dd4e6238f029828dabf9173ba5ab29d2fab031)
+
 <!-- commit:da907978506bb12a01fc8aae5f841470cc418ea9 -->
 ### **Remove duplicated trailing script introduced by CAPTCHA replacement; retain corrected hCaptcha login and version**
 
