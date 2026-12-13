@@ -1734,7 +1734,7 @@ function Build-GUI {
                 <ControlTemplate TargetType="{x:Type TabItem}">
                   <Grid>
                     <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                      <StackPanel Orientation="Horizontal"><TextBlock x:Name="CWTabIcon" FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel><TextBlock x:Name="CWRightLock" FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="#D4AF37" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/>
+                      <Grid><StackPanel Orientation="Horizontal" Margin="0,0,16,0"><TextBlock x:Name="CWTabIcon" FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel><TextBlock x:Name="CWRightLock" FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="#D4AF37" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/></Grid>
                     </Border>
                     <Border x:Name="TabLed" Width="3" HorizontalAlignment="Left" Margin="1,7,0,7" CornerRadius="2" Background="#FFDA65" Visibility="Collapsed" IsHitTestVisible="False">
                       <Border.Effect><DropShadowEffect Color="#FFD54A" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/></Border.Effect>
