@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0587356937f85731da364795ea49c4533a402671 -->
+### **Verify installed package after WinGet reinstall and remove matching history entries even when already installed; preserve version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+15 / -3)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0587356937f85731da364795ea49c4533a402671)
+
 <!-- commit:03679dd5ccdd07cb45164aa13c0ea1a083fb8832 -->
 ### **Resolve uninstall history path inside reinstall callback and validate before reading; preserve version**
 
