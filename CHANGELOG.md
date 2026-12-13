@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:03679dd5ccdd07cb45164aa13c0ea1a083fb8832 -->
+### **Resolve uninstall history path inside reinstall callback and validate before reading; preserve version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+4 / -1)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/03679dd5ccdd07cb45164aa13c0ea1a083fb8832)
+
 <!-- commit:05ed8667d63023a2090a926b732b24b0146af003 -->
 ### **Remove leading invisible BOM characters from PowerShell script; preserve version**
 
