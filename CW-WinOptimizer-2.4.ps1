@@ -4637,8 +4637,77 @@ if ($cwAccountButton) {
                 if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
                 [void]$cwBye.ShowDialog()
             } catch { Write-Warning 'Farewell animation unavailable.' }
+            $script:CWExitApproved = $true
             $window.Close()
         }
     })
 }
+
+$script:CWExitApproved = $false
+$window.Add_Closing({
+    param($sender,$e)
+    if ($script:CWExitApproved) { return }
+    $e.Cancel = $true
+    try {
+        [xml]$exitXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="460" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+<Window.Resources><Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="14,10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="#806735" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFF0B2"/><Setter TargetName="B" Property="Effect"><Setter.Value><DropShadowEffect Color="#D4AF37" BlurRadius="15" ShadowDepth="0"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Window.Resources>
+<Border Background="#111111" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="14" Margin="12" Padding="24"><Border.Effect><DropShadowEffect x:Name="ExitGlow" Color="#D4AF37" ShadowDepth="0" BlurRadius="18" Opacity="0.55"/></Border.Effect>
+<StackPanel><DockPanel><Button x:Name="ExitX" DockPanel.Dock="Right" Content="&#x2715;" Background="#222222" Foreground="#EEEEEE" Padding="8,3"/><TextBlock Text="C W  T E C H" Foreground="#D4AF37" FontWeight="Bold" FontSize="17" VerticalAlignment="Center"/></DockPanel>
+<Separator Background="#685528" Margin="0,12"/>
+<Border Width="64" Height="64" CornerRadius="32" BorderBrush="#D4AF37" BorderThickness="1" Margin="0,12"><TextBlock Text="&#x23FB;" Foreground="#D4AF37" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<TextBlock x:Name="ExitTitle" Foreground="#FFFFFF" FontSize="22" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"/>
+<TextBlock x:Name="ExitThanks" Foreground="#AAAAAA" TextAlignment="Center" Margin="0,10"/>
+<TextBlock x:Name="ExitDetail" Foreground="#CCCCCC" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,22"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Button x:Name="ExitCancel" Background="#222222" Foreground="#FFFFFF" Margin="0,0,6,0" IsCancel="True"/><Button x:Name="ExitConfirm" Grid.Column="1" Background="#D4AF37" Foreground="#111111" FontWeight="Bold" Margin="6,0,0,0"/></Grid>
+<TextBlock Text="CW TECH &#xB7; PREMIUM EXPERIENCE" Foreground="#C7A85E" FontSize="10" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+</StackPanel></Border></Window>
+'@
+        $exitDialog = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($exitXaml))
+        $exitDialog.Owner = $sender
+        $en = $script:Language -eq 'en'
+        $exitDialog.FindName('ExitTitle').Text = if ($en) { 'Close CW-WinOptimizer?' } else { 'Cerrar CW-WinOptimizer?' }
+        $exitDialog.FindName('ExitThanks').Text = if ($en) { 'Thank you for using CW TECH.' } else { 'Gracias por utilizar CW TECH.' }
+        $exitDialog.FindName('ExitDetail').Text = if ($en) { 'Your saved session will remain available.' } else { 'Tu sesion guardada se conservara.' }
+        $exitDialog.FindName('ExitCancel').Content = if ($en) { 'Cancel' } else { 'Cancelar' }
+        $exitDialog.FindName('ExitConfirm').Content = if ($en) { 'Close application' } else { 'Cerrar aplicacion' }
+        $exitDialog.FindName('ExitX').Add_Click({ $exitDialog.DialogResult = $false }.GetNewClosure())
+        $exitDialog.FindName('ExitConfirm').Add_Click({ $exitDialog.DialogResult = $true }.GetNewClosure())
+        $pulse = [Windows.Media.Animation.DoubleAnimation]::new(0.25,0.9,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(850)))
+        $pulse.AutoReverse = $true
+        $pulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $glow = $exitDialog.FindName('ExitGlow')
+        if ($glow) { $glow.BeginAnimation([Windows.Media.Effects.DropShadowEffect]::OpacityProperty,$pulse) }
+        if ($exitDialog.ShowDialog() -ne $true) { return }
+        $script:CWExitApproved = $true
+        if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
+        $sender.IsEnabled = $false
+        $script:CWExitWindow = $sender
+        $script:CWExitStep = 0
+        $script:CWExitTimer = [Windows.Threading.DispatcherTimer]::new()
+        $script:CWExitTimer.Interval = [TimeSpan]::FromMilliseconds(35)
+        $script:CWExitTimer.Add_Tick({
+            $script:CWExitStep++
+            $fraction = [Math]::Max(0,1 - $script:CWExitStep / 20.0)
+            try {
+                if ($script:CWAudioOpen -and -not $script:CWAudioMuted) {
+                    $level = [int]($script:CWAudioVolume * 10 * $fraction)
+                    [void](Invoke-CWAudioCommand "setaudio cwmusic volume to $level")
+                }
+                $script:CWExitWindow.Opacity = $fraction
+            } catch {}
+            if ($script:CWExitStep -ge 20) {
+                $script:CWExitTimer.Stop()
+                $script:CWExitWindow.Close()
+            }
+        })
+        $script:CWExitTimer.Start()
+    } catch {
+        $script:CWExitApproved = $false
+        $sender.IsEnabled = $true
+        $sender.Opacity = 1
+        Write-Warning ('Exit dialog: ' + $_.Exception.Message)
+        if ([Windows.MessageBox]::Show('Cerrar CW-WinOptimizer?','CW TECH','YesNo','Question') -eq 'Yes') { $e.Cancel = $false }
+    }
+})
 $window.ShowDialog() | Out-Null
