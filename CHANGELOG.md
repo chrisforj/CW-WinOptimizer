@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e4ebb99d564f2ab4971a8585a451ee13e4ee94ab -->
+### **Add Windows language detection and shared login and main language selectors**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+82 / -17)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e4ebb99d564f2ab4971a8585a451ee13e4ee94ab)
+
 <!-- commit:5a9e38037e36136868c46f3b0d9b362f8eb8dd21 -->
 ### **Add Black & Gold exit confirmation and audio fade without version bump**
 
