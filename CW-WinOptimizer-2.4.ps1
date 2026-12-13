@@ -4504,6 +4504,7 @@ function script:Stop-CWCaptcha {
 }
 function script:Reset-CWCaptcha {
     $global:CWWinOptimizerCaptchaState.Token = $null
+    $global:CWWinOptimizerCaptchaState.At = [DateTime]::MinValue
     $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Verify human / CAPTCHA' } else { 'Verificar que soy humano' }
     $script:CWCaptchaButton.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
 }
@@ -4527,6 +4528,8 @@ $script:CWCaptchaButton.Add_Click({
         $script:CWCaptchaTimer = [Windows.Threading.DispatcherTimer]::new()
         $script:CWCaptchaTimer.Interval = [TimeSpan]::FromMilliseconds(200)
         $script:CWCaptchaTimer.Add_Tick({
+            param($timerSender,$timerEvent)
+            if ($global:CWWinOptimizerCaptchaState.Token) { $timerSender.Stop(); return }
             try {
                 if ([DateTime]::UtcNow -gt $script:CWCaptchaDeadline) { Stop-CWCaptcha; Reset-CWCaptcha; return }
                 if (-not $script:CWCaptchaPending.IsCompleted) { return }
@@ -4534,6 +4537,7 @@ $script:CWCaptchaButton.Add_Click({
                 $token = $ctx.Request.QueryString['token']
                 $valid = $ctx.Request.HttpMethod -eq 'GET' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $token -and $token.Length -le 2048
                 if ($valid) {
+                    $timerSender.Stop()
                     $global:CWWinOptimizerCaptchaState.Token = [string]$token
                     $global:CWWinOptimizerCaptchaState.At = [DateTime]::UtcNow
                 }
@@ -4571,16 +4575,17 @@ function Invoke-CWAuth([bool]$signup) {
         return
     }
     $body = @{email=$email.Text.Trim();password=$password.Password;gotrue_meta_security=@{captcha_token=$global:CWWinOptimizerCaptchaState.Token}} | ConvertTo-Json -Depth 4 -Compress
-    Reset-CWCaptcha
+    Stop-CWCaptcha
+    $global:CWWinOptimizerCaptchaState.Token = $null
     $password.Clear()
     try {
         $endpoint = if ($signup) { '/auth/v1/signup' } else { '/auth/v1/token?grant_type=password' }
         $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
-        if ($signup) { $status.Text = if ($script:Language -eq 'en') { 'Check your email to confirm registration.' } else { 'Revisá tu correo para confirmar el registro.' }; return }
+        if ($signup) { Reset-CWCaptcha; $status.Text = if ($script:Language -eq 'en') { 'Check your email to confirm registration.' } else { 'Revisá tu correo para confirmar el registro.' }; return }
         Confirm-CWSession $response
         Play-CWLoginSound 'success'
         $w.Close()
-    } catch { $script:Token = $null; $status.Text = if ($script:Language -eq 'en') { 'Could not sign in or validate the license.' } else { 'No se pudo iniciar sesión o validar la licencia.' }; Play-CWLoginSound 'error' }
+    } catch { Reset-CWCaptcha; $script:Token = $null; $status.Text = if ($script:Language -eq 'en') { 'Could not sign in or validate the license.' } else { 'No se pudo iniciar sesión o validar la licencia.' }; Play-CWLoginSound 'error' }
 }
 $login.Add_Click({ Invoke-CWAuth $false })
 $register.Add_Click({ Invoke-CWAuth $true })
