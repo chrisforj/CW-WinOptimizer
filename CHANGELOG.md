@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:59f56bf82685548101c364f34634d79f12e0992b -->
+### **Add PRO subscription preview tab and link from locked feature dialog; payments disabled pending configuration**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+40 / -0)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/59f56bf82685548101c364f34634d79f12e0992b)
+
 <!-- commit:96129778dbf950d0d1d8d17dffecaf0cf5b5707e -->
 ### **Fix WPF Border single-child XAML error by wrapping navigation icon and gold lock in Grid; preserve version**
 
