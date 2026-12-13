@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:b331cd9009a7c3221da351553cc01d33ae97c00a -->
+### **Add scoped loopback callback for desktop CAPTCHA**
+
+- `~ docs/captcha.html` (+1 / -1)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/b331cd9009a7c3221da351553cc01d33ae97c00a)
+
 <!-- commit:bccdd6192e4cf9053e46b58b09eae0b347671768 -->
 ### **Add standalone Turnstile verification preview**
 
