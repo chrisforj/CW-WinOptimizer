@@ -1937,6 +1937,34 @@ function Build-GUI {
             </StackPanel>
           </ScrollViewer>
         </TabItem>
+        <TabItem x:Name="CWSubscriptionTab" Header="PRO" Tag="&#xE735;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24">
+              <TextBlock Text="CW TECH PREMIUM" Foreground="#D4AF37" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
+              <TextBlock x:Name="CWSubscriptionStatus" Text="$($script:CWVerifiedPlan)" FontSize="16" HorizontalAlignment="Center" Margin="0,12,0,20"/>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Grid.Column="0" BorderBrush="#777777" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,8,0">
+                  <StackPanel>
+                    <TextBlock Text="FREE" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    <TextBlock Text="$0" FontSize="26" HorizontalAlignment="Center" Margin="0,10"/>
+                    <TextBlock Text="Inicio / Home&#10;Privacidad / Privacy" LineHeight="26"/>
+                    <TextBlock Text="&#xE72E;  Debloat&#10;&#xE72E;  Gaming&#10;&#xE72E;  Diagnostics&#10;&#xE72E;  Services" FontFamily="Segoe UI, Segoe MDL2 Assets" Foreground="#D4AF37" LineHeight="26"/>
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="1" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="10" Padding="18" Margin="8,0,0,0">
+                  <StackPanel>
+                    <TextBlock Text="PRO" Foreground="#D4AF37" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Precio pendiente / Price TBD" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,10"/>
+                    <TextBlock Text="&#x2713; Inicio / Home&#10;&#x2713; Privacidad / Privacy&#10;&#x2713; Debloat&#10;&#x2713; Gaming&#10;&#x2713; Diagnostics&#10;&#x2713; Services" Foreground="#D4AF37" LineHeight="26"/>
+                    <Button Content="OBTENER PRO / GET PRO" IsEnabled="False" Background="#D4AF37" Foreground="#151515" Padding="10" Margin="0,16,0,0"/>
+                    <TextBlock Text="Pagos no disponibles / Payments not available" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
       </TabControl>
     </Grid>
 
@@ -2049,6 +2077,18 @@ function Build-GUI {
             $close.Foreground = [Windows.Media.Brushes]::Black
             $close.Padding = '12'
             $close.Add_Click({ param($sender,$eventArgs) [Windows.Window]::GetWindow($sender).Close() })
+            $plans = New-Object Windows.Controls.Button
+            $plans.Content = if ($en) { 'View PRO plans' } else { 'Ver planes PRO' }
+            $plans.Background = $heading.Foreground
+            $plans.Foreground = [Windows.Media.Brushes]::Black
+            $plans.Padding = '12'
+            $plans.Margin = '0,12,0,8'
+            $plans.Add_Click({
+                param($sender,$eventArgs)
+                [Windows.Window]::GetWindow($sender).Close()
+                $script:MainTabsControl.SelectedItem = $script:MainWindow.FindName('CWSubscriptionTab')
+            })
+            [void]$panel.Children.Add($plans)
             [void]$panel.Children.Add($close)
             $dialog.Content = $panel
             [void]$dialog.ShowDialog()
