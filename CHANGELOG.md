@@ -1,5 +1,11 @@
 
 
+## v9.13.9 — RKT Music Edition
+- RKT - Cumbia como pista predeterminada, descarga inicial y cache local MP3.
+- Cinco pistas, controles existentes, bucle y volumen inicial del 20%.
+- Commit: 03f4b97d1f07e1c59235aac185214cf50c60a5bc.
+
+
 ## v9.13.8 — Despedida
 - Pantalla Black & Gold tras cerrar la sesion local, con logo, barra de despedida de 2,8 segundos y cierre automatico.
 - Informa si no se pudo confirmar el cierre remoto; sonido de sistema opcional.
