@@ -923,6 +923,50 @@ function New-CWFlagPolygon {
     [void]$Canvas.Children.Add($polygon)
 }
 
+
+function script:Resolve-CWLanguage {
+    if ($script:CWLanguageMode -in @('es','en')) { return $script:CWLanguageMode }
+    if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'es') { return 'es' }
+    return 'en'
+}
+function script:Save-CWLanguageMode([string]$mode) {
+    $script:CWLanguageMode = $mode
+    try {
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWLanguagePath))
+        [IO.File]::WriteAllText($script:CWLanguagePath,$mode)
+    } catch { Write-Warning 'Language preference could not be saved.' }
+}
+function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
+    $menu = New-Object Windows.Controls.ContextMenu
+    $menu.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#222222')
+    $menu.Foreground = [Windows.Media.Brushes]::White
+    foreach ($mode in @('auto','es','en')) {
+        $item = New-Object Windows.Controls.MenuItem
+        $item.Header = switch ($mode) { 'auto' { 'Automatico / Windows' } 'es' { 'Español' } 'en' { 'English' } }
+        $item.Tag = $mode
+        $item.IsCheckable = $true
+        $item.IsChecked = $script:CWLanguageMode -eq $mode
+        $item.Add_Click({
+            param($sender,$e)
+            Save-CWLanguageMode ([string]$sender.Tag)
+            $script:Language = Resolve-CWLanguage
+            if ($loginScreen) { Update-CWLoginLanguage } else { Set-CWLanguage -Language $script:Language }
+        }.GetNewClosure())
+        [void]$menu.Items.Add($item)
+    }
+    $menu.PlacementTarget = $button
+    $menu.IsOpen = $true
+}
+$script:CWLanguagePath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\language.txt'
+$script:CWLanguageMode = 'auto'
+try {
+    if (Test-Path -LiteralPath $script:CWLanguagePath) {
+        $savedMode = [IO.File]::ReadAllText($script:CWLanguagePath).Trim()
+        if ($savedMode -in @('auto','es','en')) { $script:CWLanguageMode = $savedMode }
+    }
+} catch {}
+$script:Language = Resolve-CWLanguage
+
 function Set-CWLanguageFlag {
     param(
         [ValidateSet('es','en')][string]$Language,
@@ -1907,7 +1951,7 @@ function Build-GUI {
         $script:ActionBar.Visibility = 'Collapsed'
     })
     $script:ActionBar.Visibility = 'Collapsed'
-    $script:Language = 'es'
+    $script:Language = Resolve-CWLanguage
     $script:DiagControls = @(0..2 | ForEach-Object { $window.FindName("Diag$_") })
     function script:Get-CWDisplayModes {
         if (-not ('CWDisplayMode' -as [type])) {
@@ -3822,7 +3866,7 @@ public static class CWNativeNvme {
     $btnApply.Add_Click({ Invoke-Apply })
     # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
     $script:LanguageToggle = $languageToggle
-    Set-CWLanguage -Language 'es'
+    Set-CWLanguage -Language (Resolve-CWLanguage)
     $btnUndo.Add_Click({ Invoke-UndoSelected })
     $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
     $btnBloatAll.Add_Click({
@@ -3836,13 +3880,7 @@ public static class CWNativeNvme {
     if ($btnExportSettings) { $btnExportSettings.Add_Click({ Export-CWAppSettings }) }
     if ($btnImportSettings) { $btnImportSettings.Add_Click({ Import-CWAppSettings }) }
     if ($languageToggle) {
-        $languageToggle.Add_Click({
-            if ($script:Language -eq 'es') {
-                Set-CWLanguage -Language 'en'
-            } else {
-                Set-CWLanguage -Language 'es'
-            }
-        })
+        $languageToggle.Add_Click({ param($sender,$e) Show-CWLanguageMenu $sender $false })
     }
 
     $btnCleanTemp.Add_Click({
@@ -4188,6 +4226,7 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 </Window.Resources>
 <Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="14">
 <StackPanel>
+<Button x:Name="LoginLanguage" HorizontalAlignment="Right" Width="86" Height="24" Margin="0,0,36,-24" BorderBrush="#806735" Foreground="#D4AF37"/>
 <Button x:Name="CloseLogin" Content="&#x2715;" HorizontalAlignment="Right" Width="28" Height="24" Margin="0,0,0,-24" BorderThickness="0" ToolTip="Cerrar / Close"/>
 <Grid Width="180" Height="140" HorizontalAlignment="Center" Margin="0,5,0,0">
 <Rectangle x:Name="CWLogoGlow" Width="80" Height="80" IsHitTestVisible="False" Panel.ZIndex="2"/>
@@ -4200,9 +4239,9 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 <Rectangle Width="220" Height="1" Margin="0,10,0,7" HorizontalAlignment="Center"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#B9954B" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
 <TextBlock Text="W I N O P T I M I Z E R" Foreground="#C9AC6B" FontSize="10" HorizontalAlignment="Center"/>
 <Border Height="1" Margin="0,10,0,14" Background="Transparent"/>
-<TextBlock Text="Correo / Email" Foreground="#CCCCCC" FontWeight="SemiBold"/>
+<TextBlock x:Name="LoginEmailLabel" Text="Correo / Email" Foreground="#CCCCCC" FontWeight="SemiBold"/>
 <Border Background="White" CornerRadius="5" Margin="0,10,0,12" Padding="7,0"><TextBox x:Name="Email" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
-<TextBlock Text="Contraseña / Password" Foreground="#CCCCCC" FontWeight="SemiBold"/>
+<TextBlock x:Name="LoginPasswordLabel" Text="Contraseña / Password" Foreground="#CCCCCC" FontWeight="SemiBold"/>
 <Border Background="White" CornerRadius="5" Margin="0,10,0,14" Padding="7,0"><PasswordBox x:Name="Password" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
 <CheckBox x:Name="RememberAccount" Content="Recordar mi cuenta" Margin="0,0,0,14"/>
 <CheckBox x:Name="AutoLogin" Content="Iniciar sesión automáticamente" IsEnabled="False" Margin="0,0,0,14"/>
@@ -4226,6 +4265,32 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 '@
 $w = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $w.FindName('CloseLogin').Add_Click({ $w.Close() })
+
+$script:CWLoginWindow = $w
+function script:Update-CWLoginLanguage {
+    $en = $script:Language -eq 'en'
+    $labels = @{
+        LoginEmailLabel = @('Correo electrónico','Email')
+        LoginPasswordLabel = @('Contraseña','Password')
+        RememberAccount = @('Recordar mi cuenta','Remember my account')
+        AutoLogin = @('Iniciar sesión automáticamente','Sign in automatically')
+        Login = @('INICIAR SESIÓN','SIGN IN')
+        Register = @('CREAR CUENTA','SIGN UP')
+        Logout = @('OLVIDAR CUENTA','FORGET ACCOUNT')
+        CWLoginSoundEnabled = @('Efectos sonoros','Sound effects')
+    }
+    foreach ($name in $labels.Keys) {
+        $control = $script:CWLoginWindow.FindName($name)
+        $value = $labels[$name][[int]$en]
+        if ($control -is [Windows.Controls.TextBlock]) { $control.Text = $value } else { $control.Content = $value }
+    }
+    $button = $script:CWLoginWindow.FindName('LoginLanguage')
+    $button.Content = if ($en) { 'EN ▾' } else { 'ES ▾' }
+    $button.ToolTip = if ($script:CWLanguageMode -eq 'auto') { 'Windows / Auto' } else { 'Manual' }
+}
+$w.FindName('LoginLanguage').Add_Click({ param($sender,$e) Show-CWLanguageMenu $sender $true })
+Update-CWLoginLanguage
+
 try {
     $cwLogo = $w.FindName('CWLoginLogo')
     $cwGlow = $w.FindName('CWLogoGlow')
@@ -4388,23 +4453,23 @@ function Confirm-CWSession($response) {
     Save-CWSession $response
 }
 function Invoke-CWAuth([bool]$signup) {
-    if (-not $email.Text.Trim() -or -not $password.Password) { $status.Text = 'Ingresá correo y contraseña.'; return }
+    if (-not $email.Text.Trim() -or -not $password.Password) { $status.Text = if ($script:Language -eq 'en') { 'Enter your email and password.' } else { 'Ingresá correo y contraseña.' }; return }
     $body = @{email=$email.Text.Trim();password=$password.Password} | ConvertTo-Json -Compress
     $password.Clear()
     try {
         $endpoint = if ($signup) { '/auth/v1/signup' } else { '/auth/v1/token?grant_type=password' }
         $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
-        if ($signup) { $status.Text = 'Revisá tu correo para confirmar el registro.'; return }
+        if ($signup) { $status.Text = if ($script:Language -eq 'en') { 'Check your email to confirm registration.' } else { 'Revisá tu correo para confirmar el registro.' }; return }
         Confirm-CWSession $response
         Play-CWLoginSound 'success'
         $w.Close()
-    } catch { $script:Token = $null; $status.Text = 'No se pudo iniciar sesión o validar la licencia.'; Play-CWLoginSound 'error' }
+    } catch { $script:Token = $null; $status.Text = if ($script:Language -eq 'en') { 'Could not sign in or validate the license.' } else { 'No se pudo iniciar sesión o validar la licencia.' }; Play-CWLoginSound 'error' }
 }
 $login.Add_Click({ Invoke-CWAuth $false })
 $register.Add_Click({ Invoke-CWAuth $true })
-$logout.Content = 'OLVIDAR CUENTA / FORGET ACCOUNT'
+Update-CWLoginLanguage
 $logout.IsEnabled = $true
-$logout.Add_Click({ Clear-CWSession; $email.Clear(); $password.Clear(); $remember.IsChecked = $false; $status.Text = 'Cuenta olvidada.' })
+$logout.Add_Click({ Clear-CWSession; $email.Clear(); $password.Clear(); $remember.IsChecked = $false; $status.Text = if ($script:Language -eq 'en') { 'Saved account removed.' } else { 'Cuenta olvidada.' } })
 if (Test-Path -LiteralPath $script:CWSessionPath) {
     try {
         $bytes = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($script:CWSessionPath),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
@@ -4416,7 +4481,7 @@ if (Test-Path -LiteralPath $script:CWSessionPath) {
             $response = Invoke-RestMethod -Uri ($script:Base+'/auth/v1/token?grant_type=refresh_token') -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body (@{refresh_token=$saved.refresh}|ConvertTo-Json -Compress) -TimeoutSec 15 -ErrorAction Stop
             Confirm-CWSession $response
         }
-    } catch { Clear-CWSession; $auto.IsChecked = $false; $status.Text = 'Iniciá sesión nuevamente.' }
+    } catch { Clear-CWSession; $auto.IsChecked = $false; $status.Text = if ($script:Language -eq 'en') { 'Please sign in again.' } else { 'Iniciá sesión nuevamente.' } }
 }
 if (-not $script:CWVerifiedPlan) {
     $script:CWHealthClient = $null
