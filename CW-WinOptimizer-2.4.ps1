@@ -1948,7 +1948,7 @@ function Build-GUI {
 <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Border Grid.Column="0" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="False" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="MENSUAL" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 4.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border>
 <Border Grid.Column="1" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="True" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="ANUAL" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 39.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border>
 <Border Grid.Column="2" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="False" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="LIFETIME" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 79.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border></Grid>
-<Border Background="#D4AF37" CornerRadius="8" Padding="14" Margin="8,12"><TextBlock Text="CONTINUAR AL PAGO / CHECKOUT" Foreground="#151515" FontWeight="Bold" HorizontalAlignment="Center"/></Border>
+<Button x:Name="CWCheckoutButton" Background="#D4AF37" Foreground="#151515" FontWeight="Bold" Padding="14" Margin="8,12" Content="CONTINUAR AL PAGO / CHECKOUT"/>
 <TextBlock Text="Precios de ejemplo. Pagos no habilitados / Sample prices. Payments disabled." TextWrapping="Wrap" HorizontalAlignment="Center"/>
 </StackPanel></ScrollViewer></TabItem>
       </TabControl>
@@ -2005,6 +2005,47 @@ function Build-GUI {
     $script:MainWindow = $window
     $script:ActionBar = $window.FindName('ActionBar')
     $script:MainTabsControl = $window.FindName('MainTabs')
+    $window.FindName('CWCheckoutButton').Add_Click({
+        $d = New-Object Windows.Window
+        $d.Title = 'CW TECH - Checkout'
+        $d.Width = 480
+        $d.SizeToContent = 'Height'
+        $d.WindowStartupLocation = 'CenterOwner'
+        $d.Owner = $script:MainWindow
+        $d.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#1C1C1C')
+        $p = New-Object Windows.Controls.StackPanel
+        $p.Margin = '24'
+        $h = New-Object Windows.Controls.TextBlock
+        $h.Text = 'FINALIZAR COMPRA / CHECKOUT'
+        $h.FontSize = 22
+        $h.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+        $h.HorizontalAlignment = 'Center'
+        [void]$p.Children.Add($h)
+        foreach ($method in @('Mercado Pago','PayPal','Tarjeta de credito o debito / Card')) {
+            $radio = New-Object Windows.Controls.RadioButton
+            $radio.GroupName = 'CWPaymentMethod'
+            $radio.Content = $method
+            $radio.Foreground = [Windows.Media.Brushes]::White
+            $radio.FontSize = 16
+            $radio.Margin = '0,16,0,8'
+            [void]$p.Children.Add($radio)
+        }
+        $notice = New-Object Windows.Controls.TextBlock
+        $notice.Text = 'Vista previa: pagos no habilitados. / Preview: payments disabled.'
+        $notice.Foreground = $h.Foreground
+        $notice.TextWrapping = 'Wrap'
+        $notice.Margin = '0,16,0,12'
+        [void]$p.Children.Add($notice)
+        $back = New-Object Windows.Controls.Button
+        $back.Content = 'Volver / Back'
+        $back.Padding = '10'
+        $back.Background = $h.Foreground
+        $back.Add_Click({ param($sender,$eventArgs) [Windows.Window]::GetWindow($sender).Close() })
+        [void]$p.Children.Add($back)
+        $d.Content = $p
+        [void]$d.ShowDialog()
+    })
+
     if ($script:CWVerifiedPlan -ne 'PRO') {
         foreach ($index in @(1,3,4,5)) {
             $lockedTab = $script:MainTabsControl.Items[$index]
