@@ -940,6 +940,7 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
     $menu = New-Object Windows.Controls.ContextMenu
     $menu.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#222222')
     $menu.Foreground = [Windows.Media.Brushes]::White
+    $menu.Tag = $loginScreen
     foreach ($mode in @('auto','es','en')) {
         $item = New-Object Windows.Controls.MenuItem
         $item.Header = switch ($mode) { 'auto' { 'Automatico / Windows' } 'es' { 'Español' } 'en' { 'English' } }
@@ -948,13 +949,19 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
         $item.IsChecked = $script:CWLanguageMode -eq $mode
         $item.Add_Click({
             param($sender,$e)
+            $parentMenu = [Windows.Controls.ItemsControl]::ItemsControlFromItemContainer($sender)
             Save-CWLanguageMode ([string]$sender.Tag)
             $script:Language = Resolve-CWLanguage
-            if ($loginScreen) { Update-CWLoginLanguage } else { Set-CWLanguage -Language $script:Language }
-        }.GetNewClosure())
+            if ($parentMenu.Tag -eq $true) {
+                Update-CWLoginLanguage
+                if ($script:CWCaptchaButton -and -not $script:CWCaptchaToken) { Reset-CWCaptcha }
+            } else { Set-CWLanguage -Language $script:Language }
+        })
         [void]$menu.Items.Add($item)
     }
+    $button.ContextMenu = $menu
     $menu.PlacementTarget = $button
+    $menu.Placement = [Windows.Controls.Primitives.PlacementMode]::Bottom
     $menu.IsOpen = $true
 }
 $script:CWLanguagePath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\language.txt'
@@ -4226,8 +4233,10 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 </Window.Resources>
 <Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="14">
 <StackPanel>
-<Button x:Name="LoginLanguage" HorizontalAlignment="Right" Width="86" Height="24" Margin="0,0,36,-24" BorderBrush="#806735" Foreground="#D4AF37"/>
-<Button x:Name="CloseLogin" Content="&#x2715;" HorizontalAlignment="Right" Width="28" Height="24" Margin="0,0,0,-24" BorderThickness="0" ToolTip="Cerrar / Close"/>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,4">
+<Button x:Name="LoginLanguage" Width="86" Height="28" Margin="0,0,8,0" BorderBrush="#806735" Foreground="#D4AF37" Cursor="Hand"/>
+<Button x:Name="CloseLogin" Content="&#x2715;" Width="28" Height="28" BorderThickness="0" ToolTip="Cerrar / Close"/>
+</StackPanel>
 <Grid Width="180" Height="140" HorizontalAlignment="Center" Margin="0,5,0,0">
 <Rectangle x:Name="CWLogoGlow" Width="80" Height="80" IsHitTestVisible="False" Panel.ZIndex="2"/>
 <Image x:Name="CWLoginLogo" Width="80" Height="80" Stretch="Uniform" Panel.ZIndex="1"/>
