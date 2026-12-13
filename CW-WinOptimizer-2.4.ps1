@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13.8'
+$script:Version     = '9.13.9'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -4064,7 +4064,8 @@ public static class CWNativeAudio {
         if (-not $script:CWAudioReady -or -not $script:MusicPath -or -not (Test-Path -LiteralPath $script:MusicPath -PathType Leaf)) { return }
         Stop-CWNativeAudio
         $resolvedAudio = (Get-Item -LiteralPath $script:MusicPath).FullName
-        $command = 'open "' + $resolvedAudio + '" type waveaudio alias cwmusic'
+        $audioType = if ([IO.Path]::GetExtension($resolvedAudio) -eq '.mp3') { 'mpegvideo' } else { 'waveaudio' }
+        $command = 'open "' + $resolvedAudio + '" type ' + $audioType + ' alias cwmusic'
         if ((Invoke-CWAudioCommand $command) -ne 0) { $script:MusicTitle.Text = 'Audio unavailable'; return }
         $script:CWAudioOpen = $true
         Set-CWNativeVolume
@@ -4107,9 +4108,25 @@ public static class CWNativeAudio {
         $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
     })
     $script:SelectBuiltInMusic = {
-    param([ValidateRange(0,3)][int]$track)
+    param([ValidateRange(0,4)][int]$track)
     $script:CurrentTrack = $track
-    $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient')
+    $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient','RKT - Cumbia')
+    if ($track -eq 4) {
+        $rktPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\Rkt.mp3'
+        try {
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($rktPath))
+            if (-not (Test-Path -LiteralPath $rktPath -PathType Leaf)) {
+                $rktTemp = $rktPath + '.tmp'
+                Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/Rkt.mp3' -OutFile $rktTemp -TimeoutSec 30 -ErrorAction Stop
+                Move-Item -LiteralPath $rktTemp -Destination $rktPath -Force
+            }
+            $script:MusicPath = $rktPath
+            $script:MusicName = $names[$track]
+            & $script:StartMusic
+            Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-track-v9.13.9.txt') -Value $track -ErrorAction SilentlyContinue
+        } catch { Write-Log ("RKT audio: " + $_.Exception.Message) 'Yellow'; & $script:SelectBuiltInMusic 0 }
+        return
+    }
     $defaultAudio = Join-Path $env:LOCALAPPDATA ('CW-WinOptimizer\CW-track-' + $track + '.wav')
     if (-not (Test-Path -LiteralPath $defaultAudio -PathType Leaf) -or (Get-Item -LiteralPath $defaultAudio).Length -ne (44 + 32 * 16000 * 2)) {
         try {
@@ -4167,21 +4184,21 @@ public static class CWNativeAudio {
         $script:MusicName = $names[$track]
         Stop-CWNativeAudio
         & $script:StartMusic
-        Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\built-in-track.txt') -Value $track -ErrorAction SilentlyContinue
+        Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-track-v9.13.9.txt') -Value $track -ErrorAction SilentlyContinue
     }
     }
-    $trackIndex = 0
-    try { $saved = [int](Get-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\built-in-track.txt') -ErrorAction Stop); if ($saved -in 0,1,2,3) { $trackIndex = $saved } } catch {}
+    $trackIndex = 4
+    try { $saved = [int](Get-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-track-v9.13.9.txt') -ErrorAction Stop); if ($saved -in 0,1,2,3,4) { $trackIndex = $saved } } catch {}
     $script:MusicPopup = $window.FindName('MusicPopup')
     $window.FindName('MusicOpen').Add_Click({ $script:MusicPopup.IsOpen = -not $script:MusicPopup.IsOpen })
-    $window.FindName('MusicPrev').Add_Click({ & $script:SelectBuiltInMusic (($script:CurrentTrack + 3) % 4) })
-    $window.FindName('MusicNext').Add_Click({ & $script:SelectBuiltInMusic (($script:CurrentTrack + 1) % 4) })
+    $window.FindName('MusicPrev').Add_Click({ & $script:SelectBuiltInMusic (($script:CurrentTrack + 4) % 5) })
+    $window.FindName('MusicNext').Add_Click({ & $script:SelectBuiltInMusic (($script:CurrentTrack + 1) % 5) })
     $musicMenu = $window.FindName('MusicTracks')
     $musicMenu.Content = 'Elegir pista / Choose track'
     $musicMenu.Add_Click({
         param($sender,$e)
         $menu = New-Object System.Windows.Controls.ContextMenu
-        $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient')
+        $names = @('CW Arcane Ambient','CW Dark Mystery','CW Cinematic','CW Neon Ambient','RKT - Cumbia')
         for ($j=0; $j -lt $names.Count; $j++) {
             $item = New-Object System.Windows.Controls.MenuItem
             $item.Header = $names[$j]
