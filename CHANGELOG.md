@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:5a9e38037e36136868c46f3b0d9b362f8eb8dd21 -->
+### **Add Black & Gold exit confirmation and audio fade without version bump**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+69 / -0)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/5a9e38037e36136868c46f3b0d9b362f8eb8dd21)
+
 <!-- commit:de116c385e2d9f843d738505d36627a95cd6e7d6 -->
 ### **Keep only RKT in music player without changing version**
 
