@@ -495,6 +495,7 @@ function Invoke-Apply {
     foreach ($kv in $selected) {
         $item = $script:Catalog | Where-Object Id -eq $kv.Key
         if (-not $item) { continue }
+        if ($script:CWVerifiedPlan -ne 'PRO' -and $item.Tab -in @('Desbloat','Gaming','Servicios')) { continue }
         Write-Log "APLICANDO: $($item.Name)..." 'Cyan'
         try {
             & $item.Apply
@@ -549,6 +550,7 @@ function Invoke-UndoAllFromLog {
 }
 
 function Invoke-UninstallAllBloat {
+    if ($script:CWVerifiedPlan -ne 'PRO') { return }
     try { New-RestorePointIfNeeded } catch {
         Write-Log 'Desinstalacion cancelada porque no se pudo crear el punto de restauracion.' 'Red'
         return
@@ -1200,6 +1202,7 @@ function Get-CWGamingStatePath {
 }
 
 function Start-CWGamingProfile {
+    if ($script:CWVerifiedPlan -ne 'PRO') { return }
     $backupPath = Get-CWGamingStatePath
     if (Test-Path -LiteralPath $backupPath) {
         $existing = Get-Content -LiteralPath $backupPath -Raw | ConvertFrom-Json
@@ -1342,6 +1345,7 @@ function Refresh-CWBackgroundApps {
 }
 
 function Stop-CWSelectedBackgroundApps {
+    if ($script:CWVerifiedPlan -ne 'PRO') { return }
     $list = $script:GamingControls['AppsList']
     if (-not $list) { return }
     $selected = @($list.Children | Where-Object { $_ -is [System.Windows.Controls.CheckBox] -and $_.IsChecked -and $_.Tag })
@@ -1984,6 +1988,52 @@ function Build-GUI {
     $script:MainWindow = $window
     $script:ActionBar = $window.FindName('ActionBar')
     $script:MainTabsControl = $window.FindName('MainTabs')
+    if ($script:CWVerifiedPlan -ne 'PRO') {
+        foreach ($index in @(1,3,4,5)) {
+            $lockedTab = $script:MainTabsControl.Items[$index]
+            $lockedTab.Tag = [string][char]0xE72E
+            $lockedTab.ToolTip = 'PRO'
+            $lockedTab.Content.IsEnabled = $false
+        }
+        $script:MainTabsControl.Add_SelectionChanged({
+            param($sender,$e)
+            if ($e.Source -ne $sender -or $sender.SelectedIndex -notin @(1,3,4,5)) { return }
+            $sender.SelectedIndex = 0
+            $en = $script:Language -eq 'en'
+            $dialog = New-Object Windows.Window
+            $dialog.Owner = $script:MainWindow
+            $dialog.Title = 'CW TECH | PRO'
+            $dialog.Width = 420
+            $dialog.SizeToContent = 'Height'
+            $dialog.WindowStartupLocation = 'CenterOwner'
+            $dialog.ResizeMode = 'NoResize'
+            $dialog.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#171717')
+            $panel = New-Object Windows.Controls.StackPanel
+            $panel.Margin = '24'
+            $heading = New-Object Windows.Controls.TextBlock
+            $heading.Text = if ($en) { 'PRO EXCLUSIVE FEATURE' } else { 'FUNCION EXCLUSIVA PRO' }
+            $heading.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+            $heading.FontSize = 22
+            $heading.FontWeight = 'Bold'
+            $heading.TextWrapping = 'Wrap'
+            [void]$panel.Children.Add($heading)
+            $message = New-Object Windows.Controls.TextBlock
+            $message.Text = if ($en) { 'Debloat, Gaming, Diagnostics and Services require a PRO license.' } else { 'Debloat, Gaming, Diagnostico y Servicios requieren una licencia PRO.' }
+            $message.Foreground = [Windows.Media.Brushes]::White
+            $message.TextWrapping = 'Wrap'
+            $message.Margin = '0,16,0,16'
+            [void]$panel.Children.Add($message)
+            $close = New-Object Windows.Controls.Button
+            $close.Content = if ($en) { 'Back' } else { 'Volver' }
+            $close.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+            $close.Foreground = [Windows.Media.Brushes]::Black
+            $close.Padding = '12'
+            $close.Add_Click({ param($sender,$eventArgs) [Windows.Window]::GetWindow($sender).Close() })
+            [void]$panel.Children.Add($close)
+            $dialog.Content = $panel
+            [void]$dialog.ShowDialog()
+        })
+    }
     $script:MainTabsControl.Add_SelectionChanged({
         param($sender,$e)
         if ($e.Source -ne $sender) { return }
@@ -2313,6 +2363,7 @@ Get-CWDiagnosticData'
         if ($Message) { Write-Log $Message 'Yellow' }
     }
     function script:Update-CWDiagnostics {
+    if ($script:CWVerifiedPlan -ne 'PRO') { return }
         if ($script:CWDiagJob) { return }
         try {
             $script:CWDiagJob = [PowerShell]::Create()
@@ -3059,6 +3110,7 @@ public static class CWNativeNvme {
             $script:CWQueueStatus.Tag='CWDebloatDynamic'
             $script:CWQueue = New-Object System.Collections.Queue
             $queueButton.Add_Click({
+                if ($script:CWVerifiedPlan -ne 'PRO') { return }
                 if ($script:CWQueue.Count -or @($script:CWDebloatRows | Where-Object Busy).Count) { return }
                 Update-CWDebloatRows
                 $selected = @($script:CWDebloatRows | Where-Object { -not $_.Installed -and $_.Mode -eq 'install' -and $script:CheckBoxes["Appx:$($_.Package)"].IsChecked })
@@ -3257,6 +3309,7 @@ public static class CWNativeNvme {
                 $script:CWDebloatRows += $entry
                 $installButton.Add_Click({
                     param($sender,$e)
+                    if ($script:CWVerifiedPlan -ne 'PRO') { return }
                     $entry = $sender.Tag
                     if ($entry.Busy -or @($script:CWDebloatRows | Where-Object Busy).Count) { return }
                     if ($script:CWQueue.Count -and -not $script:CWQueueDispatch) { return }
