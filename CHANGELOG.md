@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f67128deae110a03e0974587be6a711655d6e4b6 -->
+### **Keep FREE locked tab icons gold independently of hover and theme; preserve version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+4 / -1)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f67128deae110a03e0974587be6a711655d6e4b6)
+
 <!-- commit:f6dd4e6238f029828dabf9173ba5ab29d2fab031 -->
 ### **Restrict Diagnostics Debloat Gaming Services to verified PRO plan; add locked tabs and bilingual dialog without version bump**
 
