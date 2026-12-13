@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:56c995ddfe47371ce15d500cd19a963bde5233ad -->
+### **Preserve CAPTCHA callback token across WPF event scopes and report callback errors**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+12 / -9)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/56c995ddfe47371ce15d500cd19a963bde5233ad)
+
 <!-- commit:3c59bea93881c3b40d74fb9e4e39284aabee15fe -->
 ### **Replace native language menu with custom Black Gold popup**
 
