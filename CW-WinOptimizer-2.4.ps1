@@ -3768,8 +3768,15 @@ public static class CWNativeNvme {
                                 try {
                                     $result = & $winget.Source install --id $id --exact --source winget 2>&1 | Out-String
                                     $exit = $LASTEXITCODE
-                                    if ($exit -ne 0) { Write-Log "WinGet ($name): exit code $exit" 'Red' }
-                                    if ($exit -eq 0) {
+                                    $installed = $exit -eq 0
+                                    if (-not $installed) {
+                                        $check = & $winget.Source list --id $id --exact --source winget --disable-interactivity 2>&1 | Out-String
+                                        $checkExit = $LASTEXITCODE
+                                        $installed = ($checkExit -eq 0 -and $check -match [regex]::Escape($id))
+                                    }
+                                    if ($installed) { Write-Log "WinGet ($name): installed or already present" 'Green' }
+                                    else { Write-Log "WinGet ($name): exit code $exit" 'Red' }
+                                    if ($installed) {
                                         $historyPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\uninstall-history.json'
                                         if (-not (Test-Path -LiteralPath $historyPath -PathType Leaf)) {
                                             throw 'Reinstall completed, but uninstall history file was not found.'
@@ -3784,7 +3791,12 @@ public static class CWNativeNvme {
                                         $historyWindow = [System.Windows.Window]::GetWindow($sender)
                                         if ($historyWindow) { $historyWindow.Close() }
                                     }
-                                    [void][System.Windows.MessageBox]::Show(("Exit code: $exit" + [Environment]::NewLine + $result),'WinGet')
+                                    if ($installed) {
+                                        $successText = if ($script:Language -eq 'en') { "$name is installed. History updated." } else { "$name instalado. Historial actualizado." }
+                                        [void][System.Windows.MessageBox]::Show($successText,'WinGet')
+                                    } else {
+                                        [void][System.Windows.MessageBox]::Show(("Exit code: $exit" + [Environment]::NewLine + $result),'WinGet')
+                                    }
                                 } catch { Write-Log $_.Exception.Message 'Red'; [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
                                 return
                             }
