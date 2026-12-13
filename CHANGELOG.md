@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:da907978506bb12a01fc8aae5f841470cc418ea9 -->
+### **Remove duplicated trailing script introduced by CAPTCHA replacement; retain corrected hCaptcha login and version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+0 / -369)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/da907978506bb12a01fc8aae5f841470cc418ea9)
+
 <!-- commit:5c4ca53b1853986ff9f899edd6abdf44aba2035d -->
 ### **Fix malformed hCaptcha form regex and missing closing brace; preserve version**
 
