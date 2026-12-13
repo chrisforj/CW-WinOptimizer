@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:05ed8667d63023a2090a926b732b24b0146af003 -->
+### **Remove leading invisible BOM characters from PowerShell script; preserve version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+1 / -1)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/05ed8667d63023a2090a926b732b24b0146af003)
+
 <!-- commit:305816bc7d3439d462c6a1ed60e523f8f38917fc -->
 ### **Enable checkout preview dialog with three selectable payment methods; no real payments; preserve version**
 
