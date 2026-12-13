@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:c9d654c94c5e414d23b01899b6c318f9493ba3cb -->
+### **Use explicit CAPTCHA lifecycle and add non-sensitive diagnostic events**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+19 / -8)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/c9d654c94c5e414d23b01899b6c318f9493ba3cb)
+
 <!-- commit:e46191c8301a26a41935f09ffd94505b2815122d -->
 ### **Stop CAPTCHA polling immediately on successful callback and preserve verified indicator during sign-in**
 
