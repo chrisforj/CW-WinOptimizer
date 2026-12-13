@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:305816bc7d3439d462c6a1ed60e523f8f38917fc -->
+### **Enable checkout preview dialog with three selectable payment methods; no real payments; preserve version**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+42 / -1)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/305816bc7d3439d462c6a1ed60e523f8f38917fc)
+
 <!-- commit:8c7118e6f967f304bec0442d2289614d14ee53b3 -->
 ### **Redesign premium page with compact gold cards and selectable monthly annual lifetime preview plans; no payments or version bump**
 
