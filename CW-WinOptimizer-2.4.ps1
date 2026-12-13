@@ -4495,14 +4495,19 @@ function Confirm-CWSession($response) {
     Save-CWSession $response
 }
 
-$global:CWWinOptimizerCaptchaState = @{ Token = $null; At = [DateTime]::MinValue }
 $script:CWCaptchaButton = $w.FindName('CWCaptcha')
+$script:CWCaptchaButton.Tag = @{ Token = $null; At = [DateTime]::MinValue; Phase = 'idle' }
+$global:CWWinOptimizerCaptchaState = $script:CWCaptchaButton.Tag
 function script:Stop-CWCaptcha {
     if ($script:CWCaptchaTimer) { $script:CWCaptchaTimer.Stop() }
     if ($script:CWCaptchaListener) { try { $script:CWCaptchaListener.Close() } catch {} }
     $script:CWCaptchaListener = $null
 }
 function script:Reset-CWCaptcha {
+    param([string]$reason = 'initial or new challenge')
+    Write-Host ('[CW CAPTCHA] Reset: ' + $reason)
+    $global:CWWinOptimizerCaptchaState.Phase = 'idle'
+    $script:CWCaptchaButton.IsEnabled = $true
     $global:CWWinOptimizerCaptchaState.Token = $null
     $global:CWWinOptimizerCaptchaState.At = [DateTime]::MinValue
     $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Verify human / CAPTCHA' } else { 'Verificar que soy humano' }
@@ -4510,7 +4515,9 @@ function script:Reset-CWCaptcha {
 }
 $script:CWCaptchaButton.Add_Click({
     Stop-CWCaptcha
-    Reset-CWCaptcha
+    if ($global:CWWinOptimizerCaptchaState.Phase -eq 'verified') { return }
+    Reset-CWCaptcha 'new challenge'
+    $global:CWWinOptimizerCaptchaState.Phase = 'waiting'
     try {
         $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
         $probe.Start()
@@ -4529,15 +4536,15 @@ $script:CWCaptchaButton.Add_Click({
         $script:CWCaptchaTimer.Interval = [TimeSpan]::FromMilliseconds(200)
         $script:CWCaptchaTimer.Add_Tick({
             param($timerSender,$timerEvent)
-            if ($global:CWWinOptimizerCaptchaState.Token) { $timerSender.Stop(); return }
+            if ($global:CWWinOptimizerCaptchaState.Phase -ne 'waiting') { if ($timerSender) { $timerSender.Stop() }; return }
             try {
-                if ([DateTime]::UtcNow -gt $script:CWCaptchaDeadline) { Stop-CWCaptcha; Reset-CWCaptcha; return }
+                if ([DateTime]::UtcNow -gt $script:CWCaptchaDeadline) { Stop-CWCaptcha; Reset-CWCaptcha 'challenge timeout'; return }
                 if (-not $script:CWCaptchaPending.IsCompleted) { return }
                 $ctx = $script:CWCaptchaPending.GetAwaiter().GetResult()
                 $token = $ctx.Request.QueryString['token']
                 $valid = $ctx.Request.HttpMethod -eq 'GET' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $token -and $token.Length -le 2048
                 if ($valid) {
-                    $timerSender.Stop()
+                    $global:CWWinOptimizerCaptchaState.Phase = 'verified'
                     $global:CWWinOptimizerCaptchaState.Token = [string]$token
                     $global:CWWinOptimizerCaptchaState.At = [DateTime]::UtcNow
                 }
@@ -4551,6 +4558,8 @@ $script:CWCaptchaButton.Add_Click({
                 if ($valid) {
                     $global:CWWinOptimizerCaptchaState.Token = $token
                     $global:CWWinOptimizerCaptchaState.At = [DateTime]::UtcNow
+                    Write-Host '[CW CAPTCHA] Callback accepted; token stored.'
+                    $script:CWCaptchaButton.IsEnabled = $false
                     $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Challenge completed' } else { 'Desafio completado' }
                     $script:CWCaptchaButton.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#22C55E')
                     Stop-CWCaptcha
@@ -4570,22 +4579,24 @@ Reset-CWCaptcha
 function Invoke-CWAuth([bool]$signup) {
     if (-not $email.Text.Trim() -or -not $password.Password) { $status.Text = if ($script:Language -eq 'en') { 'Enter your email and password.' } else { 'Ingresá correo y contraseña.' }; return }
     if (-not $global:CWWinOptimizerCaptchaState.Token -or ([DateTime]::UtcNow - $global:CWWinOptimizerCaptchaState.At).TotalSeconds -gt 240) {
-        Reset-CWCaptcha
+        Reset-CWCaptcha 'missing or expired token at sign-in'
         $status.Text = if ($script:Language -eq 'en') { 'Complete CAPTCHA first.' } else { 'Completa primero el CAPTCHA.' }
         return
     }
     $body = @{email=$email.Text.Trim();password=$password.Password;gotrue_meta_security=@{captcha_token=$global:CWWinOptimizerCaptchaState.Token}} | ConvertTo-Json -Depth 4 -Compress
+    Write-Host '[CW CAPTCHA] Sending token to authentication.'
+    $global:CWWinOptimizerCaptchaState.Phase = 'submitted'
     Stop-CWCaptcha
     $global:CWWinOptimizerCaptchaState.Token = $null
     $password.Clear()
     try {
         $endpoint = if ($signup) { '/auth/v1/signup' } else { '/auth/v1/token?grant_type=password' }
         $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
-        if ($signup) { Reset-CWCaptcha; $status.Text = if ($script:Language -eq 'en') { 'Check your email to confirm registration.' } else { 'Revisá tu correo para confirmar el registro.' }; return }
+        if ($signup) { Reset-CWCaptcha 'signup response'; $status.Text = if ($script:Language -eq 'en') { 'Check your email to confirm registration.' } else { 'Revisá tu correo para confirmar el registro.' }; return }
         Confirm-CWSession $response
         Play-CWLoginSound 'success'
         $w.Close()
-    } catch { Reset-CWCaptcha; $script:Token = $null; $status.Text = if ($script:Language -eq 'en') { 'Could not sign in or validate the license.' } else { 'No se pudo iniciar sesión o validar la licencia.' }; Play-CWLoginSound 'error' }
+    } catch { Write-Host '[CW CAPTCHA] Authentication failed.'; Reset-CWCaptcha 'authentication failed'; $script:Token = $null; $status.Text = if ($script:Language -eq 'en') { 'Could not sign in or validate the license.' } else { 'No se pudo iniciar sesión o validar la licencia.' }; Play-CWLoginSound 'error' }
 }
 $login.Add_Click({ Invoke-CWAuth $false })
 $register.Add_Click({ Invoke-CWAuth $true })
