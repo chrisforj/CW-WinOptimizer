@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e46191c8301a26a41935f09ffd94505b2815122d -->
+### **Stop CAPTCHA polling immediately on successful callback and preserve verified indicator during sign-in**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+8 / -3)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e46191c8301a26a41935f09ffd94505b2815122d)
+
 <!-- commit:56c995ddfe47371ce15d500cd19a963bde5233ad -->
 ### **Preserve CAPTCHA callback token across WPF event scopes and report callback errors**
 
