@@ -3770,7 +3770,10 @@ public static class CWNativeNvme {
                                     $exit = $LASTEXITCODE
                                     if ($exit -ne 0) { Write-Log "WinGet ($name): exit code $exit" 'Red' }
                                     if ($exit -eq 0) {
-                                        $historyPath = $script:ProgramHistoryPath
+                                        $historyPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\uninstall-history.json'
+                                        if (-not (Test-Path -LiteralPath $historyPath -PathType Leaf)) {
+                                            throw 'Reinstall completed, but uninstall history file was not found.'
+                                        }
                                         $remaining = @(Get-Content -LiteralPath $historyPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object {
                                             $entryName = ([string]$_.Name -replace '\s+(?:version|v)\s*\d[\d.]*\s*$','').Trim()
                                             if ($entryName -match '^WinRAR(?:\s+(?:(?:\d+(?:[.,]\d+)*|x64|x86|32-bit|64-bit|beta|final|version|v|\([^)]*\))))*$' -or $entryName -match '^WinRAR\s+\([^)]*\)(?:\s+\d+(?:[.,]\d+)*)?$') { $entryName = 'WinRAR' }
