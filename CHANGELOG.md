@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:3c59bea93881c3b40d74fb9e4e39284aabee15fe -->
+### **Replace native language menu with custom Black Gold popup**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+47 / -15)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/3c59bea93881c3b40d74fb9e4e39284aabee15fe)
+
 <!-- commit:0404a081d3a7b7a8770af678980eef3dc40df476 -->
 ### **Fix login language menu event scope and overlapping header controls**
 
