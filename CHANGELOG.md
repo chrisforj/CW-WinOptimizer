@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:dca9a9b44d8014384a9ebd62f81bdad63396c011 -->
+### **Add hCaptcha login callback page using loopback POST**
+
+- `+ docs/hcaptcha-login.html` (+1 / -0)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/dca9a9b44d8014384a9ebd62f81bdad63396c011)
+
 <!-- commit:7c8674223f363be8f9c38dd3dff9809b8f461650 -->
 ### **Add isolated Black Gold hCaptcha challenge test**
 
