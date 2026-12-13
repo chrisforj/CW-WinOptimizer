@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8c7118e6f967f304bec0442d2289614d14ee53b3 -->
+### **Redesign premium page with compact gold cards and selectable monthly annual lifetime preview plans; no payments or version bump**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+13 / -27)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8c7118e6f967f304bec0442d2289614d14ee53b3)
+
 <!-- commit:59f56bf82685548101c364f34634d79f12e0992b -->
 ### **Add PRO subscription preview tab and link from locked feature dialog; payments disabled pending configuration**
 
