@@ -639,6 +639,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0042e32f5b4b83802f44c7abf350a3efff9295b4 -->
+### **Add GeeTest initialization timeout and error diagnostics; test English locale**
+
+- `~ docs/geetest-test.html` (+1 / -1)
+
+- **Fecha:** 2026-12-13
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0042e32f5b4b83802f44c7abf350a3efff9295b4)
+
 <!-- commit:68b7969a8325ed973688a8185bbf3206ed32254c -->
 ### **Add isolated GeeTest v4 visual integration test without changing authentication**
 
