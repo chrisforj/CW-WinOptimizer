@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Update Detection 2.0 (2026-12-14)
+- Compares running source Git blob with manifest in manual and automatic checks; never adopts remote commit as installed.
+- Commit: 9c195ca4758363dca67a33ba57647e7871242684
+
 ## v9.13.10 - Smart Restart Engine 3.0 (2026-12-14)
 - Redundant temporary readiness file and direct closure. Windows testing pending.
 - Commit: 43c7f4b143cdca5117c3b5b98fb381a6bda4de8d
