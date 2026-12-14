@@ -1041,6 +1041,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:6839a0c474af19f957833cb45a9b93b5fcc7040f -->
+### **Smart Update Engine 3.0: raw manifest polling and pinned blob validation**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+15 / -11)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/6839a0c474af19f957833cb45a9b93b5fcc7040f)
+
 <!-- commit:e4d57d5bd8efc38400981cfdb939085b9bbf016b -->
 ### **Document persistent update date**
 
