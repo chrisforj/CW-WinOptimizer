@@ -819,6 +819,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:547f09da205d30392a5b1f707d2deed4b8ec02d9 -->
+### **docs: record refresh icon direction**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/547f09da205d30392a5b1f707d2deed4b8ec02d9)
+
 <!-- commit:6891a3b895a25985a09d4e0aaa47cd82f95f0676 -->
 ### **docs: record temporary music disable**
 
