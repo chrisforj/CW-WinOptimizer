@@ -29,9 +29,9 @@ jobs:
           $out = Join-Path $env:RUNNER_TEMP 'cw-review'
           [void][IO.Directory]::CreateDirectory($out)
           try {
-            & $csc /nologo /target:winexe /platform:x64 "/out:$out\launcher.exe" /reference:System.Windows.Forms.dll "/reference:$([System.Management.Automation.PowerShell].Assembly.Location)" installer/Launcher.cs
+            & $csc /nologo /target:winexe /platform:x64 "/out:$out\launcher.exe" /reference:System.Windows.Forms.dll "/reference:$([System.Management.Automation.PowerShell].Assembly.Location)" "$(Join-Path $PWD 'installer\Launcher.cs')"
             if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed' }
-            & $csc /nologo /target:winexe /platform:x64 "/out:$out\updater.exe" /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll installer/BetaUpdater.cs
+            & $csc /nologo /target:winexe /platform:x64 "/out:$out\updater.exe" /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "$(Join-Path $PWD 'installer\BetaUpdater.cs')"
             if ($LASTEXITCODE -ne 0) { throw 'Updater compilation failed' }
             Write-Host 'Compile-only checks passed; no Setup created or published.'
           } finally {
