@@ -1,3 +1,8 @@
+## v9.13.10 - CW Native Launcher 2.0 (2026-12-14)
+- Identidad de barra de tareas CWTech.CWWinOptimizer compartida por motor instalado, lanzador y accesos directos; icono CW en login.
+- Conserva PowerShell como motor interno, actualizador y datos. Reinstalar Setup para renovar accesos directos; comprobacion visual de barra de tareas pendiente.
+- Commit: b0afb0b4c7ff0637d71bb1badbd1f222c23c177e
+
 ## v9.13.10 - CW Smart Installer 1.0 (2026-12-14)
 - Agrega proyecto Inno Setup, lanzador EXE local sin consola visible, accesos directos, desinstalador y compilacion de prueba en GitHub Actions.
 - Adapta el actualizador instalado para validar el motor y sustituirlo de forma atomica en Program Files tras confirmar la nueva ventana. Mantiene modo portable y datos existentes.
