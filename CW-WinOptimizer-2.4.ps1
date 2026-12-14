@@ -637,6 +637,11 @@ function Invoke-UninstallAllBloat {
 
 # Icono CW original embebido desde el logo proporcionado por el usuario.
 $script:IconPath = Join-Path $script:ConfigDir 'CW-WinOptimizer.ico'
+# The installed Setup ships the validated transparent icon separately from the legacy cache.
+if ($script:CWInstalledEngine) {
+    $installedIcon = Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($script:CWInstalledEngine))) 'CW-WinOptimizer.ico'
+    if ([IO.File]::Exists($installedIcon)) { $script:IconPath = $installedIcon }
+}
 $script:LogoPath = Join-Path $script:ConfigDir 'CW-WinOptimizer-logo.png'
 try {
     if (-not (Test-Path -LiteralPath $script:IconPath)) {
@@ -653,6 +658,14 @@ iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8
     }
 } catch {
     Write-Log "No se pudieron preparar los recursos visuales: $($_.Exception.Message)" 'Yellow'
+}
+# Reuse the native multi-size ICO decoder so WPF can select the appropriate DPI frame.
+function script:Get-CWWindowIcon {
+    $decoder = [Windows.Media.Imaging.IconBitmapDecoder]::new([Uri]$script:IconPath,[Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,[Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+    if ($decoder.Frames.Count -eq 0) { throw 'CW icon has no frames' }
+    $frame = $decoder.Frames | Sort-Object { [Math]::Abs($_.PixelWidth - 32) } | Select-Object -First 1
+    if ($frame.CanFreeze) { $frame.Freeze() }
+    return $frame
 }
 
 # -----------------------------------------------------------------------------
@@ -2189,7 +2202,7 @@ function Build-GUI {
     $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CW WinUtil-Optimizer v$($script:Version) - Windows 11"
+        Title="CW-WinOptimizer"
         Height="850" Width="1180" MinHeight="540" MinWidth="1000" WindowState="Maximized" WindowStartupLocation="CenterScreen"
         Background="#101010">
   <Window.Resources>
@@ -2616,7 +2629,7 @@ function Build-GUI {
     Set-CWStartupStage 50 'Ventana base preparada...' 'Base window ready...'
     if (Test-Path -LiteralPath $script:IconPath) {
         try {
-            $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$script:IconPath)
+            $window.Icon = Get-CWWindowIcon
         } catch { Write-Log "No se pudo cargar el icono: $($_.Exception.Message)" 'Yellow' }
     }
     if (Test-Path -LiteralPath $script:LogoPath) {
@@ -6121,7 +6134,7 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 $w = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 Add-CWGoldScrollResources $w
 if (Test-Path -LiteralPath $script:IconPath) {
-    try { $w.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri]$script:IconPath) } catch { Write-Warning ('Login icon: ' + $_.Exception.Message) }
+    try { $w.Icon = Get-CWWindowIcon } catch { Write-Warning ('Login icon: ' + $_.Exception.Message) }
 }
 $w.FindName('CloseLogin').Add_Click({ $w.Close() })
 
@@ -6549,7 +6562,7 @@ try {
     if ($script:CWStartupWindow) { $script:CWStartupWindow.Close() }
     throw
 }
-$window.Title = $window.Title + ' | ' + $script:CWVerifiedPlan
+$window.Title = 'CW-WinOptimizer | ' + $script:CWVerifiedPlan
 $badge = $window.FindName('CWLicenseBadge')
 $badgeText = $window.FindName('CWLicenseBadgeText')
 if ($badge -and $badgeText -and $script:CWVerifiedPlan -eq 'FREE') {

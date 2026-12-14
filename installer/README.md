@@ -19,3 +19,6 @@ El build genera un ICO multirresolucion con transparencia real a partir del logo
 
 ## IconFix
 El Setup y el lanzador usan iconos DIB de 32 bits con mascara AND para resoluciones pequenas y PNG para 256px. Se comprueba el icono extraido de cada EXE en tamanos pequeno y grande sobre fondo blanco. El nuevo archivo se llama CW-WinOptimizer-Setup-IconFix.exe para distinguirlo de la descarga previa y evitar reutilizar su nombre en la cache de Explorer. SHA256 se mantiene como archivo de texto de integridad.
+
+## Identidad visual de la ventana
+El Setup instala el ICO transparente en Program Files. El motor instalado usa ese recurso para login y ventana principal en lugar del ICO antiguo de ProgramData, con seleccion de fotograma WPF de 32px y soporte multirresolucion. El titulo se simplifica a CW-WinOptimizer | FREE o PRO. Se debe instalar el nuevo Setup para recibir el recurso ICO; el portable conserva su recurso previo.

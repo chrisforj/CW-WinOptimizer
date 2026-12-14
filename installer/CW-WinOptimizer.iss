@@ -38,6 +38,7 @@ english.LaunchApp=Launch CW-WinOptimizer
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 [Files]
 Source: "build\CW-WinOptimizer.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "build\CW-WinOptimizer.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\CW-WinOptimizer-2.4.ps1"; DestDir: "{app}\engine"; Flags: ignoreversion
 [Icons]
 Name: "{group}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer.exe"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
