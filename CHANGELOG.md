@@ -959,6 +959,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:95a70aa6e14420ed33261b956b703beb7f470ec7 -->
+### **Rebuild universal detection from pre-regression script without duplicated application body**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+1 / -4111)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/95a70aa6e14420ed33261b956b703beb7f470ec7)
+
 <!-- commit:15efbfe0a4539abe0799d33cd6cd7ca775a02ce8 -->
 ### **Repair truncated universal detection block and PowerShell syntax**
 
