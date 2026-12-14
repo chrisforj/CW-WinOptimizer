@@ -1152,6 +1152,19 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0824c0d37f70e006d2ee95ab052ba6d6da2bdcad -->
+### **Verify transparent Explorer and Properties icons in compiled Setup and launcher (v9.13.10)**
+
+- `~ .github/workflows/build-installer.yml` (+1 / -1)
+- `~ installer/CW-WinOptimizer.iss` (+1 / -1)
+- `~ installer/README.md` (+3 / -0)
+- `~ installer/TransparentIcon.cs` (+58 / -1)
+- `~ installer/build.ps1` (+4 / -2)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 5
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0824c0d37f70e006d2ee95ab052ba6d6da2bdcad)
+
 <!-- commit:6d3fb5e6da8cd29b0fed044a73b44ea0bf77397b -->
 ### **Document transparent installer icon (EN)**
 
