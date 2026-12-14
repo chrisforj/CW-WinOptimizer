@@ -1,3 +1,8 @@
+## v9.13.10 - Smart System Tray 2.1 / Window State Fix (2026-12-14)
+- Preserves window size, position and maximized state when selecting tray actions; restores the last non-minimized state when reopening.
+- Retains taskbar access, Black & Gold design and current version. Windows WPF testing pending.
+- Commit: c2e3e7251ca71f0a2ca62fa0978d088370bae083
+
 ## v9.13.10 - Smart System Tray 2.0 (2026-12-14)
 - Smart System Tray 2.0: custom Black & Gold WPF menu with header, status dot, icons, hover and native fallback.
 - Commit: cbf07520ef133aca6a77108a8537f89d2133e98a
