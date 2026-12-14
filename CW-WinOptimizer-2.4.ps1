@@ -2923,7 +2923,7 @@ public static class CWNativeNvme {
                 $pulse.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(650))
                 $pulse.AutoReverse = $true
                 $pulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-                $liveBadge.BeginAnimation([Windows.UIElement]::OpacityProperty,$pulse)
+                $glow.BeginAnimation([Windows.Media.Effects.DropShadowEffect]::OpacityProperty,$pulse)
                 $liveBadge.Tag = 'CWDebloatDynamic'
                 [Windows.Controls.DockPanel]::SetDock($liveBadge,'Right')
                 [void]$liveHeader.Children.Add($liveBadge)
