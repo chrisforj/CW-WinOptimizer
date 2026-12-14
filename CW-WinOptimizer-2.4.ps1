@@ -5021,7 +5021,8 @@ if (-not $script:CWVerifiedPlan) { return }
       <TextBlock Text="¡Bienvenido a CW TECH!" FontSize="19" FontWeight="SemiBold" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,8,0,12"/>
       <Border x:Name="WelcomePlanBadge" Background="#292013" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="5" Padding="14,3" HorizontalAlignment="Center"><TextBlock x:Name="WelcomePlan" Foreground="#EFCA70" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center"/></Border>
       <TextBlock Text="Autenticación exitosa" Foreground="#22C55E" HorizontalAlignment="Center" Margin="0,5,0,0"/>
-      <TextBlock Text="Iniciando CW-WinOptimizer..." Foreground="#DDDDDD" HorizontalAlignment="Center" Margin="0,5,0,8"/>
+      <TextBlock Text="SMART STARTUP ENGINE" Foreground="#D4AF37" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,4"/>
+      <TextBlock x:Name="WelcomeStage" Text="Iniciando CW-WinOptimizer..." Foreground="#DDDDDD" HorizontalAlignment="Center" Margin="0,5,0,8"/>
       <ProgressBar x:Name="WelcomeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#353535" BorderThickness="0"/>
     </StackPanel>
   </Border>
@@ -5041,27 +5042,31 @@ try {
         $cwPlanText.Foreground = $cwBrush.ConvertFromString('#CCCCCC')
     }
     $cwProgress = $cwWelcome.FindName('WelcomeProgress')
-    $cwAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
-    $cwAnimation.From = 0
-    $cwAnimation.To = 100
-    $cwAnimation.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(1500))
-    $cwWelcome.Add_ContentRendered({
-        $cwProgress.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty, $cwAnimation)
-    })
-    $cwTimer = [Windows.Threading.DispatcherTimer]::new()
-    $cwTimer.Interval = [TimeSpan]::FromMilliseconds(1700)
-    $cwTimer.Add_Tick({ $cwTimer.Stop(); $cwWelcome.Close() })
-    $cwWelcome.Add_Closed({ $cwTimer.Stop() })
-    $cwTimer.Start()
-    [void]$cwWelcome.ShowDialog()
+    $script:CWStartupWindow = $cwWelcome
+    $script:CWStartupProgress = $cwProgress
+    $script:CWStartupStage = $cwWelcome.FindName('WelcomeStage')
+    $cwWelcome.Show()
 } catch {
-    if ($cwTimer) { $cwTimer.Stop() }
-    Write-Warning 'Welcome animation unavailable; continuing startup.'
+    Write-Warning 'Welcome window unavailable; continuing startup.'
 }
-
-
-$script:Catalog = Get-Catalog
-$window = Build-GUI
+function script:Set-CWStartupStage {
+    param([int]$Percent,[string]$Spanish,[string]$English)
+    if ($script:CWStartupProgress -and $script:CWStartupStage) {
+        $script:CWStartupProgress.Value = $Percent
+        $script:CWStartupStage.Text = if ($script:Language -eq 'en') { $English } else { $Spanish }
+        $script:CWStartupWindow.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Render)
+    }
+}
+Set-CWStartupStage 20 'Autenticacion verificada' 'Authentication verified'
+try {
+    $script:Catalog = Get-Catalog
+    Set-CWStartupStage 45 'Catalogo preparado; construyendo interfaz...' 'Catalog ready; building interface...'
+    $window = Build-GUI
+    Set-CWStartupStage 85 'Interfaz preparada; finalizando inicio...' 'Interface ready; finalizing startup...'
+} catch {
+    if ($script:CWStartupWindow) { $script:CWStartupWindow.Close() }
+    throw
+}
 $window.Title = $window.Title + ' | ' + $script:CWVerifiedPlan
 $badge = $window.FindName('CWLicenseBadge')
 $badgeText = $window.FindName('CWLicenseBadgeText')
@@ -5256,5 +5261,18 @@ $window.Add_Closing({
         if ([Windows.MessageBox]::Show('Cerrar CW-WinOptimizer?','CW TECH','YesNo','Question') -eq 'Yes') { $e.Cancel = $false }
     }
 })
-if ($script:CWVerifiedPlan -eq 'PRO' -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) { Update-CWDiagnostics }
-$window.ShowDialog() | Out-Null
+$window.Add_ContentRendered({
+    if ($script:CWStartupWindow) {
+        Set-CWStartupStage 100 'Inicio completado' 'Startup complete'
+        $script:CWStartupWindow.Close()
+        $script:CWStartupWindow = $null
+        $script:CWStartupProgress = $null
+        $script:CWStartupStage = $null
+    }
+    if ($script:CWVerifiedPlan -eq 'PRO' -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
+        [void]$window.Dispatcher.BeginInvoke([Action]{ Update-CWDiagnostics },[Windows.Threading.DispatcherPriority]::Background)
+    }
+})
+try { $window.ShowDialog() | Out-Null } finally {
+    if ($script:CWStartupWindow) { $script:CWStartupWindow.Close(); $script:CWStartupWindow = $null }
+}
