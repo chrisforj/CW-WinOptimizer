@@ -1129,6 +1129,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:aa59df1e6c4a1f1eb6bc5731229574b308dc8b92 -->
+### **Refresh update manifest for Smart Benchmark (v9.13.10)**
+
+- `~ update-manifest.json` (+3 / -3)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/aa59df1e6c4a1f1eb6bc5731229574b308dc8b92)
+
 <!-- commit:e5589de81019df46d337385e96aa6e759d4f64c5 -->
 ### **Document Smart Performance Monitor and benchmark (EN)**
 
