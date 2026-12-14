@@ -1,3 +1,8 @@
+## v9.13.10 - Smart System Tray 1.0 (2026-12-14)
+- Minimiza a bandeja, restaura con doble clic y ofrece menu oscuro/dorado ES/EN con accesos y cierre normal. Reutiliza logo transparente existente con respaldo de icono generico.
+- Conserva temporizador de actualizaciones; menu nativo WinForms, sin borde neon personalizado. Pruebas Windows pendientes.
+- Commit: 00c4c11752d693aa87968ac0c1d1d89d0a07b350
+
 ## v9.13.10 - Live Download UI (2026-12-14)
 - Panel Black & Gold durante descarga, porcentaje grande, indicador LIVE, tamaño, velocidad, ETA y cinco etapas reales; sin simulador. Prueba visual WPF pendiente.
 - Commit: e9e57dbd4dd091f4ab564ec72721e66d2255554c
