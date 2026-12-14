@@ -3807,7 +3807,8 @@ public static class CWNativeNvme {
           <Button x:Name="CWChangesHistory" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D" Padding="8,5" Margin="0,8,0,0" IsEnabled="False"/>
         </StackPanel>
       </Border>
-      <ProgressBar x:Name="UpdateProgress" Height="7" Margin="0,16,0,0" Foreground="#D4AF37" Background="#333333" Visibility="Collapsed" IsIndeterminate="True"/>
+      <ProgressBar x:Name="UpdateProgress" Height="9" Margin="0,16,0,0" Foreground="#D4AF37" Background="#333333" Visibility="Collapsed" IsIndeterminate="True"><ProgressBar.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="8" ShadowDepth="0" Opacity="0.4"/></ProgressBar.Effect></ProgressBar>
+      <TextBlock x:Name="UpdateMetrics" Foreground="#D4AF37" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
       <Button x:Name="OpenRelease" Background="#D4AF37" Foreground="#141414" BorderBrush="#D4AF37" FontWeight="SemiBold" Margin="0,20,0,0"/>
       <Button x:Name="CloseUpdate" Background="#292929" Foreground="#F4F4F4" BorderBrush="#80651D" Margin="0,8,0,0" IsCancel="True"/>
       <TextBlock x:Name="IntegrityLabel" Foreground="#AAAAAA" FontSize="11" HorizontalAlignment="Center" Margin="0,14,0,0"/>
@@ -3951,7 +3952,10 @@ public static class CWNativeNvme {
                 $progress.IsIndeterminate = $false
                 $progress.Maximum = 100
                 $progress.Value = 0
-                $shared = [hashtable]::Synchronized(@{Percent=0;Stage='connect';File=$null})
+                $metrics = $dialog.FindName('UpdateMetrics')
+                $metrics.Visibility = 'Visible'
+                $metrics.Text = ''
+                $shared = [hashtable]::Synchronized(@{Percent=0;Stage='connect';File=$null;Received=0L;Total=$targetSize;Rate=0.0})
                 $worker = [PowerShell]::Create()
                 [void]$worker.AddScript({
                     param($targetCommit,$configDir,$shared,$targetBlob,$targetSize)
@@ -3972,16 +3976,20 @@ public static class CWNativeNvme {
                         $stream = $response.GetResponseStream()
                         $file = [IO.File]::Create($tempFile)
                         try {
-                            $buffer = New-Object byte[] 16384
+                            $buffer = New-Object byte[] 4096
+                            $downloadClock = [Diagnostics.Stopwatch]::StartNew()
                             $received = 0L
                             $total = [long]$meta.size
                             while (($count = $stream.Read($buffer,0,$buffer.Length)) -gt 0) {
                                 $file.Write($buffer,0,$count)
                                 $received += $count
-                                if ($total -gt 0) { $shared.Percent = [Math]::Min(100,[int][Math]::Floor(100.0*$received/$total)) }
+                                $shared.Received = $received
+                                $shared.Rate = $received / [Math]::Max(0.001,$downloadClock.Elapsed.TotalSeconds)
+                                if ($total -gt 0) { $shared.Percent = [Math]::Min(99,[int][Math]::Floor(100.0*$received/$total)) }
                             }
                         } finally { $file.Dispose(); $stream.Dispose() }
                     } finally { $response.Dispose() }
+                    if ($shared.Received -ne $targetSize) { throw 'Downloaded size mismatch' }
                     $shared.Percent = 100
                     $shared.Stage = 'validate'
                     $bytes = [IO.File]::ReadAllBytes($tempFile)
@@ -4006,6 +4014,15 @@ public static class CWNativeNvme {
                 $timer.Add_Tick({
                     $en = $script:Language -eq 'en'
                     $progress.Value = $shared.Percent
+                    $receivedNow = [long]$shared.Received
+                    $totalNow = [long]$shared.Total
+                    $rateNow = [double]$shared.Rate
+                    $unit = if ($totalNow -ge 1MB) { 'MB' } else { 'KB' }
+                    $scale = if ($unit -eq 'MB') { 1MB } else { 1KB }
+                    $rateText = if ($rateNow -ge 1MB) { '{0:N1} MB/s' -f ($rateNow / 1MB) } else { '{0:N1} KB/s' -f ($rateNow / 1KB) }
+                    $eta = if ($rateNow -gt 0) { '{0:N0} s' -f [Math]::Ceiling([Math]::Max(0,$totalNow-$receivedNow)/$rateNow) } else { '--' }
+                    $sizeText = '{0:N1} / {1:N1} {2}' -f ($receivedNow/$scale),($totalNow/$scale),$unit
+                    $metrics.Text = if ($shared.Stage -eq 'download') { if ($en) { "$sizeText | $rateText | ETA: $eta" } else { "$sizeText | $rateText | Restante: $eta" } } elseif ($shared.Percent -eq 100) { "100% | $sizeText" } else { $sizeText }
                     $status.Text = switch ($shared.Stage) {
                         'connect' { if ($en) {'Connecting to GitHub...'} else {'Conectando con GitHub...'} }
                         'download' { if ($en) {"Downloading... $($shared.Percent)%"} else {"Descargando... $($shared.Percent)%"} }
