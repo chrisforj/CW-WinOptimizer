@@ -1633,7 +1633,7 @@ function Start-CWSizeScan {
     param($OnlyRow)
 
     if ($script:CWSizeWorker) { return }
-    $pending=if ($OnlyRow) {@($OnlyRow)} else {@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB -or $_.DateSort -eq [datetime]::MinValue })}
+    $pending=if ($OnlyRow) {@($OnlyRow)} else {@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB -or $_.DateSort -eq [datetime]::MinValue -or -not $_.InstallLocation -or -not (Test-Path -LiteralPath $_.InstallLocation -PathType Container -ErrorAction SilentlyContinue) })}
     if (-not $pending.Count) { return }
     $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$false
     $script:MainWindow.FindName('CWSizeStatus').Text=if ($script:Language -eq 'en') {'Scanning...'} else {'Calculando...'}
@@ -1678,16 +1678,16 @@ function Start-CWSizeScan {
                         $overlap=$false
                         foreach ($prior in $seen.Keys) { if ($q -eq $prior -or $q.StartsWith($prior+'\',[StringComparison]::OrdinalIgnoreCase) -or $prior.StartsWith($q+'\',[StringComparison]::OrdinalIgnoreCase)) { $overlap=$true; break } }
                         if ($row.Name -eq 'Steam' -and -not (Test-Path -LiteralPath (Join-Path $q 'steam.exe') -PathType Leaf)) { continue }
-                        if ($overlap -and $row.Name -ne 'Steam' -and $row.DateSort -ne [datetime]::MinValue) { continue }
                         $p=$q; break
                     } catch {}
                 }
                 if (-not $p) { continue }
+                [pscustomobject]@{Key=$row.RegistryPath; DetectedPath=$p; MB=$null}
                 if ($row.DateSort -eq [datetime]::MinValue) {
                     $created=(Get-Item -LiteralPath $p -ErrorAction Stop).CreationTime
                     if ($created.Year -ge 1995 -and $created -le [datetime]::Now) { [pscustomobject]@{Key=$row.RegistryPath; DateEstimate=$created; MB=$null} }
                 }
-                if ($null -ne $row.SizeMB) { continue }
+                if ($null -ne $row.SizeMB -or $overlap) { continue }
                 $stack=[Collections.Generic.Stack[string]]::new(); $stack.Push($p)
                 $bytes=0L; $count=0; $deadline=[datetime]::UtcNow.AddSeconds(12)
                 while($stack.Count) {
@@ -1715,6 +1715,7 @@ function Start-CWSizeScan {
             foreach($result in $script:CWSizeWorker.EndInvoke($script:CWSizeAsync)) {
                 $row=$script:InstalledPrograms | Where-Object RegistryPath -eq $result.Key | Select-Object -First 1
                 if ($row) {
+                    if ($result.DetectedPath -and (-not $row.InstallLocation -or -not (Test-Path -LiteralPath $row.InstallLocation -PathType Container -ErrorAction SilentlyContinue))) { $row.InstallLocation=$result.DetectedPath }
                     if ($result.DateEstimate -and $row.DateSort -eq [datetime]::MinValue) {
                         $row.DateSort=$result.DateEstimate
                         $row.Date=$result.DateEstimate.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture)
@@ -4274,6 +4275,10 @@ public static class CWNativeNvme {
         $sender.SelectedItem=$row
         Update-CWPathPanel
         $target=$script:MainWindow.FindName($tag.Substring(9))
+        if ($tag -eq 'CWInline:CWPathOpen' -and (-not $target -or -not $target.IsEnabled)) {
+            $msg=if ($script:Language -eq 'en') {'Installation folder not found. Use Locate to select it.'} else {'No se encontró la carpeta de instalación. Usá Localizar para seleccionarla.'}
+            [void][System.Windows.MessageBox]::Show($msg)
+        }
         if ($target -and $target.IsEnabled) {
             $target.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
             $sender.Items.Refresh()
