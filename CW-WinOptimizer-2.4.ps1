@@ -3618,29 +3618,26 @@ public static class CWNativeNvme {
             $offer = $false
             $url = 'https://github.com/chrisforj/CW-WinOptimizer/releases'
             $accent = '#D4AF37'
+            $commit = $null
             try {
-                $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/releases/latest' -Headers @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'} -TimeoutSec 8 -ErrorAction Stop
-                $tag = [string]$release.tag_name
-                if ($tag -notmatch '^v?(\d+\.\d+(\.\d+){0,2})$') { throw 'Invalid release version' }
-                $remote = $tag
-                $latest = [version]$Matches[1]
-                $current = [version]$script:Version
-                if ($latest -gt $current) {
-                    $headline = if ($en) { 'Update available' } else { 'Actualizacion disponible' }
-                    $detail = if ($en) { 'Open GitHub to download the new release.' } else { 'Abre GitHub para descargar la nueva version.' }
-                    $offer = $true
-                    $url += '/latest'
-                } else {
+                $headers = @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'}
+                $commits = @(Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/commits?sha=main&path=CW-WinOptimizer-2.4.ps1&per_page=1' -Headers $headers -TimeoutSec 15 -ErrorAction Stop)
+                $commit = [string]$commits[0].sha
+                if ($commit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit' }
+                $remote = $commit.Substring(0,12)
+                $headline = if ($en) { 'Update available' } else { 'Actualizacion disponible' }
+                $detail = if ($en) { 'Download and validate the latest script, then restart.' } else { 'Descarga y valida el ultimo archivo y reinicia el programa.' }
+                $offer = $true
+                if ($env:CW_RUNNING_COMMIT -eq $commit) {
                     $headline = if ($en) { 'You are up to date!' } else { 'Tu programa esta actualizado!' }
-                    $detail = if ($en) { 'No newer stable release is available.' } else { 'No hay una version estable mas reciente.' }
+                    $detail = if ($en) { 'Latest script commit is running.' } else { 'Estas ejecutando el ultimo commit del programa.' }
                     $accent = '#65C99A'
+                    $offer = $false
                 }
             } catch {
-                $notFound = $false
-                try { $notFound = ([int]$_.Exception.Response.StatusCode -eq 404) } catch {}
-                $headline = if ($notFound) { if ($en) { 'No stable release yet' } else { 'Sin version estable publicada' } } else { if ($en) { 'Unable to check updates' } else { 'No se pudo consultar GitHub' } }
-                $detail = if ($en) { 'Visit GitHub Releases for more information.' } else { 'Consulta GitHub Releases para mas informacion.' }
-                $offer = $true
+                $headline = if ($en) { 'Unable to check updates' } else { 'No se pudo consultar GitHub' }
+                $detail = $_.Exception.Message
+                $offer = $false
             }
             [xml]$updateXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer Update" Width="460" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="#141414" Foreground="#F4F4F4" FontFamily="Segoe UI">
@@ -3654,7 +3651,7 @@ public static class CWNativeNvme {
         <StackPanel>
           <TextBlock x:Name="InstalledLabel" Margin="0,0,0,6"/>
           <TextBlock x:Name="LatestLabel"/>
-          <TextBlock Text="GitHub / Stable" Foreground="#D4AF37" Margin="0,10,0,0"/>
+          <TextBlock Text="GitHub / main" Foreground="#D4AF37" Margin="0,10,0,0"/>
         </StackPanel>
       </Border>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
@@ -3672,11 +3669,45 @@ public static class CWNativeNvme {
             $dialog.FindName('UpdateHeadline').Foreground = $accent
             $dialog.FindName('UpdateDetail').Text = $detail
             $dialog.FindName('InstalledLabel').Text = if ($en) { "Installed: $installed" } else { "Version instalada: $installed" }
-            $dialog.FindName('LatestLabel').Text = if ($en) { "Latest: $remote" } else { "Ultima version: $remote" }
+            $dialog.FindName('LatestLabel').Text = if ($en) { "Latest commit: $remote" } else { "Ultimo commit: $remote" }
             $open = $dialog.FindName('OpenRelease')
-            $open.Content = if ($en) { 'Open GitHub' } else { 'Abrir GitHub' }
-            $open.Tag = $url
-            $open.Add_Click({ param($sender,$e) Start-Process ([string]$sender.Tag) })
+            $open.Content = if ($en) { 'Update and restart' } else { 'Actualizar y reiniciar' }
+            $open.Tag = $commit
+            $open.Add_Click({
+                param($sender,$e)
+                $sender.IsEnabled = $false
+                $dialog = [System.Windows.Window]::GetWindow($sender)
+                $status = $dialog.FindName('UpdateDetail')
+                $status.Text = 'Downloading / Descargando...'
+                $dialog.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::Render)
+                $targetCommit = [string]$sender.Tag
+                $tempFile = $null
+                try {
+                    if ($targetCommit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit' }
+                    $headers = @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'}
+                    $meta = Invoke-RestMethod -Uri ("https://api.github.com/repos/chrisforj/CW-WinOptimizer/contents/CW-WinOptimizer-2.4.ps1?ref=" + $targetCommit) -Headers $headers -TimeoutSec 20 -ErrorAction Stop
+                    $dir = Join-Path $script:ConfigDir 'Updates'
+                    [void](New-Item -ItemType Directory -Path $dir -Force -ErrorAction Stop)
+                    $tempFile = Join-Path $dir ([guid]::NewGuid().ToString() + '.ps1')
+                    Invoke-WebRequest -UseBasicParsing -Uri ("https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/" + $targetCommit + "/CW-WinOptimizer-2.4.ps1") -OutFile $tempFile -TimeoutSec 45 -ErrorAction Stop
+                    $bytes = [IO.File]::ReadAllBytes($tempFile)
+                    $prefix = [Text.Encoding]::ASCII.GetBytes("blob $($bytes.Length)" + [char]0)
+                    $sha = [Security.Cryptography.SHA1]::Create()
+                    try { $actual = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $bytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
+                    if ($actual -ne [string]$meta.sha) { throw 'GitHub blob integrity mismatch' }
+                    $tokens = $null; $parseErrors = $null
+                    [void][System.Management.Automation.Language.Parser]::ParseFile($tempFile,[ref]$tokens,[ref]$parseErrors)
+                    if ($parseErrors.Count -gt 0) { throw ('PowerShell syntax error: ' + $parseErrors[0].Message) }
+                    $env:CW_RUNNING_COMMIT = $targetCommit
+                    $args = '-NoProfile -WindowStyle Hidden -File "' + $tempFile + '"'
+                    Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $args -WindowStyle Hidden -ErrorAction Stop
+                    $dialog.Close()
+                    $script:MainWindow.Close()
+                } catch {
+                    $status.Text = $_.Exception.Message
+                    $sender.IsEnabled = $true
+                }
+            })
             if (-not $offer) { $open.Visibility = 'Collapsed' }
             $close = $dialog.FindName('CloseUpdate')
             $close.Content = if ($en) { 'OK' } else { 'Aceptar' }
