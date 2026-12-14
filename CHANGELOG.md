@@ -1,3 +1,7 @@
+## v9.13.10 - Panel Smart Language Detection
+- Agrega panel en Configuracion con selector ES/EN/auto, idioma detectado, formato regional, fuente y boton de redeteccion. Conserva guardado automatico. Prueba Windows pendiente.
+- Commit: 0347e0257995e4c310e664e1b373777403a3b328
+
 ## v9.13.10 - Correccion idioma automatico
 - Separa idioma de formato regional y traduce controles logicos de pestanas; evita modificar texto de entrada. Validacion Windows pendiente.
 - Commit: eeb821128e0269d3f7d10e1e04ada15f4a6a5db9
