@@ -1,4 +1,9 @@
 
+## v9.13.10 - Musica desactivada temporalmente
+- Oculta reproductor y omite inicializacion, descarga y reproduccion musical mediante interruptor interno.
+- Conserva codigo y recursos para reactivacion futura. Pendiente prueba Windows.
+- Commit: 75bce38173c5bfe71a341bc1e468a096005974c9
+
 ## v9.13.10 - Correccion de actualizacion SMART
 - Lecturas parciales con filas nuevas no se marcan como fallo total; errores de proveedores quedan en log.
 - Icono de dimensiones fijas; evita reiniciar animacion al renderizar tarjetas.
