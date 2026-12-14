@@ -1,4 +1,8 @@
 
+## v9.13.10 - Centrado geometrico del spinner
+- Arco vectorial de tres cuartos con radio uniforme y eje explicito (10,10). Pendiente prueba visual Windows.
+- Commit: 340b8f270b2f58fa5674aa9a967636ab156df288
+
 ## v9.13.10 - Spinner circular de lectura
 - Flecha fija en reposo, arco abierto giratorio durante lectura y confirmacion verde al completar. Pendiente prueba visual Windows.
 - Commit: a40d3232a6604034971642be237fb4af3e8a3dac
