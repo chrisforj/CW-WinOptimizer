@@ -1,0 +1,39 @@
+name: Native Beta security review - compile only
+on:
+  push:
+    branches: [native-beta-security-review]
+    paths: ['.github/workflows/native-beta-security-compile.yml', 'installer/**', 'CW-WinOptimizer-2.4.ps1']
+permissions:
+  contents: read
+jobs:
+  compile-review:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Parse PowerShell without executing application
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tokens = $null; $errors = $null
+          [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'CW-WinOptimizer-2.4.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { $errors | ForEach-Object { Write-Host $_.Message }; throw 'Syntax validation failed' }
+          Write-Host 'PowerShell parse passed'
+      - name: Compile native components without executing or publishing them
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'cw-review'
+          [void][IO.Directory]::CreateDirectory($out)
+          try {
+            & $csc /nologo /target:winexe /platform:x64 "/out:$out\launcher.exe" /reference:System.Windows.Forms.dll "/reference:$([System.Management.Automation.PowerShell].Assembly.Location)" installer/Launcher.cs
+            if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed' }
+            & $csc /nologo /target:winexe /platform:x64 "/out:$out\updater.exe" /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll installer/BetaUpdater.cs
+            if ($LASTEXITCODE -ne 0) { throw 'Updater compilation failed' }
+            Write-Host 'Compile-only checks passed; no Setup created or published.'
+          } finally {
+            Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
+          }
