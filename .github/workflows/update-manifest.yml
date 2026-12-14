@@ -1,0 +1,33 @@
+name: Publish update manifest
+on:
+  push:
+    branches: [main]
+    paths: [CW-WinOptimizer-2.4.ps1]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cw-update-manifest
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Publish manifest
+        run: |
+          set -euo pipefail
+          file=CW-WinOptimizer-2.4.ps1
+          commit=$(git log -1 --format=%H -- "$file")
+          blob=$(git rev-parse "$commit:$file")
+          size=$(git cat-file -s "$blob")
+          jq -n --arg commit "$commit" --arg blob "$blob" --argjson size "$size" '{commit:$commit,blob:$blob,size:$size}' > update-manifest.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add update-manifest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Refresh update manifest'
+          git push origin HEAD:main
