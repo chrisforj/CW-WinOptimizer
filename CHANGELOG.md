@@ -1,4 +1,10 @@
 
+## v9.13.10 - Discos y cierre
+- Estado de inventario vacio bilingue con opcion de reintentar; protege estado dinamico de traduccion general.
+- Detiene temporizadores adicionales antes de despedida; conserva limpieza de recursos.
+- Pendiente prueba Windows y medicion del cierre.
+- Commit: dcdbce3340a7e6185cc26e1d9c746442abe383c7
+
 ## v9.13.10 - Inventario Debloat
 - Cuenta identidades AppX unicas del catalogo contra paquetes del usuario actual.
 - Conserva ultima lectura valida ante errores y al navegar; N/D si no hay lectura valida.
