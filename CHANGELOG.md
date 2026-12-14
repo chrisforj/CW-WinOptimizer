@@ -1,3 +1,9 @@
+## v9.13.13 - Native Beta Language Switch Fix (2026-12-14)
+- Solo Native Engine 3.0 Beta: eventos de idioma WPF sin modulos de cierre dinamico, con contexto en el control, proteccion de reentrada, manejo de excepciones y registro local Diagnostics/language-switch.log.
+- Click alterna ES/EN; mantener pulsado y soltar, o click derecho, abre menu de idioma. Conserva modo automatico, traducciones y preferencia guardada.
+- Evita layout forzado durante evento y aisla actualizaciones de paneles. Actualiza version de motor y Setup Beta; main no modificado. Prueba interactiva pendiente.
+- Commit: 97a07293e0fe02160e32cd1c7d2aaaf91d0a46ab
+
 ## v9.13.12 - Smart Sensor Engine 2.0 (2026-12-14)
 - Agrega consultas de solo lectura a WMI/ACPI en segundo plano, sondas Win32 con identificacion explicita CPU y proveedor AIDA64 WMI solo si ya esta activo; conserva sensores LibreHardwareMonitor/OpenHardwareMonitor existentes.
 - Elimina solicitud y boton de instalacion de PawnIO. No instala controladores. Identifica fuente de lectura y separa zonas termicas de temperaturas CPU, sin valores inventados. La disponibilidad depende del hardware y sus proveedores.
