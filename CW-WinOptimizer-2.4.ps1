@@ -1678,12 +1678,12 @@ function Start-CWSizeScan {
                         $overlap=$false
                         foreach ($prior in $seen.Keys) { if ($q -eq $prior -or $q.StartsWith($prior+'\',[StringComparison]::OrdinalIgnoreCase) -or $prior.StartsWith($q+'\',[StringComparison]::OrdinalIgnoreCase)) { $overlap=$true; break } }
                         if ($row.Name -eq 'Steam' -and -not (Test-Path -LiteralPath (Join-Path $q 'steam.exe') -PathType Leaf)) { continue }
-                        if ($overlap -and $row.Name -ne 'Steam') { continue }
+                        if ($overlap -and $row.Name -ne 'Steam' -and $row.DateSort -ne [datetime]::MinValue) { continue }
                         $p=$q; break
                     } catch {}
                 }
                 if (-not $p) { continue }
-                if ($row.DateSort -eq [datetime]::MinValue -and (($row.Name -eq 'Steam' -and (Test-Path -LiteralPath (Join-Path $p 'steam.exe') -PathType Leaf)) -or ($row.InstallLocation -and $p -eq ([IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($row.InstallLocation.Trim('"'))).TrimEnd('\'))))) {
+                if ($row.DateSort -eq [datetime]::MinValue) {
                     $created=(Get-Item -LiteralPath $p -ErrorAction Stop).CreationTime
                     if ($created.Year -ge 1995 -and $created -le [datetime]::Now) { [pscustomobject]@{Key=$row.RegistryPath; DateEstimate=$created; MB=$null} }
                 }
