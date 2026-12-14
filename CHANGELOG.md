@@ -1,4 +1,10 @@
 
+## v9.13.10 - Tarjetas SMART compactas y vida util
+- Tarjetas oscuras, Segoe UI, boton redondeado y estados de salud por color.
+- Vida restante estimada a partir del desgaste disponible de Windows o NVMe SMART; N/D si no disponible. Smartmontools opcional; fallo SMART reportado prevalece.
+- Umbrales orientativos 80/100% de desgaste; detalles expandibles. Pendiente prueba Windows.
+- Commit: 32393769a8e69e89de3396f5c4d4b2d206899b6d
+
 ## v9.13.10 - Panel SMART Black & Gold
 - Encabezado DISCOS, subtitulo SMART MONITORING, marco redondeado y separador horizontal.
 - Estado de lectura alineado a la derecha; conserva tarjetas SMART completas y boton animado.
