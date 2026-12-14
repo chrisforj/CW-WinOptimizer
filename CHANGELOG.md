@@ -917,6 +917,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:6e14f67a5dd93453f94732f8372ab491c4cc1d98 -->
+### **Document application locator fix in v9.13.10**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/6e14f67a5dd93453f94732f8372ab491c4cc1d98)
+
 <!-- commit:da8155267495fc24f31d406adcc933c682062e3c -->
 ### **docs: record manual app path tools**
 
