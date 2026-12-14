@@ -1,4 +1,8 @@
 
+## v9.13.10 - Correccion de paleta Programas
+- Antes: paleta dependiente del recorrido visual y retorno temprano del tema oscuro. Despues: aplica paleta por nombre al cargar la tabla y restaurar tema oscuro; recursos de seleccion y fondo propios. Pendiente prueba Windows.
+- Commit: a5da7b4cfb8e61f58f7fec9dadeee6bcb88108ba
+
 ## v9.13.10 - Tema de programas instalados
 - Paleta oscura para tabla, filas alternas, encabezados, buscador y botones; paleta clara al cambiar tema. Pendiente prueba Windows.
 - Commit: e50b09883c9d2f02bd177c4c3b2e243b07ad2625
