@@ -680,6 +680,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:936ae5a5e9b7cae27f54a2a71ec00e5a08c3b99b -->
+### **Document SMART detection regression fix**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/936ae5a5e9b7cae27f54a2a71ec00e5a08c3b99b)
+
 <!-- commit:54fda40c7f77f40667a5daa2efdbf03b745fb821 -->
 ### **Document transparent farewell and exit preparation**
 
