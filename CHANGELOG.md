@@ -863,6 +863,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:d9332da2fb3966f272cead8506dbe5422202712a -->
+### **docs: record automatic size units**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/d9332da2fb3966f272cead8506dbe5422202712a)
+
 <!-- commit:1258dbe5e550e42b52c31ce4b9ad48208b9ac39e -->
 ### **docs: record duplicate tail repair**
 
