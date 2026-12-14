@@ -1,3 +1,7 @@
+## v9.13.10 - Smart System Tray 2.0 (2026-12-14)
+- Smart System Tray 2.0: custom Black & Gold WPF menu with header, status dot, icons, hover and native fallback.
+- Commit: cbf07520ef133aca6a77108a8537f89d2133e98a
+
 ## v9.13.10 - Gold Live Tray (2026-12-14)
 - Gold Live tray icon with gold ring, CW initials and green status dot.
 - Commit: 6ddc66870ce533e0d34b7cb399a5d5f026a792d8
