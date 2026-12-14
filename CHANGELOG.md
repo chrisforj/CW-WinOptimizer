@@ -1129,6 +1129,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f39dbece1776219e3e250ae9f4327e2a787b4838 -->
+### **Add Smart Performance Monitor and baseline benchmark in Settings (v9.13.10)**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+127 / -3)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f39dbece1776219e3e250ae9f4327e2a787b4838)
+
 <!-- commit:0f11b4cc1be64b80d30a638cdc12c84831d5fc3e -->
 ### **Document Smart Performance Engine 2.0 (EN)**
 
