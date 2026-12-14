@@ -1,3 +1,8 @@
+## v9.13.10 - Last Update Date (2026-12-14)
+- Fecha y hora local de ultima actualizacion instalada en Update Center, ES/EN, estilo dorado.
+- Registro persistente al alcanzar la inicializacion del actualizador tras reinicio; sin registro previo se muestra Sin registro. Pruebas WPF pendientes.
+- Commit: de5ffb058ec7d072e02997b1e9fa53736ea2a8c3
+
 ## v9.13.10 - Smart Live Update Notification (2026-12-14)
 - Comprobacion asincrona al iniciar y cada 30 segundos; conserva popup Black & Gold, ES/EN y aviso unico por commit.
 - Pausa automatica ante limites de GitHub (403/429). Sin commit de arranque, la primera consulta establece una referencia de sesion para detectar cambios posteriores.
