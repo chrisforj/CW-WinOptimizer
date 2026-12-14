@@ -1,3 +1,7 @@
+## v9.13.10 - Alineación del Gestor de Apps
+- Integra la flecha desplegable en la columna Programa junto al nombre, elimina la columna extra y conserva ordenamiento por nombre. Validación visual en Windows pendiente.
+- Commit: 0b622b363699da336c26a3d748cd3ab248cc65a9
+
 ## v9.13.10 - Corrección de inicio XAML
 - Elimina RowHeight="Auto" no válido en DataGrid WPF y conserva MinRowHeight="30" para permitir expansión. Validación en Windows pendiente.
 - Commit: b12a0a18e60c603faa38ef211f5e9055bb3fc5d9
