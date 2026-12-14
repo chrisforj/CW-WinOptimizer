@@ -1,3 +1,7 @@
+## v9.13.10 - Iconos de aplicaciones
+- Recupera iconos EXE/ICO registrados, con respaldo genérico. Extracción durante análisis, sin carga diferida todavía; pruebas Windows pendientes.
+- Commit: 0547c1e5467fa6235e33dc845058345baa9ec016
+
 ## v9.13.10 - Modern App Manager
 - Encabezado bilingüe, tarjetas dinámicas de aplicaciones, espacio y datos faltantes, filas ampliadas con borde dorado al pasar el cursor, icono genérico y versión bajo el nombre.
 - Oculta columnas redundantes y conserva localizador y acciones existentes. Motor 1.1 al pie.
