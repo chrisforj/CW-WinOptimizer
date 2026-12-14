@@ -1,4 +1,8 @@
 
+## v9.13.10 - Altura de bienvenida
+- Ventana Smart Startup con altura explicita de 300 para evitar recortes.
+- Commit: 7f66af26b150968590ac1811f4601ac6bd6666e2
+
 ## v9.13.10 - Correccion visual Smart Startup
 - Altura automatica con minimo de 260, texto adaptable y margen de barra de progreso para evitar recortes.
 - Commit: 821e5eadc3a42f52d47a1281bdda3033843dd64f
