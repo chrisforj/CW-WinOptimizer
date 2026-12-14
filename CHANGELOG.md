@@ -747,6 +747,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:3fbb5a5734474804f9ba19a49618b2431d77a36a -->
+### **Document steady LIVE text**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/3fbb5a5734474804f9ba19a49618b2431d77a36a)
+
 <!-- commit:462a250d2eed257519b305c5643bf6a5607a1e9e -->
 ### **Keep LIVE text opacity steady and pulse only neon glow**
 
