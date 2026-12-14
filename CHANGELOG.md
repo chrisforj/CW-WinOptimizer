@@ -1,3 +1,7 @@
+## v9.13.10 - Restart dialog fix (2026-12-14)
+- Corrige referencias NULL del temporizador de reinicio mediante contexto explícito; cierra ventana anterior después del diálogo modal.
+- Commit: 008f3545d50392c868e2fa2505a77970a385d72a
+
 ## v9.13.10 - Update loop recovery (2026-12-14)
 - Reconoce commit de lanzamiento tras descarga validada como respaldo de la huella; tipifica bytes.
 - Commit: dee379c311c837322781d471a6d6826a40b6e2e9
