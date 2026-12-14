@@ -58,7 +58,11 @@ $ErrorActionPreference = 'Continue'
 $script:CWRunningBlob = $null
 try {
     $sourceBytes = if ($PSCommandPath) { [IO.File]::ReadAllBytes($PSCommandPath) } else { [Text.Encoding]::UTF8.GetBytes($MyInvocation.MyCommand.ScriptBlock.ToString()) }
-    $prefix = [Text.Encoding]::ASCII.GetBytes("blob $($sourceBytes.Length)`0")
+    # The updater adds a UTF-8 BOM for Windows PowerShell 5.1; Git source is BOM-free.
+    if ($sourceBytes.Length -ge 3 -and $sourceBytes[0] -eq 239 -and $sourceBytes[1] -eq 187 -and $sourceBytes[2] -eq 191) {
+        $sourceBytes = [byte[]]($sourceBytes | Select-Object -Skip 3)
+    }
+    $prefix = [Text.Encoding]::ASCII.GetBytes("blob $($sourceBytes.Length)" + [char]0)
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
