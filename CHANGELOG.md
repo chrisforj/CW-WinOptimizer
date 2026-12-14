@@ -663,6 +663,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:31f6b441850617861cc2678b79587b1c9336019f -->
+### **Document disk visual cache and bilingual performance panel**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/31f6b441850617861cc2678b79587b1c9336019f)
+
 <!-- commit:0fc1012cea32e70bfb1bcfdd7447a6c017af4979 -->
 ### **Document farewell and diagnostic changes**
 
