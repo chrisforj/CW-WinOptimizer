@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Live Update Notification (2026-12-14)
+- Comprobacion asincrona al iniciar y cada 30 segundos; conserva popup Black & Gold, ES/EN y aviso unico por commit.
+- Pausa automatica ante limites de GitHub (403/429). Sin commit de arranque, la primera consulta establece una referencia de sesion para detectar cambios posteriores.
+- No se cambia la version. Pruebas WPF en Windows pendientes.
+- Commit: d7c03ea887da019625563d5c2d1baa620707bf9b
+
 ## v9.13.10 - Smart Changelog UI 2.0 (2026-12-14)
 - Incorporado formato visual de novedades con iconos y categorias de color.
 - Mejorado el historial desplegable con separadores y desplazamiento vertical.
