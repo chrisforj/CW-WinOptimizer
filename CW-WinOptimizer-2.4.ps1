@@ -1453,6 +1453,35 @@ function Get-CWVisualChildren {
     }
 }
 
+function Set-CWProgramsPalette {
+    param($Window,[bool]$Dark)
+    $grid = $Window.FindName('ProgramsGrid')
+    if (-not $grid) { return }
+    $bc = [Windows.Media.BrushConverter]::new()
+    $bg = $bc.ConvertFromString($(if ($Dark) {'#191919'} else {'#FFFFFF'}))
+    $alt = $bc.ConvertFromString($(if ($Dark) {'#222222'} else {'#F1F1F1'}))
+    $fg = $bc.ConvertFromString($(if ($Dark) {'#EEEEEE'} else {'#222222'}))
+    $head = $bc.ConvertFromString($(if ($Dark) {'#292929'} else {'#E9E9E9'}))
+    $gold = $bc.ConvertFromString($(if ($Dark) {'#D4AF37'} else {'#705600'}))
+    $line = $bc.ConvertFromString($(if ($Dark) {'#393939'} else {'#CCCCCC'}))
+    $grid.Background=$bg; $grid.RowBackground=$bg; $grid.AlternatingRowBackground=$alt
+    $grid.Foreground=$fg; $grid.BorderBrush=$line; $grid.HorizontalGridLinesBrush=$line
+    $grid.Resources[[System.Windows.SystemColors]::ControlBrushKey]=$head
+    $grid.Resources[[System.Windows.SystemColors]::WindowBrushKey]=$bg
+    $grid.Resources[[System.Windows.SystemColors]::ControlTextBrushKey]=$fg
+    $grid.Resources[[System.Windows.SystemColors]::HighlightBrushKey]=$bc.ConvertFromString($(if ($Dark) {'#594723'} else {'#E5D5A0'}))
+    $grid.Resources[[System.Windows.SystemColors]::HighlightTextBrushKey]=$fg
+    $header = [System.Windows.Style]::new([System.Windows.Controls.Primitives.DataGridColumnHeader])
+    $header.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::BackgroundProperty,$head))
+    $header.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::ForegroundProperty,$gold))
+    $header.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::PaddingProperty,[Windows.Thickness]::new(8,6,8,6)))
+    $grid.ColumnHeaderStyle=$header
+    foreach ($name in @('ProgramSearch','BtnScanPrograms','BtnOpenInstalledApps','BtnProgramHistory')) {
+        $c=$Window.FindName($name)
+        if ($c) { $c.Background=$alt; $c.Foreground=if ($name -eq 'ProgramSearch') {$fg} else {$gold}; $c.BorderBrush=$line }
+    }
+}
+
 function Set-CWTheme {
     param([System.Windows.Window]$Window, [bool]$Dark)
     if ($null -eq $Window) { return }
@@ -1471,6 +1500,7 @@ function Set-CWTheme {
         $script:CWThemeOriginals = @()
         $themeButton = $Window.FindName('BtnThemeToggle')
         if ($themeButton) { $themeButton.Content = [string][char]0x263E }
+        Set-CWProgramsPalette $Window $Dark
         return
     }
     if (@($script:CWThemeOriginals).Count -gt 0) { return }
@@ -3898,6 +3928,8 @@ public static class CWNativeNvme {
     })
 
     $script:ProgramsGrid = $window.FindName('ProgramsGrid')
+    $script:ProgramsGrid.Add_Loaded({ Set-CWProgramsPalette $script:MainWindow $script:IsDarkTheme })
+    Set-CWProgramsPalette $window $script:IsDarkTheme
     $script:ProgramSearch = $window.FindName('ProgramSearch')
     $script:ProgramsCount = $window.FindName('ProgramsCount')
     $script:InstalledPrograms = @()
