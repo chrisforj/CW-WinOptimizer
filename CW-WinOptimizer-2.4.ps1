@@ -70,6 +70,7 @@ $script:Version     = '9.13.10'
 # CW Smart Installer 1.0: recognize only the protected installed engine directory.
 $script:CWInstalledEngine = $null
 $script:CWInstalledMutex = $null
+$script:CWNativeHostExe = $null
 # CW Native Launcher 2.0: process and installed shortcuts share a stable Windows taskbar identity.
 $script:CWInstalledAppId = 'CWTech.CWWinOptimizer'
 try {
@@ -82,6 +83,13 @@ try {
         $script:CWInstalledMutex = [Threading.Mutex]::new($false,'Global\CWWinOptimizerInstalled')
     }
 } catch { Write-Warning ('Installed engine detection: ' + $_.Exception.Message) }
+if ($script:CWInstalledEngine -and $Host.Name -eq 'CW Native Engine') {
+    try {
+        $expectedExe = Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($script:CWInstalledEngine))) 'CW-WinOptimizer.exe'
+        $process = [Diagnostics.Process]::GetCurrentProcess()
+        try { if ($process.MainModule.FileName -eq $expectedExe) { $script:CWNativeHostExe = $expectedExe } } finally { $process.Dispose() }
+    } catch { Write-Warning ('Native host detection: ' + $_.Exception.Message) }
+}
 if ($script:CWInstalledEngine) {
     try {
         if (-not ('CWTaskbarIdentity' -as [type])) {
@@ -4550,7 +4558,13 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $launchArgs = '-NoProfile -STA -WindowStyle Hidden -File "' + $shared.File + '"'
                         if ($installedTarget) { $launchArgs = '-ExecutionPolicy Bypass ' + $launchArgs }
                         try {
-                            $child = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -PassThru -ErrorAction Stop
+                            if ($script:CWNativeHostExe -and $installedTarget) {
+                                $stagedName = [IO.Path]::GetFileName([string]$shared.File)
+                                if ($stagedName -notmatch '^cw-update-[a-f0-9]{32}\.ps1$' -or $targetBlob -notmatch '^[a-f0-9]{40}$') { throw 'Invalid native update metadata' }
+                                $child = Start-Process -FilePath $script:CWNativeHostExe -ArgumentList @('--update',$stagedName,$targetBlob) -PassThru -ErrorAction Stop
+                            } else {
+                                $child = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -PassThru -ErrorAction Stop
+                            }
                         } catch { $readyEvent.Dispose(); throw }
                         finally {
                             $env:CW_RUNNING_COMMIT = $previousCommit

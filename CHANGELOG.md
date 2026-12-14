@@ -1,3 +1,8 @@
+## v9.13.10 - Native Engine 3.0 (rama experimental)
+- Prototipo C# con PowerShell 5.1 alojado en el proceso CW-WinOptimizer.exe y runspace STA.
+- Adapta reinicio de actualizacion instalada al host nativo, con nombre de archivo restringido e integridad Git blob. Conserva ruta portable.
+- Pruebas CI aisladas; inicio real y actualizacion completa pendientes. No se publica en main.
+
 ## v9.13.10 - Taskbar Icon Fix (2026-12-14)
 - Recurso ICO transparente con nombre independiente, utilizado por accesos directos y ventana instalada; asignacion nativa de iconos grande y pequeno.
 - Corrige error de compilacion C# de Icon Clarity. Requiere nuevo Setup; comprobacion visual en escritorio pendiente.

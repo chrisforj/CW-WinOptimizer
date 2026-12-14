@@ -28,3 +28,6 @@ El icono se limpia desde el original de mayor resolucion y se escala proporciona
 
 ## Taskbar icon fix
 El Setup instala CW-WinOptimizer-Taskbar.ico, un recurso con nombre nuevo para evitar la cache antigua. Los accesos directos y la ventana usan este mismo ICO; el motor asigna los iconos nativos grande y pequeno (WM_SETICON) al inicializar el HWND y libera los handles al cerrar. Corrige tambien la compilacion C# de Icon Clarity. Es necesario ejecutar el nuevo Setup y volver a anclar el acceso directo si Windows conserva el anterior.
+
+## Native Engine 3.0 (experimental branch)
+C# hosts Windows PowerShell 5.1 in an STA runspace inside CW-WinOptimizer.exe. The PowerShell source remains external and editable in GitHub. Installed update restart uses the same host with restricted staged filenames and Git blob validation; portable mode keeps the previous launch path. The preview branch does not publish the production update manifest or an installer. Before merging: test actual login, FREE/PRO, WPF panels, sensors, elevated operations, tray, benchmark, update download/restart/rollback, and compare CPU/RAM. Changes to the host itself require a new Setup. Do not install the preview over stable.

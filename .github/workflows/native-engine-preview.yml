@@ -1,0 +1,41 @@
+name: Native Engine 3.0 Preview
+on:
+  push:
+    branches: [native-engine-3-preview]
+    paths:
+      - 'installer/**'
+      - 'CW-WinOptimizer-2.4.ps1'
+      - '.github/workflows/native-engine-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native host and validate engine syntax
+        shell: powershell
+        run: .\installer\build.ps1
+      - name: Test hosted PowerShell STA, process identity, WPF dispatcher and background worker
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $PWD 'installer\build\CW-WinOptimizer.exe'
+          $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Native host self-test timed out' }
+          if ($p.ExitCode -ne 0) { throw "Native host self-test failed: $($p.ExitCode)" }
+          Write-Host 'Native host smoke test passed.'
+      - name: Validate installer without launching the app
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $PWD 'installer\output\CW-WinOptimizer-Setup-IconFix.exe'
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Install failed: $($p.ExitCode)" }
+          $root = Join-Path $env:ProgramFiles 'CW-WinOptimizer'
+          foreach ($file in @('CW-WinOptimizer.exe','CW-WinOptimizer-Taskbar.ico','engine\CW-WinOptimizer-2.4.ps1','unins000.exe')) { if (-not (Test-Path (Join-Path $root $file))) { throw "Missing $file" } }
+          $p = Start-Process -FilePath (Join-Path $root 'unins000.exe') -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path (Join-Path $root 'CW-WinOptimizer.exe'))) { throw 'Uninstall failed' }
+      # Deliberately do not publish a preview installer over the stable installation.

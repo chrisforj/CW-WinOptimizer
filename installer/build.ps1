@@ -24,7 +24,7 @@ Write-Host 'Transparent CW icon generated and alpha-validated.'
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path -LiteralPath $csc)) { throw '.NET Framework C# compiler not found' }
 $exe = Join-Path $build 'CW-WinOptimizer.exe'
-& $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$exe" "/win32icon:$iconPath" "/win32manifest:$(Join-Path $PSScriptRoot 'launcher.manifest')" /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'Launcher.cs')
+& $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$exe" "/win32icon:$iconPath" "/win32manifest:$(Join-Path $PSScriptRoot 'launcher.manifest')" /reference:System.Windows.Forms.dll "/reference:$([System.Management.Automation.PowerShell].Assembly.Location)" (Join-Path $PSScriptRoot 'Launcher.cs')
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $exe)) { throw 'Launcher compilation failed' }
 [CWInstallerIcon]::ValidateExecutable($exe)
 $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source

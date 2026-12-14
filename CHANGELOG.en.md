@@ -1,3 +1,8 @@
+## v9.13.10 - Native Engine 3.0 (experimental branch)
+- C# prototype hosting Windows PowerShell 5.1 in CW-WinOptimizer.exe with an STA runspace.
+- Installed update restart uses the native host with restricted staged filenames and Git blob integrity. Portable path retained.
+- Isolated CI checks; full interactive startup and update tests pending. Not published to main.
+
 ## v9.13.10 - Taskbar Icon Fix (2026-12-14)
 - Distinct transparent ICO resource for installed shortcuts and window; native large and small window icon assignment.
 - Fixes Icon Clarity C# compilation error. New Setup required; interactive taskbar testing pending.
