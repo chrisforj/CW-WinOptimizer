@@ -1,3 +1,7 @@
+## v9.13.10 - Update loop fix (2026-12-14)
+- Fixes repeated update offers by excluding local UTF-8 BOM from Git fingerprint.
+- Commit: f2bc71481667d33577460bbd1dade601665c3e57
+
 ## v9.13.10 - Smart System Tray 1.1 (2026-12-14)
 - Preserves taskbar recovery on minimize, fallback icon and click to restore.
 - Commit: 4b45fe8eb1aa7457105847bae3a030c19265f6fc
