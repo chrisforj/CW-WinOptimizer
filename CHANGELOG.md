@@ -1,3 +1,7 @@
+## v9.13.10 - Gold Live Tray (2026-12-14)
+- Icono Gold Live de bandeja con aro dorado, iniciales CW y LED verde.
+- Commit: 6ddc66870ce533e0d34b7cb399a5d5f026a792d8
+
 ## v9.13.10 - Restart dialog fix (2026-12-14)
 - Corrige referencias NULL del temporizador de reinicio mediante contexto explícito; cierra ventana anterior después del diálogo modal.
 - Commit: 008f3545d50392c868e2fa2505a77970a385d72a
