@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.13.19 | Native Beta Self-Updater
+#  Version 9.13.20 | Native Beta Self-Updater
 #
 #  EJECUCION: usar el instalador Native Beta verificado.
 #  La ejecucion remota directa y la elevacion automatica no se admiten.
@@ -61,7 +61,7 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
-$script:Version     = '9.13.19'
+$script:Version     = '9.13.20'
 # Update diagnostics contain only fixed startup phases, not account information.
 function script:Set-CWUpdateStartupPhase([string]$phase) {
     if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
@@ -6615,8 +6615,24 @@ function Save-CWSession($response) {
         $bytes = [Text.Encoding]::UTF8.GetBytes($data)
         $protected = [Security.Cryptography.ProtectedData]::Protect($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWSessionPath))
-        [IO.File]::WriteAllBytes($script:CWSessionPath,$protected)
-    } catch { Clear-CWSession; Write-Warning 'No se pudo guardar la sesión.' }
+        # Write only DPAPI-encrypted bytes to a new file, then replace atomically.
+        $sessionTemp = $script:CWSessionPath + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+        try {
+            $sessionStream = [IO.File]::Open($sessionTemp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+            try { $sessionStream.Write($protected,0,$protected.Length); $sessionStream.Flush($true) } finally { $sessionStream.Dispose() }
+            if ([IO.File]::Exists($script:CWSessionPath)) {
+                [IO.File]::Replace($sessionTemp,$script:CWSessionPath,$null)
+            } else {
+                [IO.File]::Move($sessionTemp,$script:CWSessionPath)
+            }
+        } finally {
+            if ([IO.File]::Exists($sessionTemp)) { [IO.File]::Delete($sessionTemp) }
+        }
+    } catch {
+        Clear-CWSession
+        Write-Warning 'No se pudo guardar la sesión.'
+        try { Write-Log 'Security: encrypted session storage failed.' 'Yellow' } catch {}
+    }
 }
 function Confirm-CWSession($response) {
     if (-not $response.access_token) { throw 'No session' }
@@ -7090,7 +7106,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW Native Beta v9.13.19'
+    $script:CWTray.Text = 'CW Native Beta v9.13.20'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
@@ -7165,7 +7181,7 @@ try {
 </Window.Resources>
 <Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
-<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.19" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.20" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
 <ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
