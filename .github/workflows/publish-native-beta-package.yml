@@ -1,0 +1,98 @@
+name: Publish verified Native Beta full update
+on:
+  push:
+    branches: [native-engine-3-preview]
+    paths:
+      - CW-WinOptimizer-2.4.ps1
+      - installer/**
+      - .github/workflows/publish-native-beta-package.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: native-beta-full-package
+  cancel-in-progress: true
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/native-engine-3-preview'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: native-engine-3-preview
+          fetch-depth: 0
+      - name: Build and test Native Beta
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\installer\build.ps1
+          $exe = Join-Path $PWD 'installer\build\CW-WinOptimizer.exe'
+          $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Native host test timed out' }
+          if ($p.ExitCode -ne 0) { throw 'Native host test failed' }
+      - name: Package and publish immutable Beta release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $commit = (git rev-parse HEAD).Trim()
+          $scriptPath = 'CW-WinOptimizer-2.4.ps1'
+          $source = Get-Content -LiteralPath $scriptPath -Raw
+          if ($source -notmatch '(?m)^\s*\$script:CWNativeBeta\s*=\s*\$true\s*$') { throw 'Not a Beta engine' }
+          $v = [regex]::Match($source,'(?m)^\s*\$script:Version\s*=\s*''([0-9]+\.[0-9]+\.[0-9]+)''\s*$')
+          if (-not $v.Success -or [version]$v.Groups[1].Value -lt [version]'9.13.15') { throw 'Full updater not supported' }
+          $hostVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $PWD 'installer\build\CW-WinOptimizer.exe')).FileVersion
+          if ($hostVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Host version missing' }
+          $blob = (git rev-parse ($commit + ':' + $scriptPath)).Trim()
+          $tag = 'native-beta-' + $commit
+          $stage = Join-Path $env:RUNNER_TEMP ('CWBetaPackage-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          $files = Join-Path $stage 'files'
+          New-Item -ItemType Directory -Path $files | Out-Null
+          Copy-Item 'installer\build\CW-WinOptimizer.exe' $files
+          Copy-Item 'installer\build\CW-WinOptimizer-2.4.ps1' $files
+          Copy-Item 'installer\build\CW-WinOptimizer.ico' (Join-Path $files 'CW-WinOptimizer-Taskbar.ico')
+          $archive = Join-Path $stage 'CW-Native-Beta-Update.zip'
+          Compress-Archive -Path (Join-Path $files '*') -DestinationPath $archive
+          $oldPreference = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag --repo chrisforj/CW-WinOptimizer --json tagName 2>$null
+          $exists = $LASTEXITCODE -eq 0
+          $ErrorActionPreference = $oldPreference
+          if (-not $exists) {
+            gh release create $tag $archive --repo chrisforj/CW-WinOptimizer --target $commit --prerelease --title ('Native Beta v' + $v.Groups[1].Value + ' / ' + $commit.Substring(0,12)) --notes 'Verified Native Beta full update package. Not for the stable channel.'
+            if ($LASTEXITCODE -ne 0) { throw 'Beta release publication failed' }
+          } else {
+            Remove-Item -LiteralPath $archive
+            gh release download $tag --repo chrisforj/CW-WinOptimizer --pattern 'CW-Native-Beta-Update.zip' --dir $stage
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $archive)) { throw 'Existing Beta asset unavailable' }
+          }
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $size = (Get-Item -LiteralPath $archive).Length
+          if ($size -le 0 -or $size -gt 33554432) { throw 'Package size invalid' }
+          $manifest = [ordered]@{channel='native-beta';commit=$commit;blob=$blob;version=$v.Groups[1].Value;hostVersion=$hostVersion;sha256=$hash;size=$size}
+          $target = 'beta-full-update.json'
+          [IO.File]::WriteAllText((Join-Path $PWD $target),(($manifest | ConvertTo-Json) + [Environment]::NewLine),[Text.UTF8Encoding]::new($false))
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add $target
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          git commit -m 'Publish verified Native Beta full-update package'
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest commit failed' }
+          for ($attempt=0; $attempt -lt 4; $attempt++) {
+            git fetch origin native-engine-3-preview
+            if ($LASTEXITCODE -ne 0) { throw 'Fetch failed' }
+            foreach ($file in @($scriptPath,'installer/Launcher.cs','installer/BetaUpdater.cs','installer/build.ps1','installer/CW-WinOptimizer.iss')) {
+              $built = (git rev-parse ($commit + ':' + $file)).Trim()
+              $latest = (git rev-parse ('origin/native-engine-3-preview:' + $file)).Trim()
+              if ($built -ne $latest) { throw 'Beta source changed; newer build must publish' }
+            }
+            git rebase origin/native-engine-3-preview
+            if ($LASTEXITCODE -ne 0) { git rebase --abort; throw 'Rebase failed' }
+            git push origin HEAD:native-engine-3-preview
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 2
+          }
+          throw 'Full manifest publication failed'
