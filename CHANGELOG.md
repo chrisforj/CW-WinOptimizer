@@ -1047,6 +1047,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:6803f24804f421b8cb265e5817211527c7a32411 -->
+### **Document Smart Update Engine 3.0**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/6803f24804f421b8cb265e5817211527c7a32411)
+
 <!-- commit:6839a0c474af19f957833cb45a9b93b5fcc7040f -->
 ### **Smart Update Engine 3.0: raw manifest polling and pinned blob validation**
 
