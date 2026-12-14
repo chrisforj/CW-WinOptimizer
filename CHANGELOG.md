@@ -786,6 +786,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:6e0f8f384ede0c32739a4403fb5f3458acd0b894 -->
+### **Document responsive drive grid**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/6e0f8f384ede0c32739a4403fb5f3458acd0b894)
+
 <!-- commit:421a5bb54bd6698ae98e77af8790749d6943dcc9 -->
 ### **Document clean LIVE text and LED contrast**
 
