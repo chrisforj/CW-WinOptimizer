@@ -1640,7 +1640,21 @@ function Show-CWApplicationLocator {
 }
 function Get-CWAppIcon {
     param($Row)
-    foreach ($raw in @($Row.DisplayIcon,$Row.Uninstall)) {
+    $candidates=@($Row.DisplayIcon)
+    $name=([string]$Row.Name).Trim()
+    if ($script:CWIconShortcuts -and $name) {
+        foreach ($link in $script:CWIconShortcuts) {
+            if ($link.Name -eq $name -or $name.StartsWith($link.Name+' ',[StringComparison]::OrdinalIgnoreCase)) {
+                $candidates += @($link.Icon,$link.Target)
+            }
+        }
+    }
+    if ($Row.InstallLocation -and (Test-Path -LiteralPath $Row.InstallLocation -PathType Container -ErrorAction SilentlyContinue)) {
+        $files=@(Get-ChildItem -LiteralPath $Row.InstallLocation -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.exe','.ico') -and $_.BaseName -eq $name })
+        foreach ($file in $files) { $candidates += ('"'+$file.FullName+'"') }
+    }
+    $candidates += $Row.Uninstall
+    foreach ($raw in $candidates) {
         if (-not $raw) { continue }
         try {
             $value=[Environment]::ExpandEnvironmentVariables([string]$raw).Trim()
@@ -1771,6 +1785,7 @@ function Start-CWSizeScan {
                 $row=$script:InstalledPrograms | Where-Object RegistryPath -eq $result.Key | Select-Object -First 1
                 if ($row) {
                     if ($result.DetectedPath -and (-not $row.InstallLocation -or -not (Test-Path -LiteralPath $row.InstallLocation -PathType Container -ErrorAction SilentlyContinue))) { $row.InstallLocation=$result.DetectedPath }
+                    if (-not $row.AppIcon -and $result.DetectedPath) { $row.AppIcon=Get-CWAppIcon $row }
                     if ($result.DateEstimate -and $row.DateSort -eq [datetime]::MinValue) {
                         $row.DateSort=$result.DateEstimate
                         $row.Date=$result.DateEstimate.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture)
@@ -4385,6 +4400,21 @@ public static class CWNativeNvme {
         foreach ($row in $script:InstalledPrograms) { if ($script:CWManualPaths.ContainsKey($row.RegistryPath)) { $row.InstallLocation=$script:CWManualPaths[$row.RegistryPath] } }
         $script:ProgramSearch.Text = ''
         try { Add-Type -AssemblyName System.Drawing -ErrorAction Stop } catch {}
+        $script:CWIconShortcuts=@()
+        try {
+            $shell=New-Object -ComObject WScript.Shell
+            try {
+                foreach ($root in @([Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('CommonPrograms')) | Select-Object -Unique) {
+                    if (-not $root) { continue }
+                    foreach ($lnk in @(Get-ChildItem -LiteralPath $root -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 2000)) {
+                        try {
+                            $shortcut=$shell.CreateShortcut($lnk.FullName)
+                            try { $script:CWIconShortcuts += [pscustomobject]@{Name=$lnk.BaseName; Icon=$shortcut.IconLocation; Target=$shortcut.TargetPath} } finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shortcut) }
+                        } catch {}
+                    }
+                }
+            } finally { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+        } catch {}
         foreach ($appRow in $script:InstalledPrograms) { $appRow.AppIcon=Get-CWAppIcon $appRow }
         $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
         $script:ProgramsCount.Text = [string]$script:InstalledPrograms.Count
