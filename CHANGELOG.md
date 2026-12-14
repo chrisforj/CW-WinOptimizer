@@ -1129,6 +1129,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:0f11b4cc1be64b80d30a638cdc12c84831d5fc3e -->
+### **Document Smart Performance Engine 2.0 (EN)**
+
+- `~ CHANGELOG.en.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/0f11b4cc1be64b80d30a638cdc12c84831d5fc3e)
+
 <!-- commit:fccf932711212452ec5f9da31297dac136838d26 -->
 ### **Document Smart Tray Temperature 1.0 (EN)**
 
