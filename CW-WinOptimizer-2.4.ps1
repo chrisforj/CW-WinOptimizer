@@ -1548,7 +1548,7 @@ function Update-CWPathPanel {
     $panel=$w.FindName('CWPathPanel')
     if (-not $panel) { return }
     $row=$script:ProgramsGrid.SelectedItem
-    $panel.Visibility='Visible'
+    $panel.Visibility='Collapsed'
     $en=$script:Language -eq 'en'
     $w.FindName('CWPathPick').Content=if ($en) {'Locate folder'} else {'Localizar carpeta'}
     $w.FindName('CWPathOpen').Content=if ($en) {'Open location'} else {'Abrir carpeta'}
@@ -1573,6 +1573,54 @@ function Update-CWPathPanel {
     $w.FindName('CWPathOpen').IsEnabled=[bool]$valid
     $w.FindName('CWPathCalc').IsEnabled=[bool]($valid -and -not $script:CWSizeWorker)
     $w.FindName('CWPathSave').IsEnabled=[bool]$valid
+}
+function Show-CWApplicationLocator {
+    $row=$script:ProgramsGrid.SelectedItem
+    if (-not $row) { return }
+    $en=$script:Language -eq 'en'
+    $dlg=New-Object System.Windows.Window
+    $dlg.Owner=$script:MainWindow
+    $dlg.Title=if ($en) {'CW TECH | Application locator'} else {'CW TECH | Localizador de aplicaciones'}
+    $dlg.Width=560; $dlg.SizeToContent='Height'; $dlg.MaxHeight=[System.Windows.SystemParameters]::WorkArea.Height
+    $dlg.WindowStartupLocation='CenterOwner'; $dlg.ResizeMode='NoResize'
+    $dlg.Background='#141414'; $dlg.Foreground='#EEEEEE'
+    $stack=New-Object System.Windows.Controls.StackPanel
+    $stack.Margin='20'
+    $heading=New-Object System.Windows.Controls.TextBlock
+    $heading.Text=$row.Name; $heading.FontSize=22; $heading.FontWeight='Bold'; $heading.Foreground='#D4AF37'; $heading.TextWrapping='Wrap'
+    [void]$stack.Children.Add($heading)
+    $info=New-Object System.Windows.Controls.TextBlock
+    $info.Text=("{0}  |  {1}" -f $row.Publisher,$row.Version); $info.Margin='0,8,0,12'; $info.TextWrapping='Wrap'
+    [void]$stack.Children.Add($info)
+    $location=New-Object System.Windows.Controls.TextBlock
+    $location.TextWrapping='Wrap'; $location.Margin='0,0,0,12'
+    [void]$stack.Children.Add($location)
+    $refresh={
+        $location.Text=if ($row.InstallLocation) {$row.InstallLocation} elseif ($en) {'Unknown installation location'} else {'Ubicación de instalación sin confirmar'}
+    }.GetNewClosure()
+    & $refresh
+    $actions=@(
+        @{Label=if ($en) {'Open installation folder'} else {'Abrir carpeta de instalación'}; Name='CWPathOpen'},
+        @{Label=if ($en) {'Locate folder manually'} else {'Localizar carpeta manualmente'}; Name='CWPathPick'},
+        @{Label=if ($en) {'Copy location'} else {'Copiar ubicación'}; Name='CWPathCopy'},
+        @{Label=if ($en) {'Calculate size'} else {'Calcular tamaño real'}; Name='CWPathCalc'},
+        @{Label=if ($en) {'Save location'} else {'Guardar ubicación'}; Name='CWPathSave'}
+    )
+    foreach ($action in $actions) {
+        $btn=New-Object System.Windows.Controls.Button
+        $btn.Content=$action.Label; $btn.Tag=$action.Name; $btn.Margin='0,0,0,7'; $btn.Padding='10,8'; $btn.Background='#222222'; $btn.Foreground='#D4AF37'; $btn.BorderBrush='#80651D'
+        $btn.Add_Click({
+            param($b,$eventArgs)
+            Update-CWPathPanel
+            $target=$script:MainWindow.FindName([string]$b.Tag)
+            if ($target -and $target.IsEnabled) { $target.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))); & $refresh }
+            else { [void][System.Windows.MessageBox]::Show($(if ($en) {'Location unavailable or scan in progress.'} else {'Ubicación no disponible o análisis en curso.'})) }
+        }.GetNewClosure())
+        [void]$stack.Children.Add($btn)
+    }
+    $scroll=New-Object System.Windows.Controls.ScrollViewer
+    $scroll.VerticalScrollBarVisibility='Auto'; $scroll.Content=$stack; $dlg.Content=$scroll
+    [void]$dlg.ShowDialog()
 }
 function Start-CWSizeScan {
     param($OnlyRow)
@@ -2224,7 +2272,7 @@ function Build-GUI {
               </DataGrid.Columns>
             </DataGrid>
             <StackPanel Grid.Row="3" Margin="0,8,0,0">
-              <Border x:Name="CWPathPanel" Visibility="Visible" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8"><StackPanel>
+              <Border x:Name="CWPathPanel" Visibility="Collapsed" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8"><StackPanel>
                 <TextBlock x:Name="CWPathTitle" Text="LOCALIZADOR DE APLICACIONES" Foreground="#D4AF37" FontWeight="Bold"/>
                 <TextBlock x:Name="CWPathValue" Text="Selecciona un programa para ver su ubicacion." TextWrapping="Wrap" Margin="0,4,0,6"/>
                 <WrapPanel><Button x:Name="CWPathPick" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathOpen" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathCalc" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathSave" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathCopy" Padding="8,4"/></WrapPanel>
@@ -4150,6 +4198,19 @@ public static class CWNativeNvme {
     $script:CWManualPathFile=Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-paths.json'
     try { if (Test-Path -LiteralPath $script:CWManualPathFile) { foreach ($prop in (Get-Content -LiteralPath $script:CWManualPathFile -Raw | ConvertFrom-Json).PSObject.Properties) { $script:CWManualPaths[$prop.Name]=[string]$prop.Value } } } catch {}
     $script:ProgramsGrid.Add_SelectionChanged({ Update-CWPathPanel })
+    $script:ProgramsGrid.Add_MouseDoubleClick({
+        param($sender,$e)
+        $source=$e.OriginalSource
+        while ($source -and -not ($source -is [System.Windows.Controls.DataGridRow])) {
+            if ($source -is [System.Windows.Media.Visual] -or $source -is [System.Windows.Media.Media3D.Visual3D]) { $source=[System.Windows.Media.VisualTreeHelper]::GetParent($source) }
+            else { $source=[System.Windows.LogicalTreeHelper]::GetParent($source) }
+        }
+        if (-not $source -or -not $source.Item) { return }
+        $sender.SelectedItems.Clear()
+        $sender.SelectedItem=$source.Item
+        Show-CWApplicationLocator
+        $e.Handled=$true
+    })
     $window.FindName('CWPathCopy').Add_Click({
         $row=$script:ProgramsGrid.SelectedItem
         if ($row -and $script:ProgramsGrid.SelectedItems.Count -eq 1 -and $row.InstallLocation) { try { [System.Windows.Clipboard]::SetText([string]$row.InstallLocation) } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) } }
