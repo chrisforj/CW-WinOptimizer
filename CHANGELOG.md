@@ -1,3 +1,7 @@
+## v9.13.10 - Menu Programas
+- Acorta el nombre lateral a Programas / Programs y agrega tooltip Black & Gold con el nombre completo en ES/EN. Conserva el ancho del menu. Validacion visual en Windows pendiente.
+- Commit: ed9b94a3d13792631c35db2fb2cd2ca3b9e44d4d
+
 ## v9.13.10 - Retiro del panel Smart Language Detection
 - Se retira el panel opcional de Configuracion a pedido del usuario. Se conserva el selector de bandera y la deteccion anterior.
 - Commit: 41c93a34ca0abe7f04dc6f644205d411d30c9e11
