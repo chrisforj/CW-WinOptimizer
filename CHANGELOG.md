@@ -1191,6 +1191,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:c43faee78dd0c6479e3b8549d82d35c9d87f392d -->
+### **Document v9.13.11 CPU sensor setup**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/c43faee78dd0c6479e3b8549d82d35c9d87f392d)
+
 <!-- commit:af166d002157be12872492e03a10a636698ed4a9 -->
 ### **v9.13.11 – Add consent-based CPU sensor driver setup in app**
 
