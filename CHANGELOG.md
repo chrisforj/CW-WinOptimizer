@@ -1,3 +1,7 @@
+## v9.13.10 - Corrección de inicio XAML
+- Elimina RowHeight="Auto" no válido en DataGrid WPF y conserva MinRowHeight="30" para permitir expansión. Validación en Windows pendiente.
+- Commit: b12a0a18e60c603faa38ef211f5e9055bb3fc5d9
+
 ## v9.13.10 - Corrección de flecha desplegable
 - Ajusta altura automática de filas, recepción de eventos manejados y actualización del layout al expandir detalles. Desactiva virtualización de filas del gestor para evitar reciclado de estados. Prueba WPF pendiente.
 - Commit: 4eaa734c96e1a0f4504b171d8d4e6c2e2682ce49
