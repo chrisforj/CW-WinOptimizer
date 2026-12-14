@@ -1,3 +1,9 @@
+## v9.13.18 - Native Beta Smart Language Menu (2026-12-14)
+- Abre el selector Black & Gold con clic izquierdo o derecho en login y ventana principal; conserva opciones Automatico, Español e English.
+- Cada opcion conserva contexto explicito de modo, ventana y control; encola la seleccion antes de cerrar el popup. Inicializa estado compartido y detiene el temporizador dentro de manejo de errores.
+- Conserva guardado de preferencias y correcciones TLS anteriores. Prueba interactiva de seleccion y persistencia en Windows pendiente; main intacto.
+- Commit: 37599a66e643a4e2b07e20e570d84db4f865e332
+
 ## v9.13.17 - Native Beta Secure Connection Engine (2026-12-14)
 - Inicializa TLS 1.2 antes de validar el manifiesto en el host nativo, al iniciar el motor PowerShell y en el actualizador independiente. Mantiene validacion de certificados y HTTPS.
 - Reintenta la validacion del manifiesto ante errores transitorios de conexion, sin reintentar errores de confianza de certificados. Registra tipo de excepcion y estado WebException del host en Updates/restart-status.log, sin credenciales.
