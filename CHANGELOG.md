@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Bilingual Changelog (2026-12-14)
+- Selecciona el historial ES/EN al abrir Update Center. Archivo ingles con novedades recientes; historial anterior permanece en espanol. Prueba WPF pendiente.
+- Commit: 8d9f9ebbdc7174d697e3c3e20542cc496802c3e7
+
 ## v9.13.10 - Smart Update Engine 3.0 (2026-12-14)
 - Consulta cada 30 segundos mediante manifiesto JSON en GitHub Raw; elimina consultas REST del detector, menu y descarga.
 - Descarga fijada al commit, validacion de blob y sintaxis conservadas. Publicacion automatica del manifiesto mediante GitHub Actions.
