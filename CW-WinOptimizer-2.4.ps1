@@ -1132,6 +1132,13 @@ function Update-CWClock {
 function Set-CWLanguage {
     param([ValidateSet('es','en')][string]$Language)
     $script:Language = $Language
+    # Update disk controls directly, before generic translation or other refreshes.
+    if ($script:CWDisksTab) {
+        $script:CWDisksTab.Header = if ($Language -eq 'en') {'Drives'} else {'Discos'}
+        $script:CWDisksButton.Content = if ($Language -eq 'en') {'REFRESH'} else {'ACTUALIZAR'}
+        $script:CWDisksLiveTitle.Text = if ($Language -eq 'en') {'REAL-TIME MONITORING'} else {'MONITOREO EN TIEMPO REAL'}
+        try { Render-CWDisks -DiskLanguage $Language } catch { Write-Warning ('SMART language: ' + $_.Exception.Message) }
+    }
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
         'Discos / Drives'='Drives'; 'MONITOREO EN TIEMPO REAL'='REAL-TIME MONITORING'; 'Temperatura'='Temperature'; 'Estado'='Health'; 'Horas de funcionamiento'='Power-on hours'; 'Desgaste informado'='Reported wear'; 'Correcto'='Healthy'; 'Analizando...'='Scanning...'
@@ -1219,7 +1226,7 @@ function Set-CWLanguage {
     if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
     if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows -UseCache }
     if ($script:CWDisksTab -and (Get-Command Render-CWDisks -ErrorAction SilentlyContinue)) {
-        try { Render-CWDisks } catch { Write-Log ('SMART language: ' + $_.Exception.Message) 'Yellow' }
+        try { Render-CWDisks -DiskLanguage $Language } catch { Write-Log ('SMART language: ' + $_.Exception.Message) 'Yellow' }
     }
     if (Get-Command Update-CWPerfLanguage -ErrorAction SilentlyContinue) { Update-CWPerfLanguage }
     Set-CWLanguageFlag -Language $Language
@@ -2840,7 +2847,8 @@ public static class CWNativeNvme {
         finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
     })
     function script:Render-CWDisks {
-        $en = $script:Language -eq 'en'
+        param([string]$DiskLanguage = $script:Language)
+        $en = $DiskLanguage -eq 'en'
         $script:CWDisksLiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
         $script:CWDisksButton.Content = if ($en) {'REFRESH'} else {'ACTUALIZAR'}
         $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
@@ -2966,6 +2974,8 @@ public static class CWNativeNvme {
             $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {("Actualizaci" + [char]0x00F3 + "n autom" + [char]0x00E1 + "tica")}) + " | $($rows.Count) SSD / HDD | SMART LIVE | " + $script:CWDisksReadAt.ToString("HH:mm:ss")
     }
     $script:CWDisksTab = $window.FindName('CWDisksTab')
+    $script:CWDisksViews = @()
+    $script:CWDisksSignature = $null
     $script:CWDisksButton.Tag='CWDebloatDynamic'
     $script:CWDisksStatus.Tag='CWDebloatDynamic'
     $script:CWDisksTab.Tag=[string][char]0xE7F1
