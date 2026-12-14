@@ -1,4 +1,9 @@
 
+## v9.13.10 - Idioma del panel Discos
+- Traduccion directa antes del recorrido general; idioma explicito al renderizar tarjetas y reinicio de cache visual por ventana.
+- Pendiente validacion WPF en Windows.
+- Commit: c74d7b855a22eb991b0de90a6530b0af13f791cf
+
 ## v9.13.10 - Selector de idioma
 - Clic rapido alterna ES/EN; pulsacion de 500 ms abre selector Auto/ES/EN en login y ventana principal.
 - Conserva guardado de preferencia y estilo existente. Pendiente prueba de eventos WPF en Windows.
