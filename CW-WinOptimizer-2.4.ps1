@@ -1968,23 +1968,23 @@ function Build-GUI {
           </Grid>
         </TabItem>
         <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
-          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><Border Margin="16" Padding="14" Background="#111111" BorderBrush="#393939" BorderThickness="1" CornerRadius="10"><StackPanel>
             <DockPanel Margin="0,0,0,12">
               <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><StackPanel Orientation="Horizontal"><TextBlock x:Name="CWRefreshIcon" Text="&#x27F3;" Width="20" FontSize="16" TextAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform></TextBlock><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center"><Ellipse Width="8" Height="8" Fill="#54C98B" Margin="0,0,6,0"><Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers></Ellipse><TextBlock Text="LIVE" Foreground="#54C98B"/></StackPanel>
-              <StackPanel><TextBlock Text="SSD / HDD - SMART" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/><TextBlock Text="SMART MONITORING" FontSize="10" Foreground="#999999"/></StackPanel>
+              <StackPanel><TextBlock x:Name="CWDisksHeading" Text="DISCOS" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/><TextBlock Text="SMART MONITORING" FontSize="10" Foreground="#999999"/></StackPanel>
             </DockPanel>
-            <Border Background="#1C1C1C" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+            <Border BorderBrush="#393939" BorderThickness="0,1,0,0" Padding="0,10,0,10" Margin="0,0,0,4">
               <DockPanel LastChildFill="True">
                 <Border DockPanel.Dock="Right" Background="#193B2C" CornerRadius="8" Padding="8,3" VerticalAlignment="Center" Visibility="Collapsed">
                   <TextBlock x:Name="CWDisksLiveBadge" Text="&#x25CF; LIVE" Foreground="#54C98B" FontSize="11" FontWeight="SemiBold"/>
                 </Border>
-                <TextBlock x:Name="CWDisksLiveTitle" Text="MONITOREO EN TIEMPO REAL" Foreground="#54C98B" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock x:Name="CWDisksStatus" DockPanel.Dock="Right" Foreground="#AAAAAA" FontSize="10" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <TextBlock x:Name="CWDisksLiveTitle" Text="MONITOREO EN TIEMPO REAL" Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center"/>
               </DockPanel>
             </Border>
-            <TextBlock x:Name="CWDisksStatus" TextWrapping="Wrap"/>
             <UniformGrid x:Name="CWDisksCards" Columns="1" HorizontalAlignment="Stretch"/>
-          </StackPanel></ScrollViewer>
+          </StackPanel></Border></ScrollViewer>
         </TabItem>
         <TabItem Header="Info" Tag="&#xE946;">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -2754,6 +2754,8 @@ Get-CWDiagnosticData'
     })
     Set-CWStartupStage 60 'Preparando monitoreo de discos...' 'Preparing drive monitoring...'
     $script:CWDisksStatus = $window.FindName('CWDisksStatus')
+    $script:CWDisksHeading = $window.FindName('CWDisksHeading')
+    $script:CWDisksHeading.Tag = 'CWDebloatDynamic'
     $script:CWDisksButton = $window.FindName('BtnCWScanDisks')
     $script:CWRefreshIcon = $window.FindName('CWRefreshIcon')
     $script:CWRefreshLabel = $window.FindName('CWRefreshLabel')
@@ -2905,9 +2907,10 @@ public static class CWNativeNvme {
     function script:Render-CWDisks {
         param([string]$DiskLanguage = $script:Language)
         $en = $DiskLanguage -eq 'en'
-        $script:CWDisksLiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
+        $script:CWDisksLiveTitle.Text = $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
         Set-CWRefreshVisual $script:CWRefreshState
         $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
+        $script:CWDisksHeading.Text = if ($en) {'DRIVES'} else {'DISCOS'}
         if ($null -eq $script:CWDisksLastRows) {
             $script:CWDisksStatus.Text = if ($en) {'Scanning...'} else {'Analizando...'}
             return
