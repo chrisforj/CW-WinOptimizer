@@ -1180,6 +1180,7 @@ function Set-CWLanguage {
     if ($script:CWDisksTab -and (Get-Command Render-CWDisks -ErrorAction SilentlyContinue)) {
         Render-CWDisks
     }
+    if (Get-Command Update-CWPerfLanguage -ErrorAction SilentlyContinue) { Update-CWPerfLanguage }
     Set-CWLanguageFlag -Language $Language
     if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Update-CWDiagnostics
@@ -1866,9 +1867,10 @@ function Build-GUI {
             <TextBlock Text="CONFIGURACION DE LA APLICACION" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
             <TextBlock Text="Guarda o recupera tus preferencias de la aplicacion en un archivo JSON. La importacion no ejecuta ni aplica cambios de Windows." TextWrapping="Wrap" Margin="0,0,0,14"/>
             <Border BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14"><StackPanel>
-              <TextBlock Text="SMART PERFORMANCE" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
+              <TextBlock x:Name="CWPerfTitle" Text="SMART PERFORMANCE" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
               <TextBlock x:Name="CWPerfStatus" Text="FREE / PRO" Margin="0,6,0,6"/>
               <TextBlock x:Name="CWPerfMetrics" Text="CPU / RAM" Foreground="#D4AF37"/>
+              <TextBlock x:Name="CWPerfModules" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#D4AF37"/>
             </StackPanel></Border>
             <Button x:Name="BtnExportSettings" Content="EXPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left" Margin="0,0,0,10"/>
             <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
@@ -2808,6 +2810,30 @@ public static class CWNativeNvme {
                 if ($index -lt $script:CWDisksViews.Count) {
                     $view = $script:CWDisksViews[$index]
                 } else { $view = $null }
+                $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) $([char]0x00B0)C"} else {'N/D'}
+                $wear = if ($null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 100) {"$($disk.Wear)%"} else {'N/D'}
+                $hours = if ($null -ne $disk.Hours -and $disk.Hours -ge 0 -and $disk.Hours -lt 4294967295) {"$($disk.Hours) h"} else {'N/D'}
+                $health = switch ([string]$disk.Health) { 'Healthy' {if ($en) {'Healthy'} else {'Correcto'}} 'Warning' {if ($en) {'Warning'} else {'Advertencia'}} 'Unhealthy' {if ($en) {'Unhealthy'} else {'Deficiente'}} default {'N/D'} }
+                $fields = @(
+                    @{Label=$(if ($en) {'Temperature'} else {'Temperatura'}); Value=$temp; Size=26}
+                    @{Label=$(if ($en) {'Health'} else {'Estado'}); Value=$health; Size=16}
+                    @{Label=$(if ($en) {'Power-on hours'} else {'Horas de funcionamiento'}); Value=$hours; Size=16}
+                    @{Label=$(if ($en) {'Reported wear'} else {'Desgaste informado'}); Value=$wear; Size=16}
+                )
+                if ($view) {
+                    for ($j=0; $j -lt $fields.Count; $j++) {
+                        if ($view.Labels[$j].Text -ne $fields[$j].Label) { $view.Labels[$j].Text = $fields[$j].Label }
+                        if ($view.Values[$j].Text -ne $fields[$j].Value) { $view.Values[$j].Text = $fields[$j].Value }
+                    }
+                    $view.Values[1].Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
+                    $view.LiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
+                    $view.LiveBadge.Text = ([string][char]0x25CF) + ' LIVE'
+                    $view.LiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
+                    $view.Meta.Text = "$($disk.Media) / $($disk.Bus) - $($disk.Size) GB | $($disk.Source)"
+                    $view.Stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
+                    $index++
+                    continue
+                }
                 $card = New-Object Windows.Controls.Border
                 $card.CornerRadius='12'; $card.BorderThickness='1'; $card.BorderBrush=[Windows.Media.Brushes]::Goldenrod; $card.Padding='14'; $card.Margin='0,0,0,10'
                 $stack = New-Object Windows.Controls.StackPanel
@@ -2831,10 +2857,6 @@ public static class CWNativeNvme {
                 [void]$liveHeader.Children.Add($liveTitle)
                 [void]$stack.Children.Add($liveHeader)
                 [void]$stack.Children.Add($title)
-                $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) $([char]0x00B0)C"} else {'N/D'}
-                $wear = if ($null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 100) {"$($disk.Wear)%"} else {'N/D'}
-                $hours = if ($null -ne $disk.Hours -and $disk.Hours -ge 0 -and $disk.Hours -lt 4294967295) {"$($disk.Hours) h"} else {'N/D'}
-                $health = switch ([string]$disk.Health) { 'Healthy' {if ($en) {'Healthy'} else {'Correcto'}} 'Warning' {if ($en) {'Warning'} else {'Advertencia'}} 'Unhealthy' {if ($en) {'Unhealthy'} else {'Deficiente'}} default {'N/D'} }
                 $title.Text = $disk.Name
                 $title.FontSize = 16
                 $meta = New-Object Windows.Controls.TextBlock
@@ -2843,26 +2865,6 @@ public static class CWNativeNvme {
                 [void]$stack.Children.Add($meta)
                 $grid = New-Object Windows.Controls.Primitives.UniformGrid
                 $grid.Columns = 2
-                $fields = @(
-                    @{Label=$(if ($en) {'Temperature'} else {'Temperatura'}); Value=$temp; Size=26}
-                    @{Label=$(if ($en) {'Health'} else {'Estado'}); Value=$health; Size=16}
-                    @{Label=$(if ($en) {'Power-on hours'} else {'Horas de funcionamiento'}); Value=$hours; Size=16}
-                    @{Label=$(if ($en) {'Reported wear'} else {'Desgaste informado'}); Value=$wear; Size=16}
-                )
-                if ($view) {
-                    for ($j=0; $j -lt $fields.Count; $j++) {
-                        if ($view.Labels[$j].Text -ne $fields[$j].Label) { $view.Labels[$j].Text = $fields[$j].Label }
-                        if ($view.Values[$j].Text -ne $fields[$j].Value) { $view.Values[$j].Text = $fields[$j].Value }
-                    }
-                    $view.Values[1].Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
-                    $view.LiveTitle.Text = $liveTitle.Text
-                    $view.LiveBadge.Text = $liveBadge.Text
-                    $view.LiveBadge.Foreground = $liveBadge.Foreground
-                    $view.Meta.Text = $meta.Text
-                    $view.Stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
-                    $index++
-                    continue
-                }
                 $labels = @()
                 $values = @()
                 foreach ($field in $fields) {
@@ -2970,6 +2972,15 @@ public static class CWNativeNvme {
     $btnExportReport = $window.FindName('BtnExportReport')
     $script:CWPerfMetrics = $window.FindName('CWPerfMetrics')
     $script:CWPerfStatus = $window.FindName('CWPerfStatus')
+    $script:CWPerfTitle = $window.FindName('CWPerfTitle')
+    $script:CWPerfModules = $window.FindName('CWPerfModules')
+    function script:Update-CWPerfLanguage {
+        $en = $script:Language -eq 'en'
+        $script:CWPerfTitle.Text = if ($en) {'SMART PERFORMANCE'} else {'RENDIMIENTO INTELIGENTE'}
+        $script:CWPerfStatus.Text = if ($en) {'Automatic | FREE / PRO'} else {'Automatico | FREE / PRO'}
+        $script:CWPerfModules.Text = if ($en) {"Disk card cache | On-demand disk views | Adaptive monitoring`nDiagnostic query cooldown (PRO)"} else {"Cache de tarjetas SMART | Carga de discos bajo demanda | Monitoreo adaptativo`nPausa entre consultas de diagnostico (PRO)"}
+    }
+    Update-CWPerfLanguage
     $script:CWPerfLastCpu = $null
     $script:CWPerfLastAt = [datetime]::UtcNow
     $script:CWPerfTimer = New-Object Windows.Threading.DispatcherTimer
