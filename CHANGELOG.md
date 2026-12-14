@@ -1,4 +1,8 @@
 
+## v9.13.10 - Icono Actualizar mas compacto
+- Reduce el icono vectorial al 80% conservando giro y espacio del boton. Pendiente prueba visual Windows.
+- Commit: e884c54447e56ca1394a01e5e131a68311e3e33e
+
 ## v9.13.10 - Icono vectorial de actualizacion
 - Sustituye glifo por trazado circular con centro fijo y giro antihorario. Pendiente prueba visual Windows.
 - Commit: da3ffb0acc145b700b565578afd9ab9627bfb1b3
