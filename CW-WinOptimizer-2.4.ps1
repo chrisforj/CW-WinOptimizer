@@ -998,6 +998,47 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
     $script:CWLanguagePopup = $popup
     $popup.IsOpen = $true
 }
+function script:Switch-CWLanguageQuick([bool]$loginScreen) {
+    $next = if ($script:Language -eq 'en') { 'es' } else { 'en' }
+    Save-CWLanguageMode $next
+    $script:Language = Resolve-CWLanguage
+    if ($loginScreen) {
+        Update-CWLoginLanguage
+        if ($script:CWCaptchaButton -and $global:CWWinOptimizerCaptchaState.Phase -eq 'idle') { Reset-CWCaptcha 'language change' }
+    } else { Set-CWLanguage -Language $script:Language }
+}
+function script:Register-CWLanguageGesture($button,[bool]$loginScreen) {
+    $state = @{ Button=$button; Login=$loginScreen; Held=$false; Down=$false }
+    $timer = New-Object Windows.Threading.DispatcherTimer
+    $timer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $state.Timer = $timer
+    $timer.Add_Tick({
+        $state.Timer.Stop()
+        if ($state.Down -and [Windows.Input.Mouse]::LeftButton -eq 'Pressed') {
+            $state.Held = $true
+            Show-CWLanguageMenu $state.Button $state.Login
+        }
+    }.GetNewClosure())
+    $button.Add_PreviewMouseLeftButtonDown({
+        $state.Held = $false
+        $state.Down = $true
+        $state.Timer.Start()
+    }.GetNewClosure())
+    $button.Add_PreviewMouseLeftButtonUp({
+        param($sender,$e)
+        $state.Down = $false
+        $state.Timer.Stop()
+        if ($state.Held) { $e.Handled = $true; $sender.ReleaseMouseCapture() }
+    }.GetNewClosure())
+    $button.Add_LostMouseCapture({
+        $state.Down = $false
+        $state.Timer.Stop()
+    }.GetNewClosure())
+    $button.Add_Click({
+        if ($state.Held) { $state.Held = $false; return }
+        Switch-CWLanguageQuick $state.Login
+    }.GetNewClosure())
+}
 $script:CWLanguagePath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\language.txt'
 $script:CWLanguageMode = 'auto'
 try {
@@ -4180,7 +4221,7 @@ public static class CWNativeNvme {
     if ($btnExportSettings) { $btnExportSettings.Add_Click({ Export-CWAppSettings }) }
     if ($btnImportSettings) { $btnImportSettings.Add_Click({ Import-CWAppSettings }) }
     if ($languageToggle) {
-        $languageToggle.Add_Click({ param($sender,$e) Show-CWLanguageMenu $sender $false })
+        Register-CWLanguageGesture $languageToggle $false
     }
 
     $btnCleanTemp.Add_Click({
@@ -4591,7 +4632,7 @@ function script:Update-CWLoginLanguage {
     $button.Content = if ($en) { 'EN ▾' } else { 'ES ▾' }
     $button.ToolTip = if ($script:CWLanguageMode -eq 'auto') { 'Windows / Auto' } else { 'Manual' }
 }
-$w.FindName('LoginLanguage').Add_Click({ param($sender,$e) Show-CWLanguageMenu $sender $true })
+Register-CWLanguageGesture ($w.FindName('LoginLanguage')) $true
 Update-CWLoginLanguage
 
 try {
