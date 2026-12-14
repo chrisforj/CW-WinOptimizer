@@ -1,0 +1,46 @@
+# English release notes
+
+Older entries are available in the Spanish CHANGELOG.md; the English archive starts with the update engine changes below.
+
+## v9.13.10 - Smart Bilingual Changelog (2026-12-14)
+- Update Center loads English or Spanish release notes according to the selected interface language.
+- English history starts with the recent update engine entries; older Spanish entries remain in the original archive.
+- Windows WPF testing pending.
+
+## v9.13.10 - Smart Update Engine 3.0 (2026-12-14)
+- Checks every 30 seconds using a JSON manifest on GitHub Raw, removing REST requests from detection, menu and download.
+- Commit-pinned download, blob and syntax validation retained. GitHub Actions publishes the manifest automatically.
+- CDN propagation and workflow execution may delay detection. WPF and workflow tests pending.
+- Commit: 6839a0c474af19f957833cb45a9b93b5fcc7040f
+
+## v9.13.10 - Last Update Date (2026-12-14)
+- Displays the local date and time of the last installed update in Update Center, in ES/EN, with gold styling.
+- Persistent record when updater initialization is reached after restart; shows Not recorded if no record exists. WPF tests pending.
+- Commit: de5ffb058ec7d072e02997b1e9fa53736ea2a8c3
+
+## v9.13.10 - Smart Live Update Notification (2026-12-14)
+- Asynchronous checks at startup and every 30 seconds; retains Black & Gold popup, ES/EN and one notification per commit.
+- Automatic pause on GitHub limits (403/429). Without a startup commit, the first check establishes a session baseline.
+- Version unchanged. Windows WPF tests pending.
+- Commit: d7c03ea887da019625563d5c2d1baa620707bf9b
+
+## v9.13.10 - Smart Changelog UI 2.0 (2026-12-14)
+- Visual release notes with icons and color categories.
+- Improved expandable history with separators and vertical scrolling.
+- Basic Markdown and commit lines removed from the view. Heuristic classification; dates only when present in history. Scrollbar and WPF testing pending.
+- Commit: 4ef68465eb3cff26b95e61f0481ed07d4b7c220a
+
+## v9.13.10 - Smart Changelog Engine 1.0
+- Added release notes panel, background loading of CHANGELOG.md and full history access.
+- ES/EN interface; notes retained their original language. Shows the first section, not a diff between commits. WPF tests pending.
+- Commit: 4eb6874c107a228fc4d0ae8a5614889d78748689
+
+## v9.13.10 - Smart Update Progress 1.0
+- Download and validation in a separate runspace; byte progress and connection, download, validation and restart stages using DispatcherTimer. Git and UTF-8 validation retained.
+- Windows responsiveness, closing and restart tests pending. Fast downloads may complete between ticks.
+- Commit: 1e7ec11fabea18622491dc072111308574c641f6
+
+## v9.13.10 - Smart Update Notification 1.0
+- Bottom-right Black & Gold popup, fade animation, 15-second timeout with progress bar, View update and Later buttons, ES/EN. Commit notification and LED retained.
+- Optional sound not implemented; WPF positioning and animation tests pending.
+- Commit: 9e4be9c9deb2b665e1702668c3d81e0aad54423d
