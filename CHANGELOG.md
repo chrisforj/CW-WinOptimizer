@@ -645,6 +645,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:d7a0532958694995d19d85aaf641ba0a9a07aeaf -->
+### **Document v9.13.10 disk UI changes**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/d7a0532958694995d19d85aaf641ba0a9a07aeaf)
+
 <!-- commit:0587356937f85731da364795ea49c4533a402671 -->
 ### **Verify installed package after WinGet reinstall and remove matching history entries even when already installed; preserve version**
 
