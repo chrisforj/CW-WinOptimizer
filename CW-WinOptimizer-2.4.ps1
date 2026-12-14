@@ -2914,24 +2914,18 @@ public static class CWNativeNvme {
     $script:CWDisksAuto = New-Object Windows.Threading.DispatcherTimer
     $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(3)
     $script:CWDisksAuto.Add_Tick({
-        $script:CWDisksAuto.Interval = if ($script:CWDisksTab.IsSelected -and $script:MainWindow.WindowState -ne 'Minimized') { [TimeSpan]::FromSeconds(3) } else { [TimeSpan]::FromSeconds(10) }
-        if ($script:CWDisksTab.IsSelected -and -not $script:CWDisksWorker -and $script:MainWindow.WindowState -ne 'Minimized') {
+        $active = $script:CWDisksTab.IsSelected -and $script:MainWindow.WindowState -ne 'Minimized'
+        $script:CWDisksAuto.Interval = if ($active) { [TimeSpan]::FromSeconds(3) } else { [TimeSpan]::FromSeconds(10) }
+        if ($active -and -not $script:CWDisksWorker) {
             $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
         }
     })
+    $script:CWDisksAuto.Start()
     $script:MainTabsControl.Add_SelectionChanged({
         param($sender,$e)
-        if ($e.Source -ne $sender) { return }
-        $script:CWDisksAuto.Stop()
-        if ($sender.SelectedItem -eq $script:CWDisksTab -and $script:MainWindow.WindowState -ne 'Minimized') {
-            $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(3)
-            $script:CWDisksAuto.Start()
-            if (-not $script:CWDisksWorker) { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
+        if ($script:CWDisksTab.IsSelected -and -not $script:CWDisksWorker) {
+            $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
         }
-    })
-    $window.Add_StateChanged({
-        $script:CWDisksAuto.Stop()
-        if ($script:CWDisksTab.IsSelected -and $script:MainWindow.WindowState -ne 'Minimized') { $script:CWDisksAuto.Start() }
     })
     Render-CWDisks
     $copySystemInfo = $window.FindName('BtnCopySystemInfo')
