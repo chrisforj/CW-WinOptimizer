@@ -1,3 +1,7 @@
+## v9.13.10 - Traduccion Smart Size ES/EN
+- Traduce buscador, encabezados, resumen, estado y origen al cambiar idioma. Prueba Windows pendiente.
+- Commit: 310aa0742d4cd03bf09ee22bad88e18f908d3d9b
+
 ## v9.13.10 - Buscador de programas
 - Agrega texto guia Buscar Programa... cuando el campo esta vacio, sin modificar el filtro. Prueba visual Windows pendiente.
 - Commit: 3fb6c70d297823e3832fd502d3c4b22bc05fed6b
