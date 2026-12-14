@@ -1,4 +1,8 @@
 
+## v9.13.10 - Spinner sin escalado de layout
+- Rotacion directa del trazado vectorial sobre lienzo fijo, radio 6 y centro (10,10). Pendiente prueba Windows.
+- Commit: 645b2d8d7937f8dda82e81752ebf3a4b32a02589
+
 ## v9.13.10 - Centrado geometrico del spinner
 - Arco vectorial de tres cuartos con radio uniforme y eje explicito (10,10). Pendiente prueba visual Windows.
 - Commit: 340b8f270b2f58fa5674aa9a967636ab156df288
