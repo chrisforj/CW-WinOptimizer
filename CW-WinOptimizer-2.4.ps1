@@ -779,8 +779,27 @@ function Install-CWHardwareSensorLibrary {
     }
 }
 
+function script:Get-CWCpuTemperatureRow {
+    param([AllowEmptyCollection()][object[]]$Rows)
+    $valid = @($Rows | Where-Object {
+        $_ -and $_.Type -eq 'Cpu' -and $_.SensorType -eq 'Temperature' -and
+        $null -ne $_.Temperature -and $_.Temperature -gt 0 -and $_.Temperature -lt 130 -and
+        $_.Sensor -notmatch 'Distance|Tj\s*Max|Thermal\s*Limit|Threshold|Offset|Margin'
+    })
+    $valid | Sort-Object @{Expression={
+        if ($_.Sensor -match 'Package|Tctl\s*/\s*Tdie') { 0 }
+        elseif ($_.Sensor -match 'Tdie|Tctl|Die\s*\(average\)') { 1 }
+        elseif ($_.Sensor -match 'Core\s*(Max|Maximum)|Core\s*\(Max\)|CPU\s*(Temperature|Temp)$') { 2 }
+        elseif ($_.Sensor -match 'Core|CCD|CPU') { 3 }
+        else { 4 }
+    }}, @{Expression='Temperature';Descending=$true} | Select-Object -First 1
+}
+
 function Initialize-HardwareSensors {
     if ($script:SensorComputer) { return $true }
+    if ($script:CWSensorRetryAt -and [datetime]::UtcNow -lt $script:CWSensorRetryAt) { return $false }
+    $script:CWSensorRetryAt = [datetime]::UtcNow.AddSeconds(60)
+    $script:CWPawnIoInstalled = $null
     $dllCandidates = @()
     $managedDll = Install-CWHardwareSensorLibrary
     if ($managedDll) { $dllCandidates += $managedDll }
@@ -792,6 +811,13 @@ function Initialize-HardwareSensors {
     if (-not $dllCandidates) { return $false }
     try {
         $assembly = [Reflection.Assembly]::LoadFrom($dllCandidates[0])
+        try {
+            $pawnType = $assembly.GetType('LibreHardwareMonitor.PawnIo.PawnIo', $false)
+            if ($pawnType) {
+                $pawnProperty = $pawnType.GetProperty('IsInstalled', [Reflection.BindingFlags]'Public,Static')
+                if ($pawnProperty) { $script:CWPawnIoInstalled = [bool]$pawnProperty.GetValue($null,$null) }
+            }
+        } catch { $script:CWPawnIoInstalled = $null }
         $computerType = $assembly.GetType('LibreHardwareMonitor.Hardware.Computer', $true)
         $computer = [Activator]::CreateInstance($computerType)
         $computer.IsCpuEnabled = $true
@@ -821,12 +847,14 @@ function Add-TemperatureSensorsFromHardware {
     if ($null -eq $script:CurrentSensorRows) {
         $script:CurrentSensorRows = New-Object 'System.Collections.Generic.List[object]'
     }
-    try { $Hardware.Update() } catch { return }
+    if ($null -eq $Hardware) { return }
+    try { $Hardware.Update() } catch {}
     $hardwareName = [string]$Hardware.Name
     if ([string]::IsNullOrWhiteSpace($hardwareName)) { $hardwareName = [string]$Hardware.HardwareType }
     if ($ParentName) { $hardwareName = "$ParentName / $hardwareName" }
     foreach ($sensor in @($Hardware.Sensors)) {
-        if ($null -eq $sensor.Value) { continue }
+        if ($null -eq $sensor -or $null -eq $sensor.Value) { continue }
+        if ([double]::IsNaN([double]$sensor.Value) -or [double]::IsInfinity([double]$sensor.Value)) { continue }
         if ([string]$sensor.SensorType -notin @('Temperature','Load','Clock','Fan','Power','Voltage','Data')) { continue }
         $value = [math]::Round([double]$sensor.Value, 1)
         $sensorType = [string]$sensor.SensorType
@@ -841,7 +869,7 @@ function Add-TemperatureSensorsFromHardware {
         })
     }
     foreach ($sub in @($Hardware.SubHardware)) {
-        Add-TemperatureSensorsFromHardware -Hardware $sub -ParentName $hardwareName
+        if ($null -ne $sub) { Add-TemperatureSensorsFromHardware -Hardware $sub -ParentName $hardwareName }
     }
 }
 
@@ -860,11 +888,9 @@ function Get-HardwareTemperatures {
         $result.Sensors = @($script:CurrentSensorRows | Sort-Object Hardware, Sensor -Unique)
         $cpuRows = @($result.Sensors | Where-Object { $_.Type -match 'Cpu' -and $_.SensorType -eq 'Temperature' -and $_.Temperature -gt 0 -and $_.Temperature -lt 130 })
         $gpuRows = @($result.Sensors | Where-Object { $_.Type -match '^Gpu' -and $_.SensorType -eq 'Temperature' -and $_.Temperature -gt 0 -and $_.Temperature -lt 130 })
-        $preferredCpu = $cpuRows | Where-Object { $_.Sensor -match 'Package|Tctl|Tdie' } | Select-Object -First 1
-        if (-not $preferredCpu) { $preferredCpu = $cpuRows | Where-Object { $_.Sensor -match 'CPU|Core' } | Select-Object -First 1 }
+        $preferredCpu = Get-CWCpuTemperatureRow -Rows $cpuRows
         $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match '^(GPU Core|Core|GPU Temperature|GPU)$' } | Select-Object -First 1
         if (-not $preferredGpu) { $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match 'Core' -and $_.Sensor -notmatch 'Hot.?Spot|Junction|Memory|VRM' } | Select-Object -First 1 }
-        if (-not $preferredCpu) { $preferredCpu = $cpuRows | Sort-Object Temperature -Descending | Select-Object -First 1 }
         if ($preferredCpu) { $result.CPU = $preferredCpu.Temperature }
         if (-not $preferredGpu) { $preferredGpu = $gpuRows | Where-Object { $_.Sensor -match 'Edge|Graphics|GT Temperature' -and $_.Sensor -notmatch 'Hot.?Spot|Junction|Memory|VRM' } | Select-Object -First 1 }
         if ($preferredGpu) { $result.GPU = $preferredGpu.Temperature }
@@ -896,7 +922,7 @@ function Get-HardwareTemperatures {
             }
         }
         if ($null -eq $result.CPU) {
-            $cpu = $script:CWExternalRows | Where-Object {$_.Type -eq 'Cpu' -and $_.Sensor -match 'Package|Tctl|Tdie|Core'} | Sort-Object @{Expression={if ($_.Sensor -match 'Package|Tctl|Tdie') {0} else {1}}}, @{Expression='Temperature';Descending=$true} | Select-Object -First 1
+            $cpu = Get-CWCpuTemperatureRow -Rows @($script:CWExternalRows)
             if ($cpu) { $result.CPU = $cpu.Temperature; $result.Sensors += $cpu }
         }
         if ($null -eq $result.GPU) {
@@ -1067,7 +1093,26 @@ function Update-SystemDashboard {
         Set-DashboardValue -Name 'WindowsInfo' -Value $data.Windows
         Set-DashboardValue -Name 'CpuTemp' -Value $(if ($null -ne $data.CpuTemp) { "$($data.CpuTemp) °C" } else { 'Sensor no disponible' })
         Set-DashboardValue -Name 'GpuTemp' -Value $(if ($null -ne $data.GpuTemp) { "$($data.GpuTemp) °C" } else { 'Sensor no disponible' })
-        Set-DashboardValue -Name 'CpuSensorStatus' -Value $(if ($null -ne $data.CpuTemp) { if ($script:Language -eq 'en') { 'Sensor detected' } else { 'Sensor detectado' } } else { if ($script:Language -eq 'en') { 'Compatible sensor required' } else { 'Requiere sensor compatible' } })
+        $cpuSensorState = if ($null -ne $data.CpuTemp) { 'available' } elseif ($script:CWPawnIoInstalled -eq $false) { 'pawnio-missing' } elseif (-not $script:SensorComputer) { 'library-unavailable' } else { 'no-reading' }
+        $cpuSensorText = switch ($cpuSensorState) {
+            'available' { if ($script:Language -eq 'en') { 'Sensor detected' } else { 'Sensor detectado' } }
+            'pawnio-missing' { if ($script:Language -eq 'en') { 'PawnIO required' } else { 'Falta PawnIO' } }
+            'library-unavailable' { if ($script:Language -eq 'en') { 'Sensor library unavailable' } else { 'Biblioteca no disponible' } }
+            default { if ($script:Language -eq 'en') { 'No compatible CPU reading' } else { 'Sin lectura de CPU' } }
+        }
+        Set-DashboardValue -Name 'CpuSensorStatus' -Value $cpuSensorText
+        $cpuStatusControl = $script:DashboardControls['CpuSensorStatus']
+        if ($cpuStatusControl) {
+            $cpuStatusControl.ToolTip = if ($cpuSensorState -eq 'pawnio-missing') {
+                if ($script:Language -eq 'en') { 'Use the official LibreHardwareMonitor application to install its supported driver with consent, then restart CW-WinOptimizer.' } else { 'Usa LibreHardwareMonitor oficial para instalar su controlador con tu autorizacion y reinicia CW-WinOptimizer.' }
+            } elseif ($cpuSensorState -eq 'no-reading') {
+                if ($script:Language -eq 'en') { 'CPU temperature was not exposed by the hardware monitor. Check hardware and driver compatibility.' } else { 'El monitor no expone temperatura de CPU. Comprueba compatibilidad de hardware y controlador.' }
+            } else { $null }
+        }
+        if ($script:CWLastCpuSensorState -ne $cpuSensorState) {
+            $script:CWLastCpuSensorState = $cpuSensorState
+            if ($cpuSensorState -ne 'available') { Write-Log ('CPU temperature status: ' + $cpuSensorState + ' | PawnIO installed: ' + $script:CWPawnIoInstalled) 'Yellow' }
+        }
         $temperatureList = $script:DashboardControls['TemperatureList']
         if ($temperatureList) {
             $rows = @($data.TemperatureSensors)
