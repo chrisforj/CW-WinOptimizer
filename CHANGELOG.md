@@ -1,3 +1,10 @@
+## v9.13.15 - CW Native Self-Updater 1.0 (2026-12-14)
+- Solo Native Beta: incorpora CW-BetaUpdater.exe y paquetes ZIP independientes publicados como prereleases tras compilar y ejecutar las pruebas del host y actualizador.
+- El boton Update puede actualizar el ejecutable, motor y logo de Native Beta sin ejecutar Setup manualmente. Descarga HTTPS limitada a GitHub, SHA-256, lista de archivos exacta, identidad y version Beta; conserva la aplicacion actual mientras prepara el paquete.
+- Cierra la instancia mediante el flujo de reinicio, reemplaza los tres archivos con respaldo, comprueba la ventana nueva y revierte ante fallos detectados. Conserva datos de usuario. Una interrupcion de energia o fallo del propio mecanismo de respaldo puede requerir recuperacion manual.
+- Requiere instalar una vez Setup v9.13.15 para incorporar el componente independiente. Cambios futuros del propio actualizador pueden requerir Setup. Canal estable intacto; prueba de actualizacion completa en PC real pendiente.
+- Commits: 9b92cb3cd095a439b3ccf3e19f225c2ba306a08d, 90d289f0ce083e40884af97eaa9b22cfcaedfb51, 04b646570eb3e5ee4628c19790e41259da371ca0
+
 ## v9.13.14 - Native Beta Update Engine (2026-12-14)
 - Canal Beta independiente: beta-update-manifest.json, deteccion automatica, novedades de la rama Beta, descarga con tamano y hash Git verificados, comprobacion de sintaxis y confirmacion del reinicio antes de reemplazar el motor.
 - El host nativo comprueba por separado el manifiesto HTTPS Beta, version minima del ejecutable, commit, hash, tamano, marcador Beta y contexto del reinicio; conserva protecciones de Windows. No acepta el canal estable.
