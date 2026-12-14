@@ -899,6 +899,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:9d309aab1a33b1be85abcb12862cd731dcf5f1a2 -->
+### **docs: record sidebar tooltip scope fix**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/9d309aab1a33b1be85abcb12862cd731dcf5f1a2)
+
 <!-- commit:8d6dc26d3dc8e80b95b0f241fdf252a062c31835 -->
 ### **docs: record App Manager rename**
 
