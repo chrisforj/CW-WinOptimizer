@@ -34,7 +34,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Continue'
-$script:Version     = '9.13.9'
+$script:Version     = '9.13.10'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -1178,7 +1178,6 @@ function Set-CWLanguage {
     if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
     if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows -UseCache }
     if ($script:CWDisksTab -and (Get-Command Render-CWDisks -ErrorAction SilentlyContinue)) {
-        $script:CWDisksSignature = $null
         Render-CWDisks
     }
     Set-CWLanguageFlag -Language $Language
@@ -1919,7 +1918,7 @@ function Build-GUI {
             <Button x:Name="BtnCWScanDisks" Content="ACTUALIZAR / REFRESH" HorizontalAlignment="Left" Padding="12,8" Margin="0,12,0,12"/>
             <Border Background="#1C1C1C" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
               <DockPanel LastChildFill="True">
-                <Border DockPanel.Dock="Right" Background="#193B2C" CornerRadius="8" Padding="8,3" VerticalAlignment="Center">
+                <Border DockPanel.Dock="Right" Background="#193B2C" CornerRadius="8" Padding="8,3" VerticalAlignment="Center" Visibility="Collapsed">
                   <TextBlock x:Name="CWDisksLiveBadge" Text="&#x25CF; LIVE" Foreground="#54C98B" FontSize="11" FontWeight="SemiBold"/>
                 </Border>
                 <TextBlock x:Name="CWDisksLiveTitle" Text="MONITOREO EN TIEMPO REAL" Foreground="#54C98B" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
