@@ -3874,14 +3874,16 @@ public static class CWNativeNvme {
             $changesButton.Content = if ($en) { 'View full history' } else { 'Ver historial completo' }
             $changesWorker = [PowerShell]::Create()
             [void]$changesWorker.AddScript({
+                param([bool]$english)
                 $ErrorActionPreference = 'Stop'
                 $wc = New-Object Net.WebClient
                 try {
                     $wc.Encoding = [Text.Encoding]::UTF8
                     $wc.Headers['User-Agent'] = 'CW-WinOptimizer'
-                    $wc.DownloadString('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CHANGELOG.md')
+                    $name = if ($english) { 'CHANGELOG.en.md' } else { 'CHANGELOG.md' }
+                    $wc.DownloadString('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/' + $name)
                 } finally { $wc.Dispose() }
-            })
+            }).AddArgument([bool]$en)
             $changesAsync = $changesWorker.BeginInvoke()
             $changesTimer = New-Object Windows.Threading.DispatcherTimer
             $changesTimer.Interval = [TimeSpan]::FromMilliseconds(250)
