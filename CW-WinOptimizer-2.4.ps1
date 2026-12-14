@@ -1280,11 +1280,6 @@ function Set-CWLanguage {
     if ($script:CWDiagCachedGroups -and (Get-Command Render-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Render-CWDiagnostics $script:CWDiagCachedGroups
     }
-    foreach ($tab in @(Get-CWLogicalLanguageChildren $script:MainWindow)) {
-        if ($tab -is [System.Windows.Controls.TabItem] -and $tab.Header -in @('Gestor de Apps','App Manager') -and $tab.ToolTip -is [System.Windows.Controls.ToolTip]) {
-            $tab.ToolTip.Content.Text=if ($script:Language -eq 'en') {'Application Management'} else {'Gestion de aplicaciones'}
-        }
-    }
     Update-CWProgramsLanguage
     Update-CWClock
 }
@@ -1984,7 +1979,7 @@ function Build-GUI {
                 <ControlTemplate TargetType="{x:Type TabItem}">
                   <Grid>
                     <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                      <Grid><StackPanel Orientation="Horizontal" Margin="0,0,16,0"><TextBlock x:Name="CWTabIcon" FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel><TextBlock x:Name="CWRightLock" FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="#D4AF37" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/></Grid>
+                      <Grid><StackPanel Orientation="Horizontal" Margin="0,0,16,0"><TextBlock x:Name="CWTabIcon" FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"><ContentPresenter.Style><Style TargetType="ContentPresenter"><Style.Triggers><DataTrigger Binding="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" Value="Gestor de Apps"><Setter Property="ToolTip"><Setter.Value><ToolTip Background="#222222" Foreground="#D4AF37" BorderBrush="#D4AF37" BorderThickness="1" Padding="10,6">Gestión de aplicaciones</ToolTip></Setter.Value></Setter></DataTrigger><DataTrigger Binding="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" Value="App Manager"><Setter Property="ToolTip"><Setter.Value><ToolTip Background="#222222" Foreground="#D4AF37" BorderBrush="#D4AF37" BorderThickness="1" Padding="10,6">Application Management</ToolTip></Setter.Value></Setter></DataTrigger></Style.Triggers></Style></ContentPresenter.Style></ContentPresenter></StackPanel><TextBlock x:Name="CWRightLock" FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="#D4AF37" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/></Grid>
                     </Border>
                     <Border x:Name="TabLed" Width="3" HorizontalAlignment="Left" Margin="1,7,0,7" CornerRadius="2" Background="#FFDA65" Visibility="Collapsed" IsHitTestVisible="False">
                       <Border.Effect><DropShadowEffect Color="#FFD54A" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/></Border.Effect>
@@ -2126,8 +2121,8 @@ function Build-GUI {
             <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Gestor de Apps" Tag="&#xE7B8;" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="5000">
-          <TabItem.ToolTip><ToolTip Background="#222222" Foreground="#D4AF37" BorderBrush="#D4AF37" BorderThickness="1" Padding="10,6"><TextBlock Text="Gestion de aplicaciones"/></ToolTip></TabItem.ToolTip>
+        <TabItem Header="Gestor de Apps" Tag="&#xE7B8;">
+          
           <Grid Margin="14">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <StackPanel>
