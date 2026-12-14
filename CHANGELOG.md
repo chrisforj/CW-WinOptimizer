@@ -1,3 +1,7 @@
+## v9.13.10 - Live Download UI (2026-12-14)
+- Panel Black & Gold durante descarga, porcentaje grande, indicador LIVE, tamaño, velocidad, ETA y cinco etapas reales; sin simulador. Prueba visual WPF pendiente.
+- Commit: e9e57dbd4dd091f4ab564ec72721e66d2255554c
+
 ## v9.13.10 - Smart Live Download Progress 2.0 (2026-12-14)
 - Progreso por bytes reales, velocidad media, tiempo restante estimado y tamaño descargado; refresco visual de 100 ms y brillo dorado.
 - 100% solo al finalizar la descarga con tamaño esperado; conserva validacion y reinicio. Descargas rapidas pueden saltar porcentajes. Prueba WPF pendiente.
