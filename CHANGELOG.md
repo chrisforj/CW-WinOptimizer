@@ -1,3 +1,7 @@
+## v9.13.10 - Smart System Tray 1.1 (2026-12-14)
+- Conserva acceso desde barra de tareas al minimizar, icono alternativo y restauración con clic.
+- Commit: 4b45fe8eb1aa7457105847bae3a030c19265f6fc
+
 ## v9.13.10 - Smart Update Detection 2.0 (2026-12-14)
 - Compara huella Git del código ejecutado con manifiesto en comprobación manual y automática; no adopta commit remoto como instalado.
 - Commit: 9c195ca4758363dca67a33ba57647e7871242684
