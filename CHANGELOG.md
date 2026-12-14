@@ -935,6 +935,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:d518d2734c18f443beafba66247b2586e67197ff -->
+### **Document WPF RowHeight startup fix**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/d518d2734c18f443beafba66247b2586e67197ff)
+
 <!-- commit:98271084e5fcacceb14dda3015f80c3573b3603b -->
 ### **Document expandable arrow correction**
 
