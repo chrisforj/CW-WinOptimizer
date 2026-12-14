@@ -1173,6 +1173,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:bc859c43fed0bfcbace81b2b4223a17245d9f2ad -->
+### **Document restart compatibility fix (v9.13.10)**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/bc859c43fed0bfcbace81b2b4223a17245d9f2ad)
+
 <!-- commit:7585d8bd06f72985145080c80d3c5667a462ddc9 -->
 ### **Document Windows language startup compatibility fix (v9.13.10)**
 
