@@ -6337,7 +6337,70 @@ try {
     $script:CWTrayItems[3].Add_Click({ Restore-CWTrayWindow; $script:CWUpdateButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) })
     $script:CWTrayItems[4].Add_Click({ Restore-CWTrayWindow; $script:MainTabsControl.SelectedIndex = 7 })
     $script:CWTrayItems[5].Add_Click({ Restore-CWTrayWindow; $script:MainWindow.Close() })
-    $script:CWTray.ContextMenuStrip = $script:CWTrayMenu
+    # Smart System Tray 2.0: WPF popup with native menu fallback.
+    try {
+        [xml]$trayXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="280" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" Topmost="True" WindowStartupLocation="Manual">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="Cursor" Value="Hand"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Padding" Value="8,9"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Hover" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Left"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Background" Value="#302719"/><Setter TargetName="Hover" Property="BorderBrush" Value="#806735"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Hover" Property="BorderBrush" Value="#D4AF37"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<Border Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
+<StackPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.10" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<Border Height="1" Background="#51462B" Margin="0,8"/>
+<Button x:Name="TrayOpen" Tag="1"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A7;" Foreground="#D4AF37" Width="23"/><TextBlock x:Name="TrayOpenText"/></StackPanel></Button>
+<Button x:Name="TrayMonitor" Tag="2"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D9;" Foreground="#D4AF37" Width="23"/><TextBlock x:Name="TrayMonitorText"/></StackPanel></Button>
+<Button x:Name="TrayUpdate" Tag="3"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" Foreground="#D4AF37" Width="23"/><TextBlock x:Name="TrayUpdateText"/></StackPanel></Button>
+<Button x:Name="TraySettings" Tag="4"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" Foreground="#D4AF37" Width="23"/><TextBlock x:Name="TraySettingsText"/></StackPanel></Button>
+<Border Height="1" Background="#51462B" Margin="0,8"/>
+<Button x:Name="TrayExit" Tag="5" Foreground="#F87171"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7E8;" Width="23"/><TextBlock x:Name="TrayExitText"/></StackPanel></Button>
+</StackPanel></Border></Window>
+'@
+        $script:CWTrayPopup = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($trayXaml))
+        foreach ($name in @('TrayOpen','TrayMonitor','TrayUpdate','TraySettings','TrayExit')) {
+            $script:CWTrayPopup.FindName($name).Add_Click({
+                param($sender,$e)
+                $index = [int]$sender.Tag
+                $script:CWTrayPopup.Hide()
+                try { $script:CWTrayItems[$index].PerformClick() } catch { Write-Warning ('Tray action: ' + $_.Exception.Message) }
+            })
+        }
+        $script:CWTrayPopup.Add_Deactivated({ param($sender,$e) $sender.Hide() })
+        $script:CWTrayPopup.Add_KeyDown({ param($sender,$e) if ($e.Key -eq 'Escape') { $sender.Hide() } })
+        $script:CWTray.Add_MouseUp({
+            param($sender,$e)
+            if ($e.Button -ne [System.Windows.Forms.MouseButtons]::Right) { return }
+            try {
+                $popup = $script:CWTrayPopup
+                if ($popup.IsVisible) { $popup.Hide(); return }
+                $english = $script:Language -eq 'en'
+                $labels = if ($english) { @('Open CW-WinOptimizer','Live monitoring','Check for updates','Settings','Exit completely') } else { @('Abrir CW-WinOptimizer','Monitoreo en tiempo real','Buscar actualizaciones','Configuración','Cerrar completamente') }
+                $popup.FindName('TrayRunning').Text = ([string][char]0x25CF) + $(if ($english) {' Running'} else {' Ejecutándose'})
+                $names = @('TrayOpenText','TrayMonitorText','TrayUpdateText','TraySettingsText','TrayExitText')
+                for ($i=0;$i -lt $names.Count;$i++) { $popup.FindName($names[$i]).Text = $labels[$i] }
+                $cursor = [System.Windows.Forms.Cursor]::Position
+                $area = [System.Windows.Forms.Screen]::FromPoint($cursor).WorkingArea
+                $source = [Windows.PresentationSource]::FromVisual($script:MainWindow)
+                $matrix = if ($source -and $source.CompositionTarget) { $source.CompositionTarget.TransformFromDevice } else { [Windows.Media.Matrix]::Identity }
+                $point = $matrix.Transform([Windows.Point]::new($cursor.X,$cursor.Y))
+                $min = $matrix.Transform([Windows.Point]::new($area.Left,$area.Top))
+                $max = $matrix.Transform([Windows.Point]::new($area.Right,$area.Bottom))
+                $popup.Measure([Windows.Size]::new(280,[double]::PositiveInfinity))
+                $h = [Math]::Max(310,$popup.DesiredSize.Height)
+                $popup.Left = [Math]::Max($min.X,[Math]::Min($point.X-140,$max.X-280))
+                $popup.Top = [Math]::Max($min.Y,[Math]::Min($point.Y-$h,$max.Y-$h))
+                $popup.Show()
+                [void]$popup.Activate()
+            } catch {
+                Write-Warning ('Custom tray menu: ' + $_.Exception.Message)
+                $script:CWTray.ContextMenuStrip = $script:CWTrayMenu
+                $script:CWTrayMenu.Show([System.Windows.Forms.Cursor]::Position)
+            }
+        })
+    } catch {
+        Write-Warning ('Custom tray unavailable: ' + $_.Exception.Message)
+        $script:CWTray.ContextMenuStrip = $script:CWTrayMenu
+    }
     $script:CWTray.Add_DoubleClick({ Restore-CWTrayWindow })
     $script:CWTray.Add_MouseClick({ param($sender,$e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Restore-CWTrayWindow } })
     $script:CWTray.Visible = $true
@@ -6351,6 +6414,7 @@ try {
     })
     $window.Add_Closed({
         if ($script:CWTray) { $script:CWTray.Visible = $false; $script:CWTray.Dispose() }
+        if ($script:CWTrayPopup) { $script:CWTrayPopup.Close(); $script:CWTrayPopup = $null }
         if ($script:CWTrayMenu) { $script:CWTrayMenu.Dispose() }
         if ($script:CWTrayIcon) { $script:CWTrayIcon.Dispose() }
     })
