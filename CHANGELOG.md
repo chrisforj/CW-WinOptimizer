@@ -1152,6 +1152,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f3b5f59a2780ae1b04ad7b908908a089cca52b78 -->
+### **Document CW Native Launcher 2.0 (EN)**
+
+- `~ CHANGELOG.en.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f3b5f59a2780ae1b04ad7b908908a089cca52b78)
+
 <!-- commit:9c515f3e43f0d6741d899335efc4dcdcdff39480 -->
 ### **Document CW Smart Installer 1.0 (EN)**
 
