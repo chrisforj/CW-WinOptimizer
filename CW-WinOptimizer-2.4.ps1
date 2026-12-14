@@ -2252,9 +2252,29 @@ function Build-GUI {
               <Button x:Name="BtnScanPrograms" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
               <TextBox x:Name="ProgramSearch" Background="#222222" Foreground="#EEEEEE" BorderBrush="#80651D" Padding="8" ToolTip="Buscar Programa..."><TextBox.Template><ControlTemplate TargetType="TextBox"><Border CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><Grid><ScrollViewer x:Name="PART_ContentHost"/><TextBlock x:Name="SearchHint" Text="{TemplateBinding ToolTip}" Foreground="#888888" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="SearchHint" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></TextBox.Template></TextBox>
             </DockPanel>
-            <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" RowHeight="30" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False">
+            <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" RowHeight="30" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False" RowDetailsVisibilityMode="Collapsed">
               <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#292929"/><Setter Property="Foreground" Value="#D4AF37"/><Setter Property="Padding" Value="8,6"/><Setter Property="BorderBrush" Value="#393939"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style></DataGrid.ColumnHeaderStyle>
+              <DataGrid.RowDetailsTemplate><DataTemplate>
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="6" Padding="10" Margin="8,3">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" Foreground="#D4AF37" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding InstallLocation, TargetNullValue=N/D}" Foreground="#EEEEEE" TextWrapping="Wrap" Margin="0,5"/>
+                    <WrapPanel>
+                      <Button Tag="CWInline:CWPathOpen" Content="&#xE8B7;" FontFamily="Segoe MDL2 Assets" ToolTip="Abrir carpeta / Open folder" Padding="10,5" Margin="0,0,6,0" Background="#222222" Foreground="#D4AF37"/>
+                      <Button Tag="CWInline:CWPathPick" Content="&#xE721;" FontFamily="Segoe MDL2 Assets" ToolTip="Localizar carpeta / Locate folder" Padding="10,5" Margin="0,0,6,0" Background="#222222" Foreground="#D4AF37"/>
+                      <Button Tag="CWInline:CWPathCopy" Content="&#xE8C8;" FontFamily="Segoe MDL2 Assets" ToolTip="Copiar ubicación / Copy path" Padding="10,5" Margin="0,0,6,0" Background="#222222" Foreground="#D4AF37"/>
+                      <Button Tag="CWInline:CWPathCalc" Content="&#xE950;" FontFamily="Segoe MDL2 Assets" ToolTip="Calcular tamaño / Calculate size" Padding="10,5" Margin="0,0,6,0" Background="#222222" Foreground="#D4AF37"/>
+                      <Button Tag="CWInline:CWPathSave" Content="&#xE74E;" FontFamily="Segoe MDL2 Assets" ToolTip="Guardar ubicación / Save path" Padding="10,5" Background="#222222" Foreground="#D4AF37"/>
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate></DataGrid.RowDetailsTemplate>
               <DataGrid.Columns>
+                <DataGridTemplateColumn Width="34"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+                  <Button Tag="CWInline:Toggle" Background="Transparent" BorderThickness="0" Foreground="#D4AF37" ToolTip="Detalles / Details">
+                    <Button.Style><Style TargetType="Button"><Setter Property="Content" Value="&#x25BE;"/><Style.Triggers><DataTrigger Binding="{Binding DetailsVisibility, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="Visible"><Setter Property="Content" Value="&#x25B4;"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                  </Button>
+                </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                 <DataGridTextColumn Header="Programa" Binding="{Binding Name}" Width="2*"/>
                 <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
                 <DataGridTextColumn Header="Descripcion" Binding="{Binding Description}" Width="2*"/>
@@ -4198,17 +4218,34 @@ public static class CWNativeNvme {
     $script:CWManualPathFile=Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-paths.json'
     try { if (Test-Path -LiteralPath $script:CWManualPathFile) { foreach ($prop in (Get-Content -LiteralPath $script:CWManualPathFile -Raw | ConvertFrom-Json).PSObject.Properties) { $script:CWManualPaths[$prop.Name]=[string]$prop.Value } } } catch {}
     $script:ProgramsGrid.Add_SelectionChanged({ Update-CWPathPanel })
-    $script:ProgramsGrid.Add_MouseDoubleClick({
+    $script:ProgramsGrid.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,[System.Windows.RoutedEventHandler]{
         param($sender,$e)
-        $source=$e.OriginalSource
-        while ($source -and -not ($source -is [System.Windows.Controls.DataGridRow])) {
-            if ($source -is [System.Windows.Media.Visual] -or $source -is [System.Windows.Media.Media3D.Visual3D]) { $source=[System.Windows.Media.VisualTreeHelper]::GetParent($source) }
-            else { $source=[System.Windows.LogicalTreeHelper]::GetParent($source) }
+        $button=$e.OriginalSource
+        if (-not ($button -is [System.Windows.Controls.Button])) { return }
+        $tag=[string]$button.Tag
+        if ($tag -notlike 'CWInline:*') { return }
+        $row=$button.DataContext
+        if (-not $row) { return }
+        $container=$sender.ItemContainerGenerator.ContainerFromItem($row)
+        if ($tag -eq 'CWInline:Toggle') {
+            if (-not $container) { return }
+            $opening=$container.DetailsVisibility -ne 'Visible'
+            foreach ($item in $sender.Items) {
+                $other=$sender.ItemContainerGenerator.ContainerFromItem($item)
+                if ($other) { $other.DetailsVisibility='Collapsed' }
+            }
+            if ($opening) { $container.DetailsVisibility='Visible' }
+            $e.Handled=$true
+            return
         }
-        if (-not $source -or -not $source.Item) { return }
         $sender.SelectedItems.Clear()
-        $sender.SelectedItem=$source.Item
-        Show-CWApplicationLocator
+        $sender.SelectedItem=$row
+        Update-CWPathPanel
+        $target=$script:MainWindow.FindName($tag.Substring(9))
+        if ($target -and $target.IsEnabled) {
+            $target.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+            $sender.Items.Refresh()
+        }
         $e.Handled=$true
     })
     $window.FindName('CWPathCopy').Add_Click({
