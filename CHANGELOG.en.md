@@ -1,3 +1,8 @@
+## v9.13.10 - CW Native Launcher 2.0 (2026-12-14)
+- Shares CWTech.CWWinOptimizer taskbar identity across installed engine, launcher and shortcuts; CW login icon.
+- Retains internal PowerShell engine, updater and data. Reinstall Setup to refresh shortcuts; interactive taskbar testing pending.
+- Commit: b0afb0b4c7ff0637d71bb1badbd1f222c23c177e
+
 ## v9.13.10 - CW Smart Installer 1.0 (2026-12-14)
 - Adds Inno Setup project, local GUI launcher, shortcuts, uninstaller and a GitHub Actions test build.
 - Installed updater validates the engine and replaces it atomically in Program Files after the new window confirms readiness. Keeps portable mode and existing data.
