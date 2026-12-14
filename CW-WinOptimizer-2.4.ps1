@@ -1453,7 +1453,30 @@ function Get-CWVisualChildren {
     }
 }
 
-function Set-CWProgramsPalette {
+$script:CWSizeWorker=$null
+function Update-CWSizeSummary {
+    $rows=@($script:InstalledPrograms)
+    $known=@($rows | Where-Object { $null -ne $_.SizeMB })
+    $sum=($known | Measure-Object -Property SizeMB -Sum).Sum
+    $script:MainWindow.FindName('CWSizeSummary').Text=('Programas / Apps: {0}   |   MB: {1:N1}   |   Sin datos / Unknown: {2}' -f $rows.Count,$sum,($rows.Count-$known.Count))
+}
+function Start-CWSizeScan {
+    if ($script:CWSizeWorker) { return }
+    $pending=@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB -and $_.InstallLocation })
+    if (-not $pending.Count) { return }
+    $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$false
+    $script:MainWindow.FindName('CWSizeStatus').Text='Calculando / Scanning'
+    $script:CWSizeWorker=[powershell]::Create()
+    [void]$script:CWSizeWorker.AddScript({
+        param($rows)
+        foreach($row in $rows) {
+            try {
+                $p=[IO.Path]::GetFullPath($row.InstallLocation.Trim('"')).TrimEnd('\')
+                if ($p -notmatch '^[A-Za-z]:\\.+') { continue }
+                $parent=[IO.Directory]::GetParent($p)
+                if (-not $parent -or -not $parent.Parent) { continue }
+                if ($p -match '(?i)\\(Windows|Users|ProgramData)(\\|$)') { continue }
+                if ($p -match '(?i)\\(Program Files( \(x86\))?|Common Files)
     param($Window,[bool]$Dark)
     $grid = $Window.FindName('ProgramsGrid')
     if (-not $grid) { return }
@@ -1980,7 +2003,7 @@ function Build-GUI {
             <StackPanel>
               <TextBlock Text="Programas instalados" FontSize="24" FontWeight="Bold" Margin="0,0,0,6"/>
               <TextBlock Text="Revisa los programas registrados en Windows." Margin="0,0,0,12"/>
-              <WrapPanel Margin="0,0,0,12">
+              <Border CornerRadius="8" BorderBrush="#80651D" BorderThickness="1" Padding="10" Margin="0,0,0,8"><DockPanel><TextBlock x:Name="CWSizeStatus" DockPanel.Dock="Right" Foreground="#22C55E" Text="● LISTO" VerticalAlignment="Center"/><StackPanel><TextBlock Text="SMART SIZE DETECTION" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CWSizeSummary" Text="Programas: —   |   Espacio detectado: —   |   Sin datos: —" Margin="0,6,0,0"/></StackPanel></DockPanel></Border><WrapPanel Margin="0,0,0,12">
                 <TextBlock Foreground="#22C55E" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Muy liviano (16,9 MB)"/>
                 <TextBlock Foreground="#84CC16" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Liviano (250,3 MB)"/>
                 <TextBlock Foreground="#EAB308" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Mediano (780,5 MB)"/>
@@ -1989,8 +2012,8 @@ function Build-GUI {
               </WrapPanel>
             </StackPanel>
             <DockPanel Grid.Row="1" Margin="0,0,0,10">
-              <Button x:Name="BtnScanPrograms" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"/>
-              <TextBox x:Name="ProgramSearch" Background="#222222" Foreground="#EEEEEE" BorderBrush="#80651D" Padding="8" ToolTip="Buscar programa"/>
+              <Button x:Name="BtnScanPrograms" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
+              <TextBox x:Name="ProgramSearch" Background="#222222" Foreground="#EEEEEE" BorderBrush="#80651D" Padding="8" ToolTip="Buscar programa"><TextBox.Template><ControlTemplate TargetType="TextBox"><Border CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></TextBox.Template></TextBox>
             </DockPanel>
             <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" RowHeight="30" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False">
               <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#292929"/><Setter Property="Foreground" Value="#D4AF37"/><Setter Property="Padding" Value="8,6"/><Setter Property="BorderBrush" Value="#393939"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style></DataGrid.ColumnHeaderStyle>
@@ -2008,12 +2031,12 @@ function Build-GUI {
                     </Style>
                   </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="Fecha" Binding="{Binding Date}" SortMemberPath="DateSort" Width="100"/>
+                <DataGridTextColumn Header="Origen" Binding="{Binding SizeOrigin}" Width="100"/><DataGridTextColumn Header="Fecha" Binding="{Binding Date}" SortMemberPath="DateSort" Width="100"/>
               </DataGrid.Columns>
             </DataGrid>
             <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
-              <Button x:Name="BtnOpenInstalledApps" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Desinstalar seleccionados" Padding="12,8"/>
-              <Button x:Name="BtnProgramHistory" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Historial de desinstalaciones" Padding="12,8" Margin="8,0,0,0"/>
+              <Button x:Name="BtnOpenInstalledApps" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Desinstalar seleccionados" Padding="12,8"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
+              <Button x:Name="BtnProgramHistory" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Historial de desinstalaciones" Padding="12,8" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
               <TextBlock x:Name="ProgramsCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </Grid>
@@ -3942,11 +3965,3979 @@ public static class CWNativeNvme {
             $dateText = if ([datetime]::TryParseExact([string]$_.InstallDate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$dateValue)) { $dateValue.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture) } else { 'N/D' }
             $description = [string]$_.Comments
             if ([string]::IsNullOrWhiteSpace($description)) { $description = [string]$_.DisplayName }
-            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation}
+            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation}
         } | Sort-Object Name,Version,Publisher -Unique)
         $script:ProgramSearch.Text = ''
         $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
         $script:ProgramsCount.Text = [string]$script:InstalledPrograms.Count
+        Update-CWSizeSummary
+        Start-CWSizeScan
+    })
+    $script:ProgramSearch.Add_TextChanged({
+        $query = $script:ProgramSearch.Text
+        $script:ProgramsGrid.ItemsSource = @($script:InstalledPrograms | Where-Object { $_.Name.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 })
+        $script:ProgramsCount.Text = [string]$script:ProgramsGrid.Items.Count
+    })
+    $script:ProgramHistoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\uninstall-history.json'
+    try {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $script:ProgramHistoryPath) -Force -ErrorAction Stop | Out-Null
+        if (-not (Test-Path -LiteralPath $script:ProgramHistoryPath)) {
+            Set-Content -LiteralPath $script:ProgramHistoryPath -Value '[]' -Encoding UTF8 -ErrorAction Stop
+        }
+        $rawHistory = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ })
+        $validHistory = @($rawHistory | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) })
+        if ($rawHistory.Count -ne $validHistory.Count) {
+            Copy-Item -LiteralPath $script:ProgramHistoryPath -Destination ($script:ProgramHistoryPath + '.backup-' + [guid]::NewGuid().ToString()) -ErrorAction Stop
+            ConvertTo-Json -InputObject $validHistory -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop
+        }
+        Write-Log "History path: $script:ProgramHistoryPath" 'Gray'
+    } catch { Write-Log "History initialization: $($_.Exception.Message)" 'Yellow' }
+    $window.FindName('BtnProgramHistory').Add_Click({
+        $english = $script:Language -eq 'en'
+        $history = @()
+        if (Test-Path -LiteralPath $script:ProgramHistoryPath) {
+            try { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) }) } catch { Write-Log $_.Exception.Message 'Yellow'; return }
+        }
+        $dialog = New-Object System.Windows.Window
+        $dialog.Title = if ($english) { 'Uninstall history' } else { 'Historial de desinstalaciones' }
+        $dialog.Width = 780; $dialog.Height = 480
+        $dialog.Owner = $script:MainWindow
+        $dialog.WindowStartupLocation = 'CenterOwner'
+        $dialog.Background = '#101722'
+        $panel = New-Object System.Windows.Controls.DockPanel
+        $panel.Margin = '18'
+        $heading = New-Object System.Windows.Controls.TextBlock
+        $heading.Text = if ($english) { 'Uninstall history' } else { 'Historial de desinstalaciones' }
+        $heading.FontSize = 24; $heading.FontWeight = 'Bold'; $heading.Foreground = '#D4AF37'; $heading.Margin = '0,0,0,12'
+        [System.Windows.Controls.DockPanel]::SetDock($heading,'Top')
+        [void]$panel.Children.Add($heading)
+        $search = New-Object System.Windows.Controls.TextBox
+        $search.Margin = '0,0,0,12'; $search.Padding = '8'
+        $search.ToolTip = if ($english) { 'Search' } else { 'Buscar programa' }
+        [System.Windows.Controls.DockPanel]::SetDock($search,'Top')
+        [void]$panel.Children.Add($search)
+        $scroll = New-Object System.Windows.Controls.ScrollViewer
+        $scroll.VerticalScrollBarVisibility = 'Auto'
+        $cards = New-Object System.Windows.Controls.StackPanel
+        $scroll.Content = $cards
+        [void]$panel.Children.Add($scroll)
+        $render = {
+            $cards.Children.Clear()
+            if (@($history).Count -eq 0) {
+                $empty = New-Object System.Windows.Controls.TextBlock
+                $empty.Text = if ($english) { 'No recorded uninstallations yet.' } else { 'Todavia no hay desinstalaciones registradas.' }
+                $empty.Foreground = '#AAB7C8'; $empty.Margin = '0,12,0,0'
+                [void]$cards.Children.Add($empty)
+            }
+            foreach ($item in $history) {
+                if ([string]$item.Name -notlike ('*'+$search.Text+'*')) { continue }
+                $card = New-Object System.Windows.Controls.Border
+                $card.Background = '#192536'; $card.CornerRadius = '8'; $card.Padding = '12'; $card.Margin = '0,0,0,8'
+                $row = New-Object System.Windows.Controls.DockPanel
+                $button = New-Object System.Windows.Controls.Button
+                $button.Content = if ($english) { 'Reinstall' } else { 'Reinstalar' }
+                $button.Foreground = '#4ADE80'; $button.Background = '#26354A'; $button.Padding = '12,8'; $button.Tag = $item
+                [System.Windows.Controls.DockPanel]::SetDock($button,'Right')
+                [void]$row.Children.Add($button)
+                $button.Add_Click({
+                    param($sender,$eventArgs)
+                    $item = $sender.Tag
+                    $name = ([string]$item.Name -replace '\s+(?:version|v)\s*\d[\d.]*\s*$','').Trim()
+                    if (-not $name -or $name -match '[\x00-\x1F"]') { return }
+                    $knownPackages = @{
+                        'Discord'='Discord.Discord'
+                        'OBS Studio'='OBSProject.OBSStudio'
+                        'Steam'='Valve.Steam'
+                        'Google Chrome'='Google.Chrome'
+                        'Spotify'='Spotify.Spotify'
+                        'WinRAR'='RARLab.WinRAR'
+                        'Git'='Git.Git'
+                    }
+                    if ($name -match '^WinRAR(?:\s+(?:(?:\d+(?:[.,]\d+)*|x64|x86|32-bit|64-bit|beta|final|version|v|\([^)]*\))))*$' -or $name -match '^WinRAR\s+\([^)]*\)(?:\s+\d+(?:[.,]\d+)*)?$') {
+                        $name = 'WinRAR'
+                    }
+                    if ($knownPackages.ContainsKey($name)) {
+                        $id = $knownPackages[$name]
+                        $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+                        if ($winget) {
+                            $prompt = if ($script:Language -eq 'en') { "Install $name from WinGet ($id)? Review installer prompts." } else { "Reinstalar $name desde WinGet ($id)? Revisa los avisos del instalador." }
+                            if ([System.Windows.MessageBox]::Show($prompt,'CW-WinOptimizer','YesNo','Question','No') -eq 'Yes') {
+                                try {
+                                    $result = & $winget.Source install --id $id --exact --source winget 2>&1 | Out-String
+                                    $exit = $LASTEXITCODE
+                                    $installed = $exit -eq 0
+                                    if (-not $installed) {
+                                        $check = & $winget.Source list --id $id --exact --source winget --disable-interactivity 2>&1 | Out-String
+                                        $checkExit = $LASTEXITCODE
+                                        $installed = ($checkExit -eq 0 -and $check -match [regex]::Escape($id))
+                                    }
+                                    if ($installed) { Write-Log "WinGet ($name): installed or already present" 'Green' }
+                                    else { Write-Log "WinGet ($name): exit code $exit" 'Red' }
+                                    if ($installed) {
+                                        $historyPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\uninstall-history.json'
+                                        if (-not (Test-Path -LiteralPath $historyPath -PathType Leaf)) {
+                                            throw 'Reinstall completed, but uninstall history file was not found.'
+                                        }
+                                        $remaining = @(Get-Content -LiteralPath $historyPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object {
+                                            $entryName = ([string]$_.Name -replace '\s+(?:version|v)\s*\d[\d.]*\s*$','').Trim()
+                                            if ($entryName -match '^WinRAR(?:\s+(?:(?:\d+(?:[.,]\d+)*|x64|x86|32-bit|64-bit|beta|final|version|v|\([^)]*\))))*$' -or $entryName -match '^WinRAR\s+\([^)]*\)(?:\s+\d+(?:[.,]\d+)*)?$') { $entryName = 'WinRAR' }
+                                            $entryName -ne $name
+                                        })
+                                        Copy-Item -LiteralPath $historyPath -Destination ($historyPath + '.reinstall-backup') -Force -ErrorAction Stop
+                                        ConvertTo-Json -InputObject $remaining -Depth 4 | Set-Content -LiteralPath $historyPath -Encoding UTF8 -ErrorAction Stop
+                                        $historyWindow = [System.Windows.Window]::GetWindow($sender)
+                                        if ($historyWindow) { $historyWindow.Close() }
+                                    }
+                                    if ($installed) {
+                                        $successText = if ($script:Language -eq 'en') { "$name is installed. History updated." } else { "$name instalado. Historial actualizado." }
+                                        [void][System.Windows.MessageBox]::Show($successText,'WinGet')
+                                    } else {
+                                        [void][System.Windows.MessageBox]::Show(("Exit code: $exit" + [Environment]::NewLine + $result),'WinGet')
+                                    }
+                                } catch { Write-Log $_.Exception.Message 'Red'; [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+                                return
+                            }
+                        }
+                    }
+                    $choice = New-Object System.Windows.Window
+                    $choice.Title = 'Recovery / Recuperacion'
+                    $choice.Width = 440; $choice.SizeToContent = 'Height'; $choice.WindowStartupLocation = 'CenterScreen'
+                    $choice.Background = '#101722'
+                    $stack = New-Object System.Windows.Controls.StackPanel
+                    $stack.Margin = '16'
+                    $english = $script:Language -eq 'en'
+                    $title = New-Object System.Windows.Controls.TextBlock
+                    $title.Text = $name; $title.Foreground = '#D4AF37'; $title.FontSize = 18; $title.TextWrapping = 'Wrap'; $title.Margin = '0,0,0,12'
+                    [void]$stack.Children.Add($title)
+                    foreach ($mode in @('winget','web','local')) {
+                        $btn = New-Object System.Windows.Controls.Button
+                        $btn.Tag = @{Mode=$mode;Name=$name}
+                        $btn.Margin = '0,0,0,8'; $btn.Padding = '12,8'
+                        $btn.Content = switch ($mode) {
+                            'winget' { if ($english) { 'Search WinGet' } else { 'Buscar en WinGet' } }
+                            'web' { if ($english) { 'Search for official website' } else { 'Buscar pagina oficial' } }
+                            'local' { if ($english) { 'Locate local installer' } else { 'Seleccionar instalador local' } }
+                        }
+                        $btn.Add_Click({
+                            param($sender,$eventArgs)
+                            $data = $sender.Tag
+                            try {
+                                switch ($data.Mode) {
+                                    'winget' {
+                                        $winget = Get-Command winget.exe -CommandType Application -ErrorAction Stop
+                                        $result = & $winget.Source search --name $data.Name --source winget --disable-interactivity 2>&1 | Out-String
+                                        [void][System.Windows.MessageBox]::Show($result,'WinGet - verify package / verificar paquete')
+                                    }
+                                    'web' {
+                                        $query = [uri]::EscapeDataString($data.Name + ' official website')
+                                        Start-Process ('https://www.google.com/search?q=' + $query)
+                                    }
+                                    'local' {
+                                        $picker = New-Object Microsoft.Win32.OpenFileDialog
+                                        $picker.Filter = 'Installers (*.exe;*.msi)|*.exe;*.msi'
+                                        if ($picker.ShowDialog() -eq $true) {
+                                            $file = Get-Item -LiteralPath $picker.FileName -ErrorAction Stop
+                                            if ($file.PSIsContainer -or $file.Extension -notin @('.exe','.msi')) { throw 'Invalid installer' }
+                                            $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+                                            if ($signature.Status -ne 'Valid') {
+                                                $english = $script:Language -eq 'en'
+                                                $warning = New-Object System.Windows.Window
+                                                $warning.Title = if ($english) { 'Installer verification' } else { 'Verificacion del instalador' }
+                                                $warning.Width = 520; $warning.SizeToContent = 'Height'; $warning.WindowStartupLocation = 'CenterScreen'; $warning.Background = '#101722'
+                                                $body = New-Object System.Windows.Controls.StackPanel
+                                                $body.Margin = '20'
+                                                $heading = New-Object System.Windows.Controls.TextBlock
+                                                $heading.Text = ([string][char]0x26A0) + '  ' + $warning.Title
+                                                $heading.Foreground = '#EAB308'; $heading.FontSize = 20; $heading.FontWeight = 'Bold'
+                                                [void]$body.Children.Add($heading)
+                                                $details = New-Object System.Windows.Controls.TextBlock
+                                                $reason = switch ([string]$signature.Status) {
+                                                    'NotSigned' { if ($english) { 'The file has no digital signature.' } else { 'El archivo no tiene firma digital.' } }
+                                                    'HashMismatch' { if ($english) { 'The file does not match its signature.' } else { 'El archivo no coincide con su firma.' } }
+                                                    'NotTrusted' { if ($english) { 'The signature is not trusted.' } else { 'La firma no es de confianza.' } }
+                                                    default { if ($english) { 'Windows could not validate the signature.' } else { 'Windows no pudo validar la firma.' } }
+                                                }
+                                                $details.Text = $file.Name + [Environment]::NewLine + $reason + [Environment]::NewLine + $(if ($english) { 'Installation blocked. Obtain a trusted installer.' } else { 'Instalacion bloqueada. Obten un instalador de confianza.' })
+                                                $details.Foreground = '#FFFFFF'; $details.TextWrapping = 'Wrap'; $details.Margin = '0,12,0,16'
+                                                [void]$body.Children.Add($details)
+                                                $info = New-Object System.Windows.Controls.Button
+                                                $info.Content = if ($english) { 'Signature details' } else { 'Ver detalles de la firma' }
+                                                $info.Padding = '12,8'; $info.Margin = '0,0,0,8'
+                                                $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
+                                                $hashBox = New-Object System.Windows.Controls.TextBox
+                                                if ($signature.Status -eq 'NotSigned' -and $file.Name -eq 'FaceITDemoAutoManagerSetup.exe' -and $hash -eq 'D2AF909C7360BE4C7B23AE5D8A78CF58D6C4B1A4DE00E8B744A6EDD5F16088AA') {
+                                                    $details.Text += [Environment]::NewLine + $(if ($english) { 'SHA-256 matches GitHub release v1.1.0. Signature remains unverified.' } else { 'SHA-256 coincide con la publicacion GitHub v1.1.0. Firma no verificada.' })
+                                                }
+                                                $hashBox.Text = $hash; $hashBox.IsReadOnly = $true; $hashBox.TextWrapping = 'Wrap'; $hashBox.Margin = '0,0,0,8'
+                                                $hashBox.ToolTip = 'SHA-256'
+                                                [void]$body.Children.Add($hashBox)
+                                                $compare = New-Object System.Windows.Controls.TextBox
+                                                $compare.Margin = '0,0,0,8'
+                                                $compare.ToolTip = if ($english) { 'Paste SHA-256 published by the official developer' } else { 'Pega el SHA-256 publicado por el desarrollador oficial' }
+                                                [void]$body.Children.Add($compare)
+                                                $check = New-Object System.Windows.Controls.Button
+                                                $check.Content = if ($english) { 'Compare SHA-256' } else { 'Comparar SHA-256' }
+                                                $check.Tag = @{Input=$compare;Hash=$hash;English=$english}
+                                                $check.Margin = '0,0,0,8'
+                                                $check.Add_Click({
+                                                    param($sender,$eventArgs)
+                                                    $d = $sender.Tag
+                                                    $expected = $d.Input.Text.Trim()
+                                                    $msg = if ($expected -notmatch '^[0-9a-fA-F]{64}$') { 'SHA-256 invalido / Invalid SHA-256' } elseif ($expected -eq $d.Hash) { 'Hash coincide / Hash matches. Verify official source. Signature protection remains active.' } else { 'Hash no coincide / Hash mismatch' }
+                                                    [void][System.Windows.MessageBox]::Show($msg,'SHA-256')
+                                                })
+                                                [void]$body.Children.Add($check)
+                                                $info.Tag = "$($file.FullName)" + [Environment]::NewLine + "$($signature.Status)" + [Environment]::NewLine + "$($signature.StatusMessage)"
+                                                $info.Add_Click({ param($sender,$eventArgs) [void][System.Windows.MessageBox]::Show([string]$sender.Tag,'Authenticode') })
+                                                [void]$body.Children.Add($info)
+                                                $close = New-Object System.Windows.Controls.Button
+                                                $close.Content = if ($english) { 'Close' } else { 'Cerrar' }
+                                                $close.IsCancel = $true; $close.Padding = '12,8'
+                                                [void]$body.Children.Add($close)
+                                                $warning.Content = $body
+                                                [void]$warning.ShowDialog()
+                                                return
+                                            }
+                                            $publisher = $signature.SignerCertificate.Subject
+                                            $prompt = "Install / Instalar: $($file.FullName)" + [Environment]::NewLine + "Publisher / Fabricante: $publisher"
+                                            $confirm = New-Object System.Windows.Window
+                                            $confirm.Title = 'CW-WinOptimizer'
+                                            $confirm.Width = 520; $confirm.SizeToContent = 'Height'; $confirm.WindowStartupLocation = 'CenterScreen'
+                                            $confirm.Background = '#101722'
+                                            $body = New-Object System.Windows.Controls.StackPanel
+                                            $body.Margin = '20'
+                                            $heading = New-Object System.Windows.Controls.TextBlock
+                                            $heading.Text = if ($script:Language -eq 'en') { 'Confirm installation' } else { 'Confirmar instalacion' }
+                                            $heading.Foreground = '#D4AF37'; $heading.FontSize = 22; $heading.FontWeight = 'Bold'
+                                            [void]$body.Children.Add($heading)
+                                            $details = New-Object System.Windows.Controls.TextBlock
+                                            $details.Text = $prompt; $details.Foreground = '#FFFFFF'; $details.TextWrapping = 'Wrap'; $details.Margin = '0,12,0,16'
+                                            [void]$body.Children.Add($details)
+                                            $buttons = New-Object System.Windows.Controls.StackPanel
+                                            $buttons.Orientation = 'Horizontal'; $buttons.HorizontalAlignment = 'Right'
+                                            $cancel = New-Object System.Windows.Controls.Button
+                                            $cancel.Content = if ($script:Language -eq 'en') { 'Cancel' } else { 'Cancelar' }
+                                            $cancel.IsCancel = $true; $cancel.Padding = '16,10'; $cancel.Margin = '0,0,8,0'
+                                            [void]$buttons.Children.Add($cancel)
+                                            $install = New-Object System.Windows.Controls.Button
+                                            $install.Content = ([string][char]0x2193) + '  ' + $(if ($script:Language -eq 'en') { 'Install' } else { 'Instalar' })
+                                            $install.Background = '#163B29'; $install.Foreground = '#4ADE80'; $install.FontWeight = 'Bold'; $install.Padding = '20,10'
+                                            $install.Tag = $confirm
+                                            $install.Add_Click({ param($sender,$eventArgs) $sender.Tag.DialogResult = $true })
+                                            [void]$buttons.Children.Add($install)
+                                            [void]$body.Children.Add($buttons)
+                                            $confirm.Content = $body
+                                            if ($confirm.ShowDialog() -eq $true) {
+                                                if ($file.Extension -eq '.msi') {
+                                                    Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList ('/i "' + $file.FullName + '"') -ErrorAction Stop
+                                                } else {
+                                                    Start-Process -FilePath $file.FullName -ErrorAction Stop
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            } catch { Write-Log $_.Exception.Message 'Red'; [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+                        })
+                        [void]$stack.Children.Add($btn)
+                    }
+                    $choice.Content = $stack
+                    [void]$choice.ShowDialog()
+                })
+                $icon = New-Object System.Windows.Controls.TextBlock
+                $icon.Text = [string][char]0x25A3; $icon.FontSize = 28; $icon.Foreground = '#94A3B8'; $icon.Margin = '0,0,12,0'
+                [System.Windows.Controls.DockPanel]::SetDock($icon,'Left')
+                [void]$row.Children.Add($icon)
+                $details = New-Object System.Windows.Controls.StackPanel
+                $name = New-Object System.Windows.Controls.TextBlock
+                $name.Text = $item.Name; $name.Foreground = '#FFFFFF'; $name.FontWeight = 'Bold'; $name.FontSize = 15; $name.TextWrapping = 'Wrap'
+                [void]$details.Children.Add($name)
+                $meta = New-Object System.Windows.Controls.TextBlock
+                $status = if ($item.Status -eq 'Pending verification') { if ($english) { 'Pending verification' } else { 'Pendiente de verificar' } } elseif ($english) { 'Uninstalled' } else { 'Desinstalado' }
+                $meta.Text = "$($item.SizeText) | $status | $($item.RemovedAt)"; $meta.Foreground = '#AAB7C8'; $meta.TextWrapping = 'Wrap'
+                [void]$details.Children.Add($meta)
+                [void]$row.Children.Add($details)
+                $card.Child = $row
+                [void]$cards.Children.Add($card)
+            }
+        }.GetNewClosure()
+        $search.Add_TextChanged({ & $render }.GetNewClosure())
+        & $render
+        $dialog.Content = $panel
+        [void]$dialog.ShowDialog()
+    })
+    $window.FindName('BtnOpenInstalledApps').Add_Click({
+        $selected = @($script:ProgramsGrid.SelectedItems)
+        if ($selected.Count -eq 0) { return }
+        $names = ($selected | ForEach-Object Name) -join [Environment]::NewLine
+        if ([System.Windows.MessageBox]::Show($names,'Confirmar desinstalacion / Confirm uninstall','YesNo','Warning') -ne 'Yes') { return }
+        try { New-RestorePointIfNeeded } catch { return }
+        foreach ($app in $selected) {
+            try {
+                if ($app.NoRemove -eq 1 -or $app.Name -match 'Microsoft Visual C\+\+|Microsoft.*Runtime|Windows.*Update|Microsoft Edge WebView|Driver|Controlador|Security Update') { throw 'Protected component' }
+                $command = [Environment]::ExpandEnvironmentVariables($app.Uninstall).Trim()
+                if ($command -match '^"?msiexec(?:\.exe)?"?\s+[/\-][IX]\s*(\{[0-9A-Fa-f-]{36}\})\s*$') {
+                    $exe = Join-Path $env:SystemRoot 'System32\msiexec.exe'
+                    $arguments = '/x ' + $Matches[1]
+                } elseif ($command -match '^"([^"]+\.exe)"(?:\s+(.*))?$' -or $command -match '^([A-Za-z]:\\[^"]*?\.exe)(?:\s+(.*))?$') {
+                    $exe = $Matches[1]
+                    $arguments = $Matches[2]
+                    if ($exe -notmatch '^[A-Za-z]:\\' -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Uninstaller not found' }
+                    if ($exe -match '\\(?:cmd|powershell|pwsh|rundll32|regsvr32|wscript|cscript|mshta|msiexec)\.exe$') { throw 'Unsupported uninstaller' }
+                } else { throw 'Unsupported uninstall command' }
+                $params = @{FilePath=$exe; Wait=$true; PassThru=$true; ErrorAction='Stop'}
+                if ($arguments) { $params.ArgumentList = $arguments }
+                $process = Start-Process @params
+                Write-Log "Uninstall: $($app.Name) - Exit code: $($process.ExitCode)" 'Gray'
+                if ($process.ExitCode -in @(0,1641,3010) -or ($app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath))) {
+                    try {
+                        $history = @()
+                        if (Test-Path -LiteralPath $script:ProgramHistoryPath) { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) }) }
+                        $history += [pscustomobject]@{Name=$app.Name;Version=$app.Version;Publisher=$app.Publisher;SizeText=$app.SizeText;RemovedAt=(Get-Date -Format 'dd/MM/yyyy HH:mm'); Status=if ($app.RegistryPath -and -not (Test-Path -LiteralPath $app.RegistryPath)) { 'Verified' } else { 'Pending verification' }}
+                        New-Item -ItemType Directory -Path (Split-Path -Parent $script:ProgramHistoryPath) -Force -ErrorAction Stop | Out-Null
+                        ConvertTo-Json -InputObject @($history) -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop
+                        Write-Log "History saved: $($app.Name)" 'Gray'
+                    } catch { Write-Log "History: $($_.Exception.Message)" 'Yellow' }
+                }
+                if ($process.ExitCode -eq 0 -and $app.RegistryPath -and (Test-Path -LiteralPath $app.RegistryPath)) {
+                    $entry = Get-ItemProperty -LiteralPath $app.RegistryPath -ErrorAction Stop
+                    $nativeKey = (Get-Item -LiteralPath $app.RegistryPath -ErrorAction Stop).Name
+                    if ($nativeKey -match '^HKEY_(LOCAL_MACHINE|CURRENT_USER)\\SOFTWARE\\(?:WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Uninstall\\[^\\]+$' -and $entry.DisplayName -eq $app.Name -and $entry.UninstallString -eq $app.Uninstall -and $entry.SystemComponent -ne 1 -and $entry.NoRemove -ne 1 -and -not $entry.WindowsInstaller -and -not $entry.ParentKeyName) {
+                        $prompt = if ($script:Language -eq 'en') { 'Possible leftover uninstall entry. Remove only if the program is fully uninstalled? A registry backup will be saved.' } else { 'Posible registro residual de desinstalacion. Eliminar solo si el programa ya no esta instalado? Se guardara una copia del registro.' }
+                        if ([System.Windows.MessageBox]::Show(($prompt + [Environment]::NewLine + $nativeKey),'CW-WinOptimizer','YesNo','Warning') -eq 'Yes') {
+                            $backupDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'CW-WinOptimizer-RegistryBackups'
+                            New-Item -ItemType Directory -Path $backupDir -Force -ErrorAction Stop | Out-Null
+                            $backup = Join-Path $backupDir ([guid]::NewGuid().ToString() + '.reg')
+                            & (Join-Path $env:SystemRoot 'System32\reg.exe') export $nativeKey $backup /y | Out-Null
+                            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $backup -PathType Leaf)) { throw 'Registry backup failed; cleanup cancelled' }
+                            $children = @(Get-ChildItem -LiteralPath $app.RegistryPath -ErrorAction Stop)
+                            if ($children.Count -ne 0) { throw 'Registry entry contains subkeys; cleanup skipped' }
+                            Remove-Item -LiteralPath $app.RegistryPath -ErrorAction Stop
+                            Write-Log "Registry backup: $backup" 'Green'
+                        }
+                    }
+                }
+                if ($process.ExitCode -eq 0 -and $app.InstallLocation -and (Test-Path -LiteralPath $app.InstallLocation -PathType Container)) {
+                    $folder = Get-Item -LiteralPath $app.InstallLocation -Force -ErrorAction Stop
+                    $full = $folder.FullName.TrimEnd('\')
+                    $roots = @($env:ProgramFiles, [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) | Where-Object { $_ }
+                    $allowed = @($roots | Where-Object { [IO.Path]::GetDirectoryName($full) -eq $_.TrimEnd('\') }).Count -gt 0
+                    $protected = $folder.Name -match '^(Common Files|Windows.*|Microsoft.*|Internet Explorer|ModifiableWindowsApps|Uninstall Information|dotnet|Reference Assemblies|MSBuild|NVIDIA.*|AMD.*|Intel.*)$'
+                    $sameName = $folder.Name -eq $app.Name
+                    if ($allowed -and -not $protected -and -not ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                        $others = @(Get-ItemProperty -Path @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*') -ErrorAction SilentlyContinue | Where-Object { $_.InstallLocation -and $_.InstallLocation.TrimEnd('\').StartsWith($full,[StringComparison]::OrdinalIgnoreCase) })
+                        if ($others.Count -eq 0) {
+                            $items = @(Get-ChildItem -LiteralPath $full -Force -Recurse -ErrorAction Stop)
+                            if (@($items | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count -eq 0) {
+                                $prompt = if ($script:Language -eq 'en') { 'Remaining installation folder. Move to Recycle Bin? Review first; it may contain personal files.' } else { 'Carpeta residual. Mover a la Papelera? Revisa primero: puede contener archivos personales.' }
+                                if (-not $sameName) {
+                                    $prompt += [Environment]::NewLine + 'Registered program / Programa: ' + $app.Name + [Environment]::NewLine + 'Folder name differs. Verify ownership / Verifica que pertenezca al programa.'
+                                }
+                                if ([System.Windows.MessageBox]::Show(($prompt + [Environment]::NewLine + $full),'CW-WinOptimizer','YesNo','Warning','No') -eq 'Yes') {
+                                    Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction Stop
+                                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($full,[Microsoft.VisualBasic.FileIO.UIOption]::AllDialogs,[Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin,[Microsoft.VisualBasic.FileIO.UICancelOption]::ThrowException)
+                                    if (Test-Path -LiteralPath $full) { Write-Log "Folder remains: $full" 'Yellow' } else { Write-Log "Moved to Recycle Bin: $full" 'Green' }
+                                }
+                            } else { Write-Log "Folder contains links; review only: $full" 'Yellow' }
+                        } else { Write-Log "Folder still registered; review only: $full" 'Yellow' }
+                    } else {
+                        Write-Log "Folder review: $full | Registered name: $($app.Name) | Folder name: $($folder.Name) | Allowed root: $allowed | Protected: $protected | Exact name: $sameName | Reparse point: $([bool]($folder.Attributes -band [IO.FileAttributes]::ReparsePoint))" 'Yellow'
+                        if ($allowed -and -not $protected -and -not ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                            if ([System.Windows.MessageBox]::Show("Abrir carpeta para revisar su contenido? / Open folder for review?"+[Environment]::NewLine+$full,'CW-WinOptimizer','YesNo','Question') -eq 'Yes') {
+                                Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('"' + $full + '"')
+                            }
+                        }
+                    }
+                }
+            } catch { Write-Log "$($app.Name): $($_.Exception.Message)" 'Red' }
+        }
+        $script:MainWindow.FindName('BtnScanPrograms').RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+    })
+
+    $btnApply.Add_Click({ Invoke-Apply })
+    # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
+    $script:LanguageToggle = $languageToggle
+    Set-CWLanguage -Language (Resolve-CWLanguage)
+    $btnUndo.Add_Click({ Invoke-UndoSelected })
+    $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
+    $btnBloatAll.Add_Click({
+        $msg = 'Seguro que quieres desinstalar TODO el bloatware (pestana Desbloat)?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar', 'YesNo', 'Warning') -eq 'Yes') {
+            Invoke-UninstallAllBloat
+        }
+    })
+
+    if ($btnExportReport) { $btnExportReport.Add_Click({ Export-CWSystemReport }) }
+    if ($btnExportSettings) { $btnExportSettings.Add_Click({ Export-CWAppSettings }) }
+    if ($btnImportSettings) { $btnImportSettings.Add_Click({ Import-CWAppSettings }) }
+    if ($languageToggle) {
+        Register-CWLanguageGesture $languageToggle $false
+    }
+
+    $btnCleanTemp.Add_Click({
+        $msg = 'Se eliminaran archivos de las carpetas temporales de Windows y del usuario. Los archivos en uso se omitiran. Descargas, Documentos y Papelera no se tocaran. Continuar?'
+        if ([System.Windows.MessageBox]::Show($msg, 'Confirmar limpieza', 'YesNo', 'Warning') -eq 'Yes') { Invoke-CleanTemporaryFiles }
+    })
+
+    $script:InventoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-inventory.json'
+    $script:InventoryCheck = {
+        try {
+            $roots = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+            $current = @(foreach ($root in $roots) {
+                if (-not (Test-Path -LiteralPath $root)) { continue }
+                foreach ($key in Get-ChildItem -LiteralPath $root -ErrorAction Stop) {
+                    $p = Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction Stop
+                    if (-not $p.DisplayName -or $p.SystemComponent -eq 1 -or $p.ParentKeyName) { continue }
+                    $size = if ($p.EstimatedSize -gt 0) { '{0:N1} MB' -f ($p.EstimatedSize / 1024) } else { 'N/D' }
+                    [pscustomobject]@{Name=[string]$p.DisplayName;Publisher=[string]$p.Publisher;Version=[string]$p.DisplayVersion;SizeText=$size}
+                }
+            })
+            if ($current.Count -eq 0) { return }
+            if (Test-Path -LiteralPath $script:InventoryPath) {
+                $previous = @(Get-Content -LiteralPath $script:InventoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) })
+                $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) })
+                $names = @{}; foreach ($p in $current) { $names[$p.Name] = $true }
+                $changed = $false
+                foreach ($old in $previous) {
+                    if (-not $old.Name -or $names.ContainsKey($old.Name)) { continue }
+                    if (@($history | Where-Object { $_.Name -eq $old.Name -and $_.Version -eq $old.Version }).Count -gt 0) { continue }
+                    $history += [pscustomobject]@{Name=$old.Name;Publisher=$old.Publisher;Version=$old.Version;SizeText=$old.SizeText;RemovedAt=(Get-Date -Format 'dd/MM/yyyy HH:mm');Status='Pending verification'}
+                    $changed = $true
+                    Write-Log "External removal candidate: $($old.Name)" 'Gray'
+                }
+                if ($changed) { ConvertTo-Json -InputObject @($history) -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop }
+            }
+            ConvertTo-Json -InputObject @($current) -Depth 4 | Set-Content -LiteralPath $script:InventoryPath -Encoding UTF8 -ErrorAction Stop
+        } catch { Write-Log "Inventory: $($_.Exception.Message)" 'Yellow' }
+    }
+    & $script:InventoryCheck
+    $script:InventoryTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:InventoryTimer.Interval = [TimeSpan]::FromSeconds(60)
+    $script:InventoryTimer.Add_Tick({ & $script:InventoryCheck })
+    $script:InventoryTimer.Start()
+
+    Update-SystemDashboard
+    Update-CpuLoad
+    $script:CpuLoadTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CpuLoadTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:CpuLoadTimer.Add_Tick({ if ($script:MainTabsControl.SelectedIndex -eq 0 -and $script:MainWindow.WindowState -ne 'Minimized') { Update-CpuLoad } })
+    $script:CpuLoadTimer.Start()
+
+    $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(2)
+    $script:DashboardTimer.Add_Tick({ if ($script:MainTabsControl.SelectedIndex -eq 0 -and $script:MainWindow.WindowState -ne 'Minimized') { Update-SystemDashboard } })
+    $script:DashboardTimer.Start()
+
+    $script:ClockTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ClockTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ClockTimer.Add_Tick({ Update-CWClock })
+    $script:ClockTimer.Start()
+    $script:ActivityLed = $window.FindName('ActivityLed')
+    $pulse = New-Object System.Windows.Media.Animation.DoubleAnimation
+    $pulse.From = 0.35
+    $pulse.To = 1.0
+    $pulse.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(850))
+    $pulse.AutoReverse = $true
+    $pulse.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+    $pulse.EasingFunction = New-Object System.Windows.Media.Animation.SineEase
+    $pulse.EasingFunction.EasingMode = 'EaseInOut'
+    $script:ActivityLed.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $pulse)
+    $script:ActivityTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:ActivityTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:ShowActivityDiagnostics = {
+        if (-not $script:ActivityLastError) { return }
+        $en = $script:Language -eq 'en'
+        $dialog = New-Object System.Windows.Window
+        $dialog.Title = if ($en) { 'Error diagnostics' } else { 'Diagnostico de errores' }
+        $dialog.Width = 650
+        $dialog.Height = 420
+        $dialog.Owner = $script:MainWindow
+        $dialog.WindowStartupLocation = 'CenterOwner'
+        $panel = New-Object System.Windows.Controls.DockPanel
+        $panel.Margin = '16'
+        $buttons = New-Object System.Windows.Controls.StackPanel
+        $buttons.Orientation = 'Horizontal'
+        [System.Windows.Controls.DockPanel]::SetDock($buttons, 'Bottom')
+        $copy = New-Object System.Windows.Controls.Button
+        $copy.Content = if ($en) { 'Copy errors' } else { 'Copiar errores' }
+        $copy.Padding = '12,6'
+        $close = New-Object System.Windows.Controls.Button
+        $close.Content = if ($en) { 'Close' } else { 'Cerrar' }
+        $close.Padding = '12,6'
+        $close.IsCancel = $true
+        [void]$buttons.Children.Add($copy)
+        [void]$buttons.Children.Add($close)
+        [void]$panel.Children.Add($buttons)
+        $details = New-Object System.Windows.Controls.TextBox
+        $details.IsReadOnly = $true
+        $details.TextWrapping = 'Wrap'
+        $details.VerticalScrollBarVisibility = 'Auto'
+        $details.Margin = '0,0,0,12'
+        $details.Text = (@($script:ActivityErrors | Sort-Object Date -Descending | ForEach-Object {
+            $severity = if ($_.Severity -eq 'Red') { 'Error' } elseif ($en) { 'Warning' } else { 'Advertencia' }
+            "$($_.Date) | $severity | $($_.Component)" + [Environment]::NewLine + $_.Message
+        }) -join ([Environment]::NewLine + [Environment]::NewLine))
+        $copy.Add_Click({ try { [System.Windows.Clipboard]::SetText($details.Text) } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) } }.GetNewClosure())
+        [void]$panel.Children.Add($details)
+        $dialog.Content = $panel
+        [void]$dialog.ShowDialog()
+    }
+    $script:ActivityLed.Add_MouseLeftButtonUp({ & $script:ShowActivityDiagnostics })
+    $window.FindName('ActivityStatus').Add_MouseLeftButtonUp({ & $script:ShowActivityDiagnostics })
+    $script:ActivityTipKey = ''
+    $script:UpdateActivityTip = {
+        param([bool]$failed)
+        $en = $script:Language -eq 'en'
+        $key = "$failed|$en|$($script:ActivityLastError)"
+        if ($script:ActivityTipKey -eq $key) { return }
+        $script:ActivityTipKey = $key
+        foreach ($target in @($script:ActivityLed, $script:MainWindow.FindName('ActivityStatus'))) {
+            $tip = New-Object System.Windows.Controls.ToolTip
+            $tip.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#252525')
+            $tip.Foreground = [System.Windows.Media.Brushes]::White
+            $tip.Padding = '12'
+            $stack = New-Object System.Windows.Controls.StackPanel
+            $stack.MaxWidth = 360
+            $heading = New-Object System.Windows.Controls.TextBlock
+            $heading.FontWeight = 'Bold'
+            $heading.Text = if ($en) { 'Optimizer status' } else { 'Estado del optimizador' }
+            $body = New-Object System.Windows.Controls.TextBlock
+            $body.TextWrapping = 'Wrap'
+            $body.Margin = '0,6,0,6'
+            $body.Text = if ($failed) { $script:ActivityLastError } elseif ($en) { 'No errors detected during the current session.' } else { 'No se han detectado errores durante la sesion actual.' }
+            $foot = New-Object System.Windows.Controls.TextBlock
+            $foot.TextWrapping = 'Wrap'
+            $foot.Foreground = if ($failed) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::LightGreen }
+            $foot.Text = if ($failed) { if ($en) { 'Click to view diagnostics' } else { 'Haz clic para consultar el diagnostico' } } else { if ($en) { 'Normal operation' } else { 'Funcionamiento normal' } }
+            [void]$stack.Children.Add($heading)
+            [void]$stack.Children.Add($body)
+            [void]$stack.Children.Add($foot)
+            $tip.Content = $stack
+            $target.ToolTip = $tip
+        }
+    }
+    $script:ActivityTimer.Add_Tick({
+        $status = $script:MainWindow.FindName('ActivityStatus')
+        if ($status) {
+            if ($script:ActivityLastError) {
+                $detail = $script:ActivityLastError
+                $status.Text = if ($script:Language -eq 'en') { 'Error detected' } else { 'Error detectado' }
+                $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::Salmon } else { [System.Windows.Media.Brushes]::DarkRed }
+                $status.Cursor = [System.Windows.Input.Cursors]::Hand
+                $script:ActivityLed.Cursor = [System.Windows.Input.Cursors]::Hand
+
+                $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::Red
+                $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::Red
+                & $script:UpdateActivityTip $true
+            } else {
+                $script:ActivityLed.Fill = [System.Windows.Media.Brushes]::LimeGreen
+                $script:ActivityLed.Effect.Color = [System.Windows.Media.Colors]::LimeGreen
+                & $script:UpdateActivityTip $false
+                $status.Cursor = [System.Windows.Input.Cursors]::Arrow
+                $script:ActivityLed.Cursor = [System.Windows.Input.Cursors]::Arrow
+
+                $status.Text = if ($script:Language -eq 'en') { 'Everything is working correctly' } else { 'Todo funciona correctamente' }
+                $status.Foreground = if ($script:IsDarkTheme) { [System.Windows.Media.Brushes]::LightGreen } else { [System.Windows.Media.Brushes]::ForestGreen }
+            }
+        }
+    })
+    $script:ActivityTimer.Start()
+
+
+
+    $script:CWMusicEnabled = $false # Temporary feature switch
+    $window.FindName("CWMusicPanel").Visibility = if ($script:CWMusicEnabled) {"Visible"} else {"Collapsed"}
+    if ($script:CWMusicEnabled) {
+    # Native MCI waveaudio: no Windows Media Player dependency.
+    $script:MusicPlaying = $false
+    $script:MusicPath = $null
+    $script:MusicName = 'Music'
+    $script:CurrentTrack = 0
+    $script:MusicTitle = $window.FindName('MusicTitle')
+    $script:MusicPlay = $window.FindName('MusicPlay')
+    $script:MusicMute = $window.FindName('MusicMute')
+    $script:MusicPercent = $window.FindName('MusicPercent')
+    $script:CWAudioReady = $false
+    $script:CWAudioOpen = $false
+    $script:CWAudioMuted = $false
+    $script:CWAudioVolume = 20
+    try {
+        if (-not ('CWNativeAudio' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class CWNativeAudio {
+    [DllImport("winmm.dll", CharSet=CharSet.Unicode)]
+    public static extern int mciSendString(string command, StringBuilder result, int length, IntPtr callback);
+    [DllImport("winmm.dll")]
+    public static extern int waveOutSetVolume(IntPtr device, uint volume);
+}
+'@ -ErrorAction Stop
+        }
+        $script:CWAudioReady = $true
+    } catch { $script:MusicTitle.Text = 'Audio unavailable' }
+    function script:Invoke-CWAudioCommand([string]$Command) {
+        if (-not $script:CWAudioReady) { return -1 }
+        return [CWNativeAudio]::mciSendString($Command,$null,0,[IntPtr]::Zero)
+    }
+    function script:Stop-CWNativeAudio {
+        if ($script:CWAudioOpen) { [void](Invoke-CWAudioCommand 'close cwmusic') }
+        $script:CWAudioOpen = $false
+        $script:MusicPlaying = $false
+    }
+    function script:Set-CWNativeVolume {
+        if ($script:CWAudioOpen) {
+            $level = if ($script:CWAudioMuted) { 0 } else { [int]($script:CWAudioVolume * 10) }
+            [void](Invoke-CWAudioCommand "setaudio cwmusic volume to $level")
+        }
+    }
+    $script:StartMusic = {
+        if (-not $script:CWAudioReady -or -not $script:MusicPath -or -not (Test-Path -LiteralPath $script:MusicPath -PathType Leaf)) { return }
+        Stop-CWNativeAudio
+        $resolvedAudio = (Get-Item -LiteralPath $script:MusicPath).FullName
+        $audioType = if ([IO.Path]::GetExtension($resolvedAudio) -eq '.mp3') { 'mpegvideo' } else { 'waveaudio' }
+        $command = 'open "' + $resolvedAudio + '" type ' + $audioType + ' alias cwmusic'
+        if ((Invoke-CWAudioCommand $command) -ne 0) { $script:MusicTitle.Text = 'Audio unavailable'; return }
+        $script:CWAudioOpen = $true
+        Set-CWNativeVolume
+        if ((Invoke-CWAudioCommand 'play cwmusic from 0') -eq 0) {
+            $script:MusicPlaying = $true
+            if ($script:CWAudioMuted) { [void](Invoke-CWAudioCommand 'pause cwmusic') }
+            $script:MusicPlay.Content = 'Pause'
+            $script:MusicTitle.Text = $script:MusicName
+        } else { Stop-CWNativeAudio; $script:MusicTitle.Text = 'Audio unavailable' }
+    }
+    $script:CWAudioTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:CWAudioTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:CWAudioTimer.Add_Tick({
+        if ($script:MusicPlaying -and $script:CWAudioOpen -and -not $script:CWAudioMuted) {
+            $result = New-Object Text.StringBuilder 64
+            if ([CWNativeAudio]::mciSendString('status cwmusic mode',$result,64,[IntPtr]::Zero) -eq 0 -and $result.ToString() -eq 'stopped') {
+                if ((Invoke-CWAudioCommand 'play cwmusic from 0') -ne 0) { Stop-CWNativeAudio; $script:MusicPlay.Content = 'Play' }
+            }
+        }
+    })
+    $script:CWAudioTimer.Start()
+    $script:MusicPlay.Add_Click({
+        if ($script:MusicPlaying) { [void](Invoke-CWAudioCommand 'pause cwmusic'); $script:MusicPlaying = $false; $script:MusicPlay.Content = 'Play' }
+        elseif ($script:CWAudioOpen) {
+            if ((Invoke-CWAudioCommand 'play cwmusic') -eq 0) { $script:MusicPlaying = $true; if ($script:CWAudioMuted) { [void](Invoke-CWAudioCommand 'pause cwmusic') }; $script:MusicPlay.Content = 'Pause' }
+        } else { & $script:SelectBuiltInMusic $script:CurrentTrack }
+    })
+    $script:MusicMute.Add_Click({
+        $script:CWAudioMuted = -not $script:CWAudioMuted
+        if ($script:CWAudioOpen -and $script:MusicPlaying) {
+            if ($script:CWAudioMuted) { [void](Invoke-CWAudioCommand 'pause cwmusic') }
+            else { [void](Invoke-CWAudioCommand 'play cwmusic') }
+        }
+        $script:MusicMute.Content = if ($script:CWAudioMuted) { 'Unmute' } else { 'Mute' }
+    })
+    $window.FindName('MusicVolume').Add_ValueChanged({
+        param($sender,$eventArgs)
+        $script:CWAudioVolume = $sender.Value
+        Set-CWNativeVolume
+        $script:MusicPercent.Text = ('{0:0}%' -f $sender.Value)
+    })
+    $script:SelectBuiltInMusic = {
+    param([int]$track = 4)
+    $track = 4
+    $script:CurrentTrack = $track
+    $names = @('RKT - Cumbia')
+    if ($track -eq 4) {
+        $rktPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\Rkt.mp3'
+        try {
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($rktPath))
+            if (-not (Test-Path -LiteralPath $rktPath -PathType Leaf)) {
+                $rktTemp = $rktPath + '.tmp'
+                Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/Rkt.mp3' -OutFile $rktTemp -TimeoutSec 30 -ErrorAction Stop
+                Move-Item -LiteralPath $rktTemp -Destination $rktPath -Force
+            }
+            $script:MusicPath = $rktPath
+            $script:MusicName = $names[0]
+            & $script:StartMusic
+            Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-track-v9.13.9.txt') -Value $track -ErrorAction SilentlyContinue
+        } catch { Write-Log ("RKT audio: " + $_.Exception.Message) 'Yellow' }
+        return
+    }
+    }
+    $trackIndex = 4
+    $script:MusicPopup = $window.FindName('MusicPopup')
+    $window.FindName('MusicOpen').Add_Click({ $script:MusicPopup.IsOpen = -not $script:MusicPopup.IsOpen })
+    $window.FindName('MusicPrev').Add_Click({ & $script:SelectBuiltInMusic 4 })
+    $window.FindName('MusicNext').Add_Click({ & $script:SelectBuiltInMusic 4 })
+    $musicMenu = $window.FindName('MusicTracks')
+    $musicMenu.Content = 'Elegir pista / Choose track'
+    $musicMenu.Add_Click({
+        param($sender,$e)
+        $menu = New-Object System.Windows.Controls.ContextMenu
+        $names = @('RKT - Cumbia')
+        for ($j=0; $j -lt $names.Count; $j++) {
+            $item = New-Object System.Windows.Controls.MenuItem
+            $item.Header = $names[$j]
+            $item.Tag = 4
+            $item.Add_Click({ param($sender,$e) & $script:SelectBuiltInMusic ([int]$sender.Tag) })
+            [void]$menu.Items.Add($item)
+        }
+        $menu.PlacementTarget = $sender
+        $menu.IsOpen = $true
+    })
+    & $script:SelectBuiltInMusic $trackIndex
+    }
+
+    $window.Add_Closed({
+        if ($script:CWAudioTimer) { $script:CWAudioTimer.Stop() }
+        if ($script:CWMusicEnabled) { Stop-CWNativeAudio }
+        if ($script:ActivityTimer) { $script:ActivityTimer.Stop() }
+        if ($script:InventoryTimer) { $script:InventoryTimer.Stop() }
+        if ($script:ClockTimer) { $script:ClockTimer.Stop() }
+        if ($script:CWDisksAuto) { $script:CWDisksAuto.Stop() }
+        if ($script:CWDisksTimer) { $script:CWDisksTimer.Stop() }
+        if ($script:CWRefreshReset) { $script:CWRefreshReset.Stop() }
+        if ($script:CWDisksWorker) { $script:CWDisksWorker.Dispose() }
+        if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+        if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+        if ($script:CpuPerformanceCounter) { try { $script:CpuPerformanceCounter.Dispose() } catch { } }
+        if ($script:SensorComputer) { try { $script:SensorComputer.Close() } catch { } }
+    })
+
+    Set-CWStartupStage 82 'Finalizando controles...' 'Finalizing controls...'
+    return $window
+}
+
+# -----------------------------------------------------------------------------
+# 6. MAIN
+# -----------------------------------------------------------------------------
+# Standalone authentication preview; does not unlock optimizer features.
+Add-Type -AssemblyName PresentationFramework
+$script:Base = 'https://hfjmylamcavlnqzyyudp.supabase.co'
+$script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[xml]$xaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer - Login" Width="710" SizeToContent="Height" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" Foreground="#EEEEEE" FontFamily="Segoe UI">
+<Window.Resources>
+<Style TargetType="Button">
+<Setter Property="Background" Value="#1B1B1B"/><Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="BorderBrush" Value="#444444"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Height" Value="44"/><Setter Property="FontSize" Value="14"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5"><Grid><Ellipse x:Name="HoverLed" Width="7" Height="7" Fill="#FFE18A" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0"><Ellipse.Effect><DropShadowEffect Color="#FFD700" BlurRadius="13" ShadowDepth="0" Opacity="0.95"/></Ellipse.Effect></Ellipse><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverLed" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverLed" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style TargetType="CheckBox"><Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="FontSize" Value="14"/><Setter Property="Background" Value="Transparent"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><Border Background="Transparent" Padding="0,3"><StackPanel Orientation="Horizontal" Background="Transparent"><Border Width="15" Height="15" Background="Transparent" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="2" Margin="0,0,7,0" VerticalAlignment="Center"><TextBlock x:Name="Tick" Text="&#x2713;" Foreground="#D4AF37" FontSize="12" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/></Border><ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True" IsHitTestVisible="False"/></StackPanel></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/><Setter Property="Cursor" Value="Arrow"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="14">
+<StackPanel>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,4">
+<Button x:Name="LoginLanguage" Width="86" Height="28" Margin="0,0,8,0" BorderBrush="#806735" Foreground="#D4AF37" Cursor="Hand"/>
+<Button x:Name="CloseLogin" Content="&#x2715;" Width="28" Height="28" BorderThickness="0" ToolTip="Cerrar / Close"/>
+</StackPanel>
+<Grid Width="180" Height="140" HorizontalAlignment="Center" Margin="0,5,0,0">
+<Rectangle x:Name="CWLogoGlow" Width="80" Height="80" IsHitTestVisible="False" Panel.ZIndex="2"/>
+<Image x:Name="CWLoginLogo" Width="80" Height="80" Stretch="Uniform" Panel.ZIndex="1"/>
+</Grid>
+<TextBlock x:Name="CWMetalTitle" Text="CW TECH" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,0">
+<TextBlock.Foreground><LinearGradientBrush StartPoint="0,0.3" EndPoint="1,0.7"><GradientStop Color="#A17A32" Offset="0"/><GradientStop Color="#D4AF60" Offset="0.35"/><GradientStop Color="#FFF1B7" Offset="0.5"/><GradientStop Color="#D4AF60" Offset="0.65"/><GradientStop Color="#A17A32" Offset="1"/></LinearGradientBrush></TextBlock.Foreground>
+<TextBlock.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever"><DoubleAnimation Storyboard.TargetProperty="(TextBlock.Foreground).(LinearGradientBrush.GradientStops)[2].(GradientStop.Offset)" From="0" To="1" Duration="0:0:2.8"/></Storyboard></BeginStoryboard></EventTrigger></TextBlock.Triggers>
+</TextBlock>
+<Rectangle Width="220" Height="1" Margin="0,10,0,7" HorizontalAlignment="Center"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#B9954B" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+<TextBlock Text="W I N O P T I M I Z E R" Foreground="#C9AC6B" FontSize="10" HorizontalAlignment="Center"/>
+<Border Height="1" Margin="0,10,0,14" Background="Transparent"/>
+<TextBlock x:Name="LoginEmailLabel" Text="Correo / Email" Foreground="#CCCCCC" FontWeight="SemiBold"/>
+<Border Background="White" CornerRadius="5" Margin="0,10,0,12" Padding="7,0"><TextBox x:Name="Email" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
+<TextBlock x:Name="LoginPasswordLabel" Text="Contraseña / Password" Foreground="#CCCCCC" FontWeight="SemiBold"/>
+<Border Background="White" CornerRadius="5" Margin="0,10,0,14" Padding="7,0"><PasswordBox x:Name="Password" Height="38" Background="Transparent" BorderThickness="0" Foreground="#222222" FontSize="14" VerticalContentAlignment="Center"/></Border>
+<CheckBox x:Name="RememberAccount" Content="Recordar mi cuenta" Margin="0,0,0,14"/>
+<CheckBox x:Name="AutoLogin" Content="Iniciar sesión automáticamente" IsEnabled="False" Margin="0,0,0,14"/>
+<Button x:Name="CWCaptcha" Content="Verificar / Verify" Foreground="#D4AF37" BorderBrush="#806735" Margin="0,0,0,10"/>
+<Button x:Name="Login" Content="INICIAR SESIÓN / SIGN IN" Background="#D4AF37" Foreground="#151515" BorderBrush="#D4AF37" FontWeight="Bold" Margin="0,0,0,10" IsDefault="True"/>
+<Button x:Name="Register" Content="CREAR CUENTA / SIGN UP" Margin="0,0,0,10"/>
+<Button x:Name="Logout" Content="OLVIDAR CUENTA / FORGET ACCOUNT" Height="39"/>
+<CheckBox x:Name="CWLoginSoundEnabled" Content="Efectos sonoros / Sound effects" IsChecked="True" Margin="0,12,0,0"/>
+<TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="#D4AF37"/>
+<Border BorderBrush="#333333" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
+<StackPanel>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+<Path x:Name="CWConnectionShield" Data="M 8,1 L 15,4 L 15,9 Q 15,14 8,17 Q 1,14 1,9 L 1,4 Z M 4,9 L 7,12 L 12,6" Stroke="#D4AF37" StrokeThickness="1.5" Width="16" Height="18" Stretch="Uniform" Margin="0,0,7,0"/>
+<TextBlock x:Name="CWConnectionText" Text="Verificando conexión..." Foreground="#D4AF37" VerticalAlignment="Center"/>
+</StackPanel>
+<TextBlock Text="CW TECH · Supabase · HTTPS/TLS" Foreground="#999999" FontSize="11" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+</StackPanel>
+</Border>
+</StackPanel>
+</Border>
+</Window>
+'@
+$w = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
+$w.FindName('CloseLogin').Add_Click({ $w.Close() })
+
+$script:CWLoginWindow = $w
+function script:Update-CWLoginLanguage {
+    $en = $script:Language -eq 'en'
+    $labels = @{
+        LoginEmailLabel = @('Correo electrónico','Email')
+        LoginPasswordLabel = @('Contraseña','Password')
+        RememberAccount = @('Recordar mi cuenta','Remember my account')
+        AutoLogin = @('Iniciar sesión automáticamente','Sign in automatically')
+        Login = @('INICIAR SESIÓN','SIGN IN')
+        Register = @('CREAR CUENTA','SIGN UP')
+        Logout = @('OLVIDAR CUENTA','FORGET ACCOUNT')
+        CWLoginSoundEnabled = @('Efectos sonoros','Sound effects')
+    }
+    foreach ($name in $labels.Keys) {
+        $control = $script:CWLoginWindow.FindName($name)
+        $value = $labels[$name][[int]$en]
+        if ($control -is [Windows.Controls.TextBlock]) { $control.Text = $value } else { $control.Content = $value }
+    }
+    $button = $script:CWLoginWindow.FindName('LoginLanguage')
+    $button.Content = if ($en) { 'EN ▾' } else { 'ES ▾' }
+    $button.ToolTip = if ($script:CWLanguageMode -eq 'auto') { 'Windows / Auto' } else { 'Manual' }
+}
+Register-CWLanguageGesture ($w.FindName('LoginLanguage')) $true
+Update-CWLoginLanguage
+
+try {
+    $cwLogo = $w.FindName('CWLoginLogo')
+    $cwGlow = $w.FindName('CWLogoGlow')
+    if (Test-Path -LiteralPath $script:LogoPath) {
+        $cwBitmap = [Windows.Media.Imaging.BitmapImage]::new()
+        $cwBitmap.BeginInit()
+        $cwBitmap.CacheOption = [Windows.Media.Imaging.BitmapCacheOption]::OnLoad
+        $cwBitmap.UriSource = [Uri]$script:LogoPath
+        $cwBitmap.EndInit()
+        # Remove only dark background connected to the image edges.
+        $cwConverted = [Windows.Media.Imaging.FormatConvertedBitmap]::new($cwBitmap,[Windows.Media.PixelFormats]::Bgra32,$null,0)
+        $cwWidth = $cwConverted.PixelWidth
+        $cwHeight = $cwConverted.PixelHeight
+        $cwStride = $cwWidth * 4
+        $cwPixels = New-Object byte[] ($cwStride * $cwHeight)
+        $cwConverted.CopyPixels($cwPixels,$cwStride,0)
+        $cwSeen = New-Object bool[] ($cwWidth * $cwHeight)
+        $cwQueue = [System.Collections.Generic.Queue[int]]::new()
+        for ($cx=0; $cx -lt $cwWidth; $cx++) { $cwQueue.Enqueue($cx); $cwQueue.Enqueue(($cwHeight-1)*$cwWidth+$cx) }
+        for ($cy=0; $cy -lt $cwHeight; $cy++) { $cwQueue.Enqueue($cy*$cwWidth); $cwQueue.Enqueue($cy*$cwWidth+$cwWidth-1) }
+        while ($cwQueue.Count -gt 0) {
+            $cp = $cwQueue.Dequeue()
+            if ($cwSeen[$cp]) { continue }
+            $cwSeen[$cp] = $true
+            $cb = $cp*4
+            if ($cwPixels[$cb+3] -ne 0 -and [Math]::Max([int]$cwPixels[$cb],[Math]::Max([int]$cwPixels[$cb+1],[int]$cwPixels[$cb+2])) -gt 32) { continue }
+            $cwPixels[$cb+3] = 0
+            $cx = $cp % $cwWidth
+            if ($cx -gt 0) { $cwQueue.Enqueue($cp-1) }
+            if ($cx -lt ($cwWidth-1)) { $cwQueue.Enqueue($cp+1) }
+            if ($cp -ge $cwWidth) { $cwQueue.Enqueue($cp-$cwWidth) }
+            if ($cp -lt ($cwWidth*($cwHeight-1))) { $cwQueue.Enqueue($cp+$cwWidth) }
+        }
+        $cwLogo.Source = [Windows.Media.Imaging.BitmapSource]::Create($cwWidth,$cwHeight,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$cwPixels,$cwStride)
+        $script:CWTransparentLogo = $cwLogo.Source
+        $script:CWTransparentLogo.Freeze()
+        # Mask the moving highlight to the gold pixels of the original logo.
+        $cwMaskPixels = New-Object byte[] ($cwStride*$cwHeight)
+        for ($m=0; $m -lt $cwPixels.Length; $m+=4) {
+            $b=[int]$cwPixels[$m]; $g=[int]$cwPixels[$m+1]; $r=[int]$cwPixels[$m+2]
+            if ($r -gt 85 -and $g -gt 45 -and $r -gt ($b+25) -and $g -gt ($b+10)) {
+                $cwMaskPixels[$m]=255; $cwMaskPixels[$m+1]=255; $cwMaskPixels[$m+2]=255
+                $cwMaskPixels[$m+3]=$cwPixels[$m+3]
+            }
+        }
+        $cwMaskBitmap=[Windows.Media.Imaging.BitmapSource]::Create($cwWidth,$cwHeight,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$cwMaskPixels,$cwStride)
+        $cwMask=[Windows.Media.ImageBrush]::new($cwMaskBitmap)
+        $cwMask.Stretch='Uniform'
+        $cwGlow.OpacityMask=$cwMask
+        $cwShine=[Windows.Media.LinearGradientBrush]::new()
+        $cwShine.StartPoint=[Windows.Point]::new(0,0.25)
+        $cwShine.EndPoint=[Windows.Point]::new(1,0.75)
+        $cwShine.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.Colors]::Transparent,0.32))
+        $cwShine.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.Color]::FromArgb(220,255,249,213),0.5))
+        $cwShine.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.Colors]::Transparent,0.68))
+        $cwShift=[Windows.Media.TranslateTransform]::new(-1.0,0)
+        $cwShine.RelativeTransform=$cwShift
+        $cwGlow.Fill=$cwShine
+        $cwSweep=[Windows.Media.Animation.DoubleAnimation]::new()
+        $cwSweep.From=-1.0; $cwSweep.To=1.0
+        $cwSweep.Duration=[Windows.Duration]::new([TimeSpan]::FromSeconds(2.8))
+        $cwSweep.RepeatBehavior=[Windows.Media.Animation.RepeatBehavior]::Forever
+        $w.Add_ContentRendered({ $cwShift.BeginAnimation([Windows.Media.TranslateTransform]::XProperty,$cwSweep) })
+        $w.Add_Closed({ $cwShift.BeginAnimation([Windows.Media.TranslateTransform]::XProperty,$null) })
+    } else { $cwLogo.Parent.Visibility = 'Collapsed' }
+} catch { if ($cwLogo) { $cwLogo.Parent.Visibility = 'Collapsed' } }
+
+$email = $w.FindName('Email')
+$password = $w.FindName('Password')
+$status = $w.FindName('Status')
+$script:CWLoginSoundToggle = $w.FindName('CWLoginSoundEnabled')
+$script:CWLoginSoundPlayers = @{}
+$script:CWLoginSoundStreams = @{}
+$script:CWLoginSoundLast = [DateTime]::MinValue
+function New-CWLoginTone([double]$frequency,[int]$milliseconds,[double]$endFrequency) {
+    $rate = 22050
+    $count = [int]($rate*$milliseconds/1000)
+    $stream = [IO.MemoryStream]::new()
+    $writer = [IO.BinaryWriter]::new($stream,[Text.Encoding]::ASCII,$true)
+    $writer.Write([Text.Encoding]::ASCII.GetBytes('RIFF'))
+    $writer.Write([int](36+$count*2))
+    $writer.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
+    $writer.Write([int]16); $writer.Write([int16]1); $writer.Write([int16]1)
+    $writer.Write([int]$rate); $writer.Write([int]($rate*2))
+    $writer.Write([int16]2); $writer.Write([int16]16)
+    $writer.Write([Text.Encoding]::ASCII.GetBytes('data')); $writer.Write([int]($count*2))
+    $phase = 0.0
+    for ($n=0; $n -lt $count; $n++) {
+        $t = $n/[double]$count
+        $phase += 2*[Math]::PI*($frequency+($endFrequency-$frequency)*$t)/$rate
+        $env = [Math]::Min(1.0,$t*20)*[Math]::Pow(1-$t,2)
+        $writer.Write([int16]([Math]::Sin($phase)*$env*6553))
+    }
+    $writer.Flush(); $writer.Dispose(); $stream.Position=0
+    return ,$stream
+}
+function Play-CWLoginSound([string]$kind) {
+    if (-not $script:CWLoginSoundToggle.IsChecked) { return }
+    if ($kind -eq 'hover' -and ([DateTime]::UtcNow-$script:CWLoginSoundLast).TotalMilliseconds -lt 90) { return }
+    $script:CWLoginSoundLast = [DateTime]::UtcNow
+    try { if ($script:CWLoginSoundPlayers.ContainsKey($kind)) { $script:CWLoginSoundPlayers[$kind].Play() } } catch {}
+}
+try {
+    $specs = @{hover=@(780,75,420);click=@(550,85,850);success=@(520,180,1040);error=@(360,150,190)}
+    foreach ($kind in $specs.Keys) {
+        $spec = $specs[$kind]
+        $stream = New-CWLoginTone $spec[0] $spec[1] $spec[2]
+        $player = [System.Media.SoundPlayer]::new($stream)
+        $player.Load()
+        $script:CWLoginSoundStreams[$kind] = $stream
+        $script:CWLoginSoundPlayers[$kind] = $player
+    }
+    foreach ($name in @('Login','Register','Logout','CloseLogin')) {
+        $control = $w.FindName($name)
+        $control.Add_MouseEnter({ Play-CWLoginSound 'hover' })
+        $control.Add_PreviewMouseLeftButtonDown({ Play-CWLoginSound 'click' })
+    }
+    $w.Add_Closed({
+        foreach ($kind in @('hover','click','error')) {
+            if ($script:CWLoginSoundPlayers.ContainsKey($kind)) { $script:CWLoginSoundPlayers[$kind].Dispose(); $script:CWLoginSoundStreams[$kind].Dispose() }
+        }
+    })
+} catch {}
+
+$login = $w.FindName('Login')
+$register = $w.FindName('Register')
+$logout = $w.FindName('Logout')
+$script:Token = $null
+$script:CWVerifiedPlan = $null
+$script:CWAccountEmail = ''
+$script:CWExpires = $null
+$remember = $w.FindName('RememberAccount')
+$auto = $w.FindName('AutoLogin')
+$remember.Add_Checked({ $auto.IsEnabled = $true })
+$remember.Add_Unchecked({ $auto.IsChecked = $false; $auto.IsEnabled = $false })
+$script:CWSessionPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\session.dat'
+Add-Type -AssemblyName System.Security
+function Clear-CWSession {
+    Remove-Item -LiteralPath $script:CWSessionPath -Force -ErrorAction SilentlyContinue
+}
+function Save-CWSession($response) {
+    if (-not $remember.IsChecked) { Clear-CWSession; return }
+    try {
+        $data = @{email=$script:CWAccountEmail; auto=[bool]$auto.IsChecked; refresh= $(if ($auto.IsChecked) { $response.refresh_token } else { '' })} | ConvertTo-Json -Compress
+        $bytes = [Text.Encoding]::UTF8.GetBytes($data)
+        $protected = [Security.Cryptography.ProtectedData]::Protect($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWSessionPath))
+        [IO.File]::WriteAllBytes($script:CWSessionPath,$protected)
+    } catch { Clear-CWSession; Write-Warning 'No se pudo guardar la sesión.' }
+}
+function Confirm-CWSession($response) {
+    if (-not $response.access_token) { throw 'No session' }
+    $headers = @{apikey=$script:PublicKey; Authorization=('Bearer '+$response.access_token)}
+    $license = @(Invoke-RestMethod -Uri ($script:Base+'/rest/v1/licenses?select=plan,active,expires_at') -Headers $headers -TimeoutSec 15 -ErrorAction Stop)
+    if ($license.Count -ne 1) { throw 'No license' }
+    $l = $license[0]
+    if (-not $l.active -or $l.plan -notin @('free','pro') -or ($null -ne $l.expires_at -and [DateTimeOffset]::Parse($l.expires_at) -le [DateTimeOffset]::UtcNow)) { throw 'Licencia inactiva o vencida' }
+    $script:Token = $response.access_token
+    $script:CWAccountEmail = [string]$response.user.email
+    $script:CWExpires = $l.expires_at
+    $script:CWVerifiedPlan = $l.plan.ToUpperInvariant()
+    Save-CWSession $response
+}
+
+$script:CWCaptchaButton = $w.FindName('CWCaptcha')
+$script:CWCaptchaButton.Tag = @{ Token = $null; At = [DateTime]::MinValue; Phase = 'idle' }
+$global:CWWinOptimizerCaptchaState = $script:CWCaptchaButton.Tag
+function script:Stop-CWCaptcha {
+    if ($script:CWCaptchaTimer) { $script:CWCaptchaTimer.Stop() }
+    if ($script:CWCaptchaListener) { try { $script:CWCaptchaListener.Close() } catch {} }
+    $script:CWCaptchaListener = $null
+}
+function script:Reset-CWCaptcha {
+    param([string]$reason = 'initial or new challenge')
+    Write-Host ('[CW CAPTCHA] Reset: ' + $reason)
+    $global:CWWinOptimizerCaptchaState.Phase = 'idle'
+    $script:CWCaptchaButton.IsEnabled = $true
+    $global:CWWinOptimizerCaptchaState.Token = $null
+    $global:CWWinOptimizerCaptchaState.At = [DateTime]::MinValue
+    $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Verify human / hCaptcha' } else { 'Verificar con imagenes' }
+    $script:CWCaptchaButton.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+}
+$script:CWCaptchaButton.Add_Click({
+    Stop-CWCaptcha
+    if ($global:CWWinOptimizerCaptchaState.Phase -eq 'verified') { return }
+    Reset-CWCaptcha 'new challenge'
+    $global:CWWinOptimizerCaptchaState.Phase = 'waiting'
+    try {
+        $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+        $probe.Start()
+        $port = $probe.LocalEndpoint.Port
+        $probe.Stop()
+        $bytes = New-Object byte[] 32
+        $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+        $script:CWCaptchaState = [BitConverter]::ToString($bytes).Replace('-','').ToLowerInvariant()
+        $script:CWCaptchaListener = [Net.HttpListener]::new()
+        $script:CWCaptchaListener.Prefixes.Add("http://127.0.0.1:$port/")
+        $script:CWCaptchaListener.Start()
+        $script:CWCaptchaPending = $script:CWCaptchaListener.GetContextAsync()
+        $script:CWCaptchaDeadline = [DateTime]::UtcNow.AddMinutes(5)
+        $script:CWCaptchaTimer = [Windows.Threading.DispatcherTimer]::new()
+        $script:CWCaptchaTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+        $script:CWCaptchaTimer.Add_Tick({
+            param($timerSender,$timerEvent)
+            if ($global:CWWinOptimizerCaptchaState.Phase -ne 'waiting') { if ($timerSender) { $timerSender.Stop() }; return }
+            try {
+                if ([DateTime]::UtcNow -gt $script:CWCaptchaDeadline) { Stop-CWCaptcha; Reset-CWCaptcha 'challenge timeout'; return }
+                if (-not $script:CWCaptchaPending.IsCompleted) { return }
+                $ctx = $script:CWCaptchaPending.GetAwaiter().GetResult()
+                $token = $null
+                if ($ctx.Request.HttpMethod -eq 'POST' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $ctx.Request.ContentLength64 -gt 0 -and $ctx.Request.ContentLength64 -le 16384 -and $ctx.Request.ContentType -like 'application/x-www-form-urlencoded*') {
+                    $reader = [IO.StreamReader]::new($ctx.Request.InputStream, [Text.Encoding]::UTF8)
+                    try { $formBody = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                    if ($formBody -match '^token=([^&]+)$') { $token = [Net.WebUtility]::UrlDecode($Matches[1]) }
+                }
+                $valid = $ctx.Request.HttpMethod -eq 'POST' -and $ctx.Request.Url.AbsolutePath -eq '/captcha' -and $ctx.Request.QueryString['state'] -ceq $script:CWCaptchaState -and $token -and $token.Length -le 8192
+                if ($valid) {
+                    $global:CWWinOptimizerCaptchaState.Phase = 'verified'
+                    $global:CWWinOptimizerCaptchaState.Token = [string]$token
+                    $global:CWWinOptimizerCaptchaState.At = [DateTime]::UtcNow
+                }
+                $ctx.Response.StatusCode = if ($valid) { 200 } else { 400 }
+                $ctx.Response.Headers.Add('Cache-Control','no-store')
+                $ctx.Response.ContentType = 'text/plain; charset=utf-8'
+                $msg = if ($valid) { 'Return to CW-WinOptimizer / Volve a CW-WinOptimizer.' } else { 'Invalid request.' }
+                $out = [Text.Encoding]::UTF8.GetBytes($msg)
+                $ctx.Response.OutputStream.Write($out,0,$out.Length)
+                $ctx.Response.Close()
+                if ($valid) {
+                    $global:CWWinOptimizerCaptchaState.Token = $token
+                    $global:CWWinOptimizerCaptchaState.At = [DateTime]::UtcNow
+                    Write-Host '[CW CAPTCHA] Callback accepted; token stored.'
+                    $script:CWCaptchaButton.IsEnabled = $false
+                    $script:CWCaptchaButton.Content = if ($script:Language -eq 'en') { 'Challenge completed' } else { 'Desafio completado' }
+                    $script:CWCaptchaButton.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#22C55E')
+                    Stop-CWCaptcha
+                } else { $script:CWCaptchaPending = $script:CWCaptchaListener.GetContextAsync() }
+            } catch { Stop-CWCaptcha; if (-not $global:CWWinOptimizerCaptchaState.Token) { Reset-CWCaptcha }; Write-Warning ('CAPTCHA callback: ' + $_.Exception.Message) }
+        })
+        $script:CWCaptchaTimer.Start()
+        Start-Process ("https://chrisforj.github.io/CW-WinOptimizer/hcaptcha-login.html?port=$port&state="+$script:CWCaptchaState)
+    } catch {
+        Stop-CWCaptcha
+        $script:CWCaptchaButton.Content = 'CAPTCHA unavailable / no disponible'
+    }
+})
+$w.Add_Closed({ Stop-CWCaptcha })
+Reset-CWCaptcha
+
+function Invoke-CWAuth([bool]$signup) {
+    if (-not $email.Text.Trim() -or -not $password.Password) { $status.Text = if ($script:Language -eq 'en') { 'Enter your email and password.' } else { 'Ingresá correo y contraseña.' }; return }
+    if (-not $global:CWWinOptimizerCaptchaState.Token -or ([DateTime]::UtcNow - $global:CWWinOptimizerCaptchaState.At).TotalSeconds -gt 100) {
+        Reset-CWCaptcha 'missing or expired token at sign-in'
+        $status.Text = if ($script:Language -eq 'en') { 'Complete CAPTCHA first.' } else { 'Completa primero el CAPTCHA.' }
+        return
+    }
+    $body = @{email=$email.Text.Trim();password=$password.Password;gotrue_meta_security=@{captcha_token=$global:CWWinOptimizerCaptchaState.Token}} | ConvertTo-Json -Depth 4 -Compress
+    Write-Host '[CW CAPTCHA] Sending token to authentication.'
+    $global:CWWinOptimizerCaptchaState.Phase = 'submitted'
+    Stop-CWCaptcha
+    $global:CWWinOptimizerCaptchaState.Token = $null
+    $password.Clear()
+    try {
+        $endpoint = if ($signup) { '/auth/v1/signup' } else { '/auth/v1/token?grant_type=password' }
+        $response = Invoke-RestMethod -Uri ($script:Base+$endpoint) -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body $body -TimeoutSec 15 -ErrorAction Stop
+        if ($signup) { Reset-CWCaptcha 'signup response'; $status.Text = if ($script:Language -eq 'en') { 'Check your email to confirm registration.' } else { 'Revisá tu correo para confirmar el registro.' }; return }
+        Confirm-CWSession $response
+        Play-CWLoginSound 'success'
+        $w.Close()
+    } catch { Write-Host '[CW CAPTCHA] Authentication failed.'; Reset-CWCaptcha 'authentication failed'; $script:Token = $null; $status.Text = if ($script:Language -eq 'en') { 'Could not sign in or validate the license.' } else { 'No se pudo iniciar sesión o validar la licencia.' }; Play-CWLoginSound 'error' }
+}
+$login.Add_Click({ Invoke-CWAuth $false })
+$register.Add_Click({ Invoke-CWAuth $true })
+Update-CWLoginLanguage
+$logout.IsEnabled = $true
+$logout.Add_Click({ Clear-CWSession; $email.Clear(); $password.Clear(); $remember.IsChecked = $false; $status.Text = if ($script:Language -eq 'en') { 'Saved account removed.' } else { 'Cuenta olvidada.' } })
+if (Test-Path -LiteralPath $script:CWSessionPath) {
+    try {
+        $bytes = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($script:CWSessionPath),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+        $saved = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
+        $email.Text = [string]$saved.email
+        $remember.IsChecked = $true
+        $auto.IsChecked = [bool]$saved.auto
+        if ($saved.auto -and $saved.refresh) {
+            $response = Invoke-RestMethod -Uri ($script:Base+'/auth/v1/token?grant_type=refresh_token') -Method Post -Headers @{apikey=$script:PublicKey} -ContentType 'application/json' -Body (@{refresh_token=$saved.refresh}|ConvertTo-Json -Compress) -TimeoutSec 15 -ErrorAction Stop
+            Confirm-CWSession $response
+        }
+    } catch { Clear-CWSession; $auto.IsChecked = $false; $status.Text = if ($script:Language -eq 'en') { 'Please sign in again.' } else { 'Iniciá sesión nuevamente.' } }
+}
+if (-not $script:CWVerifiedPlan) {
+    $script:CWHealthClient = $null
+    $script:CWHealthTask = $null
+    $script:CWHealthTimer = $null
+    $script:CWHealthNext = [DateTime]::MinValue
+    $script:CWHealthText = $w.FindName('CWConnectionText')
+    $script:CWHealthShield = $w.FindName('CWConnectionShield')
+    function Set-CWHealthState([string]$message,[string]$color) {
+        $brush = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
+        $script:CWHealthText.Text = $message
+        $script:CWHealthText.Foreground = $brush
+        $script:CWHealthShield.Stroke = $brush
+    }
+    try {
+        Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
+        $handler = [System.Net.Http.HttpClientHandler]::new()
+        $handler.AllowAutoRedirect = $false
+        $script:CWHealthClient = [System.Net.Http.HttpClient]::new($handler)
+        $script:CWHealthClient.Timeout = [TimeSpan]::FromSeconds(8)
+        $script:CWHealthClient.DefaultRequestHeaders.Add('apikey',$script:PublicKey)
+        $script:CWHealthTimer = [Windows.Threading.DispatcherTimer]::new()
+        $script:CWHealthTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+        $script:CWHealthTimer.Add_Tick({
+            try {
+                if ($null -ne $script:CWHealthTask) {
+                    if (-not $script:CWHealthTask.IsCompleted) { return }
+                    $reply = $script:CWHealthTask.GetAwaiter().GetResult()
+                    try {
+                        if ($reply.IsSuccessStatusCode) { Set-CWHealthState 'Conexión segura' '#22C55E' }
+                        else { Set-CWHealthState 'Servidor no disponible' '#EF4444' }
+                    } finally { $reply.Dispose() }
+                    $script:CWHealthTask = $null
+                    $script:CWHealthNext = [DateTime]::UtcNow.AddSeconds(30)
+                } elseif ([DateTime]::UtcNow -ge $script:CWHealthNext) {
+                    Set-CWHealthState 'Verificando conexión...' '#D4AF37'
+                    $script:CWHealthTask = $script:CWHealthClient.GetAsync($script:Base+'/auth/v1/health')
+                }
+            } catch {
+                $script:CWHealthTask = $null
+                $script:CWHealthNext = [DateTime]::UtcNow.AddSeconds(30)
+                Set-CWHealthState 'Servidor no disponible' '#EF4444'
+            }
+        })
+        $script:CWHealthTimer.Start()
+    } catch { Set-CWHealthState 'No se pudo verificar la conexión' '#EF4444' }
+    try { [void]$w.ShowDialog() }
+    finally {
+        if ($script:CWHealthTimer) { $script:CWHealthTimer.Stop() }
+        if ($script:CWHealthClient) { $script:CWHealthClient.Dispose() }
+    }
+}
+if (-not $script:CWVerifiedPlan) { return }
+
+# Welcome transition after successful authentication.
+[xml]$cwWelcomeXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="700" Height="300" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterScreen" ShowInTaskbar="False" Topmost="True">
+  <Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="22">
+    <StackPanel>
+      <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center"/>
+      <TextBlock Text="¡Bienvenido a CW TECH!" FontSize="19" FontWeight="SemiBold" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,8,0,12"/>
+      <Border x:Name="WelcomePlanBadge" Background="#292013" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="5" Padding="14,3" HorizontalAlignment="Center"><TextBlock x:Name="WelcomePlan" Foreground="#EFCA70" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center"/></Border>
+      <TextBlock Text="Autenticación exitosa" Foreground="#22C55E" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+      <TextBlock Text="SMART STARTUP ENGINE" Foreground="#D4AF37" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,4"/>
+      <TextBlock TextWrapping="Wrap" TextAlignment="Center" x:Name="WelcomeStage" Text="Iniciando CW-WinOptimizer..." Foreground="#DDDDDD" HorizontalAlignment="Center" Margin="0,5,0,8"/>
+      <ProgressBar x:Name="WelcomeProgress" Height="6" Margin="0,4,0,0" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#353535" BorderThickness="0"/>
+    </StackPanel>
+  </Border>
+</Window>
+'@
+try {
+    $cwWelcome = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwWelcomeXaml))
+    $cwPlanText = $cwWelcome.FindName('WelcomePlan')
+    $cwPlanBadge = $cwWelcome.FindName('WelcomePlanBadge')
+    $cwPlanText.Text = $script:CWVerifiedPlan
+    if ($script:CWVerifiedPlan -eq 'PRO') {
+        $cwPlanText.Text = ([string][char]0x265B) + ' PRO'
+    } elseif ($script:CWVerifiedPlan -eq 'FREE') {
+        $cwBrush = [Windows.Media.BrushConverter]::new()
+        $cwPlanBadge.Background = $cwBrush.ConvertFromString('#191919')
+        $cwPlanBadge.BorderBrush = $cwBrush.ConvertFromString('#777777')
+        $cwPlanText.Foreground = $cwBrush.ConvertFromString('#CCCCCC')
+    }
+    $cwProgress = $cwWelcome.FindName('WelcomeProgress')
+    $script:CWStartupWindow = $cwWelcome
+    $script:CWStartupProgress = $cwProgress
+    $script:CWStartupStage = $cwWelcome.FindName('WelcomeStage')
+    $cwWelcome.Show()
+} catch {
+    Write-Warning 'Welcome window unavailable; continuing startup.'
+}
+function script:Set-CWStartupStage {
+    param([int]$Percent,[string]$Spanish,[string]$English)
+    if ($script:CWStartupProgress -and $script:CWStartupStage) {
+        $script:CWStartupProgress.Value = $Percent
+        $script:CWStartupStage.Text = if ($script:Language -eq 'en') { $English } else { $Spanish }
+        $script:CWStartupWindow.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Render)
+    }
+}
+Set-CWStartupStage 20 'Autenticacion verificada' 'Authentication verified'
+try {
+    $script:Catalog = Get-Catalog
+    Set-CWStartupStage 45 'Catalogo preparado; construyendo interfaz...' 'Catalog ready; building interface...'
+    $window = Build-GUI
+    Set-CWStartupStage 85 'Interfaz preparada; finalizando inicio...' 'Interface ready; finalizing startup...'
+} catch {
+    if ($script:CWStartupWindow) { $script:CWStartupWindow.Close() }
+    throw
+}
+$window.Title = $window.Title + ' | ' + $script:CWVerifiedPlan
+$badge = $window.FindName('CWLicenseBadge')
+$badgeText = $window.FindName('CWLicenseBadgeText')
+if ($badge -and $badgeText -and $script:CWVerifiedPlan -eq 'FREE') {
+    $badge.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#D1D5DB')
+    $badge.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#9CA3AF')
+}
+
+Write-Log "CW-WinOptimizer v$script:Version iniciado como Administrador." 'Green'
+Write-Log "Version $script:Version : correcciones visuales y sensores." 'Gray'
+Write-Log 'Panel de hardware: CPU cada 500 ms; RAM y sensores termicos cada 1 segundo.' 'Gray'
+Write-Log 'Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.' 'Gray'
+Write-Log 'Selecciona casillas y pulsa APLICAR SELECCION.' 'Gray'
+$cwAccountButton = $window.FindName('CWAccountButton')
+if ($cwAccountButton) {
+    $cwAccountButton.Add_Click({
+        $expiry = 'Sin vencimiento / No expiry'
+        if ($script:CWExpires) {
+            try {
+                $cwDate = [DateTimeOffset]::Parse([string]$script:CWExpires)
+                $cwZone = [TimeZoneInfo]::FindSystemTimeZoneById('Argentina Standard Time')
+                $expiry = [TimeZoneInfo]::ConvertTime($cwDate,$cwZone).ToString('dd/MM/yyyy - HH:mm') + ' ART'
+            } catch { $expiry = [string]$script:CWExpires }
+        }
+        [xml]$cwAccountXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW TECH - Mi cuenta" Width="440" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Segoe UI">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Height" Value="40"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ButtonFrame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonFrame" Property="BorderBrush" Value="#FFD66B"/><Setter TargetName="ButtonFrame" Property="Effect"><Setter.Value><DropShadowEffect Color="#D4AF37" BlurRadius="12" ShadowDepth="0" Opacity="0.65"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<Border x:Name="AccountFrame" Background="#1B1B1B" BorderBrush="#806735" BorderThickness="1" CornerRadius="14" Padding="20">
+<StackPanel x:Name="AccountBody" TextBlock.Foreground="#EEEEEE">
+<DockPanel><Button x:Name="AccountClose" DockPanel.Dock="Right" Content="&#x2715;" Width="28" Height="26" Background="Transparent" Foreground="#AAAAAA" BorderBrush="Transparent" IsCancel="True"/><TextBlock Text="CW TECH - Mi cuenta" Foreground="#D4AF37" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
+<Image x:Name="AccountLogo" Width="72" Height="72" Stretch="Uniform" Margin="0,12,0,8"/>
+<TextBlock Text="Mi cuenta / My account" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+<Border x:Name="AccountPlanBadge" Background="#292013" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="5" Padding="15,4" HorizontalAlignment="Center" Margin="0,10,0,14"><TextBlock x:Name="AccountPlan" Foreground="#EFCA70" FontWeight="Bold"/></Border>
+<Border x:Name="AccountInfo" Background="#111111" CornerRadius="8" Padding="14"><StackPanel>
+<TextBlock Text="Correo / Email" Opacity="0.75" FontSize="12"/><TextBlock x:Name="AccountEmail" TextWrapping="Wrap" Margin="0,4,0,12"/>
+<TextBlock Text="Vencimiento / Expiry" Opacity="0.75" FontSize="12"/><TextBlock x:Name="AccountExpiry" TextWrapping="Wrap" Margin="0,4,0,10"/>
+<TextBlock x:Name="AccountStatus" Foreground="#22C55E" FontWeight="SemiBold"/>
+</StackPanel></Border>
+<TextBlock Text="Cerrar sesi&#xF3;n y salir? / Sign out and exit?" TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,14"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Button x:Name="AccountConfirm" Content="Cerrar sesi&#xF3;n / Sign out" Background="#D4AF37" Foreground="#151515" BorderBrush="#D4AF37" FontWeight="Bold" Margin="0,0,5,0"/><Button x:Name="AccountCancel" Grid.Column="1" Content="Cancelar / Cancel" Background="#252525" Foreground="#EEEEEE" BorderBrush="#555555" Margin="5,0,0,0" IsCancel="True"/></Grid>
+</StackPanel></Border></Window>
+'@
+        $cwDialog = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwAccountXaml))
+        $cwDialog.Owner = $window
+        $cwBrush = [Windows.Media.BrushConverter]::new()
+        $cwDialog.FindName('AccountEmail').Text = [string]$script:CWAccountEmail
+        $cwDialog.FindName('AccountExpiry').Text = $expiry
+        $cwDialog.FindName('AccountStatus').Text = 'Licencia verificada / Verified license'
+        $cwPlan = $cwDialog.FindName('AccountPlan')
+        $cwPlan.Text = $script:CWVerifiedPlan
+        if ($script:CWVerifiedPlan -eq 'PRO') { $cwPlan.Text = ([string][char]0x265B) + ' PRO' }
+        else {
+            $cwDialog.FindName('AccountPlanBadge').Background = $cwBrush.ConvertFromString('#303030')
+            $cwDialog.FindName('AccountPlanBadge').BorderBrush = $cwBrush.ConvertFromString('#999999')
+            $cwPlan.Foreground = $cwBrush.ConvertFromString('#DDDDDD')
+        }
+        try {
+            if ($cwLogo -and $cwLogo.Source) { $cwDialog.FindName('AccountLogo').Source = $cwLogo.Source }
+            elseif (Test-Path -LiteralPath $script:LogoPath) { $cwDialog.FindName('AccountLogo').Source = [Windows.Media.Imaging.BitmapImage]::new([Uri]$script:LogoPath) }
+        } catch {}
+        if (-not $script:IsDarkTheme) {
+            $cwDialog.FindName('AccountFrame').Background = $cwBrush.ConvertFromString('#FAFAFA')
+            $cwDialog.FindName('AccountInfo').Background = $cwBrush.ConvertFromString('#EEEEEE')
+            $cwDialog.FindName('AccountBody').SetValue([Windows.Controls.TextBlock]::ForegroundProperty,$cwBrush.ConvertFromString('#222222'))
+            $cwDialog.FindName('AccountStatus').Foreground = $cwBrush.ConvertFromString('#166534')
+        }
+        foreach ($cwName in @('AccountConfirm','AccountCancel','AccountClose')) {
+            $cwControl = $cwDialog.FindName($cwName)
+            $cwControl.Add_MouseEnter({ if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() } })
+        }
+        $cwDialog.FindName('AccountConfirm').Add_Click({ $cwDialog.DialogResult = $true }.GetNewClosure())
+        $cwDialog.FindName('AccountCancel').Add_Click({ $cwDialog.DialogResult = $false }.GetNewClosure())
+        $cwDialog.FindName('AccountClose').Add_Click({ $cwDialog.DialogResult = $false }.GetNewClosure())
+        if ($cwDialog.ShowDialog() -eq $true) {
+            Clear-CWSession
+            $cwRemoteEnded = $false
+            try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout?scope=local') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null; $cwRemoteEnded = $true } catch { Write-Warning 'Remote logout unavailable; local session removed.' }
+            $script:Token = $null
+            Show-CWBye -Owner $window -Detail $(if ($cwRemoteEnded) {'Hasta pronto!'} else {'No se pudo confirmar el cierre remoto.'}) -Logo ($cwDialog.FindName('AccountLogo').Source)
+            $script:CWExitApproved = $true
+            $window.Close()
+        }
+    })
+}
+
+function script:Show-CWBye {
+    param($Owner,[string]$Detail,$Logo)
+            try {
+                [xml]$cwByeXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="440" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+<Border Background="#111111" BorderBrush="#806735" BorderThickness="1" CornerRadius="14" Padding="26">
+<StackPanel>
+<Image x:Name="ByeLogo" Width="72" Height="72" Stretch="Uniform" Margin="0,0,0,8"><Image.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="18" ShadowDepth="0" Opacity="0.55"/></Image.Effect></Image>
+<TextBlock Text="CW TECH" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"><TextBlock.Foreground><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A47B2E" Offset="0"/><GradientStop Color="#FFF0B2" Offset="0.5"/><GradientStop Color="#A47B2E" Offset="1"/></LinearGradientBrush></TextBlock.Foreground></TextBlock>
+<TextBlock Text="W I N O P T I M I Z E R" Foreground="#C9AA65" FontSize="10" HorizontalAlignment="Center" Margin="0,4,0,20"/>
+<TextBlock Text="&#x2713;" Foreground="#D4AF37" FontSize="34" HorizontalAlignment="Center"/>
+<TextBlock x:Name="ByeStatus" Foreground="#EEEEEE" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,8"/>
+<TextBlock x:Name="ByeDetail" Foreground="#AAAAAA" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,14"/>
+<ProgressBar x:Name="ByeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#333333" BorderThickness="0"/>
+<TextBlock x:Name="ByeThanks" Foreground="#C7A85E" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+</StackPanel></Border></Window>
+'@
+                $cwBye = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwByeXaml))
+                $cwBye.Owner = $Owner
+                $cwBye.FindName('ByeStatus').Text = $(if ($script:Language -eq 'en') {'Thank you for using CW TECH'} else {'Gracias por utilizar CW TECH'})
+                $cwBye.FindName('ByeDetail').Text = $Detail
+                $cwBye.FindName('ByeThanks').Text = if ($script:Language -eq 'en') {'Thank you for using CW-WinOptimizer'} else {'Gracias por utilizar CW-WinOptimizer'}
+                try { $cwBye.FindName('ByeLogo').Source = $script:CWTransparentLogo; if (-not $script:CWTransparentLogo) { $cwBye.FindName('ByeLogo').Visibility = 'Collapsed' } } catch {}
+                $cwByeProgress = $cwBye.FindName('ByeProgress')
+                $cwByeAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
+                $cwByeAnimation.From = 0
+                $cwByeAnimation.To = 100
+                $cwByeAnimation.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(2800))
+                $cwByeTimer = [Windows.Threading.DispatcherTimer]::new()
+                $cwByeTimer.Interval = [TimeSpan]::FromMilliseconds(3000)
+                $cwByeTimer.Add_Tick({ $cwByeTimer.Stop(); $cwBye.Close() }.GetNewClosure())
+                $cwBye.Add_Closed({ $cwByeTimer.Stop() }.GetNewClosure())
+                $cwBye.Add_ContentRendered({
+                    $cwByeProgress.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty,$cwByeAnimation)
+                    $cwByeTimer.Start()
+                }.GetNewClosure())
+                if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
+                [void]$cwBye.ShowDialog()
+            } catch { Write-Warning ('Farewell: ' + $_.Exception.Message) }
+
+}
+$script:CWExitApproved = $false
+$window.Add_Closing({
+    param($sender,$e)
+    if ($script:CWExitApproved) { return }
+    $e.Cancel = $true
+    try {
+        [xml]$exitXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="460" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+<Window.Resources><Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="14,10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="#806735" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFF0B2"/><Setter TargetName="B" Property="Effect"><Setter.Value><DropShadowEffect Color="#D4AF37" BlurRadius="15" ShadowDepth="0"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Window.Resources>
+<Border Background="#111111" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="14" Margin="12" Padding="24"><Border.Effect><DropShadowEffect x:Name="ExitGlow" Color="#D4AF37" ShadowDepth="0" BlurRadius="18" Opacity="0.55"/></Border.Effect>
+<StackPanel><DockPanel><Button x:Name="ExitX" DockPanel.Dock="Right" Content="&#x2715;" Background="#222222" Foreground="#EEEEEE" Padding="8,3"/><TextBlock Text="C W  T E C H" Foreground="#D4AF37" FontWeight="Bold" FontSize="17" VerticalAlignment="Center"/></DockPanel>
+<Separator Background="#685528" Margin="0,12"/>
+<Border Width="64" Height="64" CornerRadius="32" BorderBrush="#D4AF37" BorderThickness="1" Margin="0,12"><TextBlock Text="&#x23FB;" Foreground="#D4AF37" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<TextBlock x:Name="ExitTitle" Foreground="#FFFFFF" FontSize="22" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap"/>
+<TextBlock x:Name="ExitThanks" Foreground="#AAAAAA" TextAlignment="Center" Margin="0,10"/>
+<TextBlock x:Name="ExitDetail" Foreground="#CCCCCC" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,22"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Button x:Name="ExitCancel" Background="#222222" Foreground="#FFFFFF" Margin="0,0,6,0" IsCancel="True"/><Button x:Name="ExitConfirm" Grid.Column="1" Background="#D4AF37" Foreground="#111111" FontWeight="Bold" Margin="6,0,0,0"/></Grid>
+<TextBlock Text="CW TECH &#xB7; PREMIUM EXPERIENCE" Foreground="#C7A85E" FontSize="10" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+</StackPanel></Border></Window>
+'@
+        $exitDialog = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($exitXaml))
+        $exitDialog.Owner = $sender
+        $en = $script:Language -eq 'en'
+        $exitDialog.FindName('ExitTitle').Text = if ($en) { 'Close CW-WinOptimizer?' } else { 'Cerrar CW-WinOptimizer?' }
+        $exitDialog.FindName('ExitThanks').Text = if ($en) { 'Thank you for using CW TECH.' } else { 'Gracias por utilizar CW TECH.' }
+        $exitDialog.FindName('ExitDetail').Text = if ($en) { 'Your saved session will remain available.' } else { 'Tu sesion guardada se conservara.' }
+        $exitDialog.FindName('ExitCancel').Content = if ($en) { 'Cancel' } else { 'Cancelar' }
+        $exitDialog.FindName('ExitConfirm').Content = if ($en) { 'Close application' } else { 'Cerrar aplicacion' }
+        $exitDialog.FindName('ExitX').Add_Click({ $exitDialog.DialogResult = $false }.GetNewClosure())
+        $exitDialog.FindName('ExitConfirm').Add_Click({ $exitDialog.DialogResult = $true }.GetNewClosure())
+        $pulse = [Windows.Media.Animation.DoubleAnimation]::new(0.25,0.9,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(850)))
+        $pulse.AutoReverse = $true
+        $pulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $glow = $exitDialog.FindName('ExitGlow')
+        if ($glow) { $glow.BeginAnimation([Windows.Media.Effects.DropShadowEffect]::OpacityProperty,$pulse) }
+        if ($exitDialog.ShowDialog() -ne $true) { return }
+        $script:CWExitApproved = $true
+        if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
+        $script:CWExitWindow = $sender
+        [void]$sender.Dispatcher.BeginInvoke([Action]{
+            $logo = $null
+            $logo = $script:CWTransparentLogo
+            if ($script:CWDisksAuto) { $script:CWDisksAuto.Stop() }
+            if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+            if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+            foreach ($timer in @($script:CWPerfTimer,$script:ActivityTimer,$script:InventoryTimer,$script:ClockTimer,$script:DiagAutoTimer)) {
+                if ($timer) { $timer.Stop() }
+            }
+            # Request cancellation asynchronously while the farewell animation is visible.
+            foreach ($worker in @($script:CWDisksWorker,$script:CWDiagJob)) {
+                if ($worker -and $worker.InvocationStateInfo.State -eq 'Running') {
+                    try { [void]$worker.BeginStop($null,$null) } catch { Write-Warning ('Shutdown cancellation: ' + $_.Exception.Message) }
+                }
+            }
+            Show-CWBye -Owner $script:CWExitWindow -Detail $(if ($script:Language -eq 'en') {'See you soon!'} else {'Hasta pronto!'}) -Logo $logo
+            $script:CWExitWindow.Close()
+        })
+
+    } catch {
+        $script:CWExitApproved = $false
+        $sender.IsEnabled = $true
+        $sender.Opacity = 1
+        Write-Warning ('Exit dialog: ' + $_.Exception.Message)
+        if ([Windows.MessageBox]::Show('Cerrar CW-WinOptimizer?','CW TECH','YesNo','Question') -eq 'Yes') { $e.Cancel = $false }
+    }
+})
+$window.Add_ContentRendered({
+    if ($script:CWStartupWindow) {
+        Set-CWStartupStage 100 'Inicio completado' 'Startup complete'
+        $script:CWStartupWindow.Close()
+        $script:CWStartupWindow = $null
+        $script:CWStartupProgress = $null
+        $script:CWStartupStage = $null
+    }
+    if ($script:CWVerifiedPlan -eq 'PRO' -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
+        [void]$window.Dispatcher.BeginInvoke([Action]{ Update-CWDiagnostics },[Windows.Threading.DispatcherPriority]::Background)
+    }
+})
+try { $window.ShowDialog() | Out-Null } finally {
+    if ($script:CWStartupWindow) { $script:CWStartupWindow.Close(); $script:CWStartupWindow = $null }
+}
+) { continue }
+                $dir=Get-Item -LiteralPath $p -ErrorAction Stop
+                if (-not $dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+                $stack=[Collections.Generic.Stack[string]]::new(); $stack.Push($p)
+                $bytes=0L; $count=0; $deadline=[datetime]::UtcNow.AddSeconds(3)
+                while($stack.Count) {
+                    $folder=$stack.Pop()
+                    foreach($item in Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop) {
+                        if ([datetime]::UtcNow -gt $deadline -or (++$count -gt 100000)) { throw 'Scan limit' }
+                        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                        if ($item.PSIsContainer) { $stack.Push($item.FullName) } else { $bytes += $item.Length }
+                    }
+                }
+                [pscustomobject]@{Key=$row.RegistryPath; MB=($bytes/1MB)}
+            } catch {}
+        }
+    }).AddArgument($pending)
+    $script:CWSizeAsync=$script:CWSizeWorker.BeginInvoke()
+    $script:CWSizeTimer=[Windows.Threading.DispatcherTimer]::new()
+    $script:CWSizeTimer.Interval=[timespan]::FromMilliseconds(500)
+    $script:CWSizeTimer.Add_Tick({
+        if (-not $script:CWSizeAsync.IsCompleted) { return }
+        $script:CWSizeTimer.Stop()
+        try {
+            foreach($result in $script:CWSizeWorker.EndInvoke($script:CWSizeAsync)) {
+                $row=$script:InstalledPrograms | Where-Object RegistryPath -eq $result.Key | Select-Object -First 1
+                if ($row) {
+                    $row.SizeMB=$result.MB
+                    $row.SizeText=if($result.MB -ge 1024){'{0:N2} GB' -f ($result.MB/1024)}else{'{0:N1} MB' -f $result.MB}
+                    $row.SizeOrigin='Estimado / Estimated'
+                    $row.SizeColor=if($result.MB -lt 100){'#22C55E'}elseif($result.MB -lt 500){'#84CC16'}elseif($result.MB -lt 1000){'#EAB308'}else{'#EF4444'}
+                }
+            }
+            $script:ProgramsGrid.Items.Refresh()
+            Update-CWSizeSummary
+        } finally {
+            $script:CWSizeWorker.Dispose(); $script:CWSizeWorker=$null
+            $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$true
+            $script:MainWindow.FindName('CWSizeStatus').Text='● LISTO / READY'
+        }
+    })
+    $script:CWSizeTimer.Start()
+}
+
+function Set-CWProgramsPalette {
+    param($Window,[bool]$Dark)
+    $grid = $Window.FindName('ProgramsGrid')
+    if (-not $grid) { return }
+    $bc = [Windows.Media.BrushConverter]::new()
+    $bg = $bc.ConvertFromString($(if ($Dark) {'#191919'} else {'#FFFFFF'}))
+    $alt = $bc.ConvertFromString($(if ($Dark) {'#222222'} else {'#F1F1F1'}))
+    $fg = $bc.ConvertFromString($(if ($Dark) {'#EEEEEE'} else {'#222222'}))
+    $head = $bc.ConvertFromString($(if ($Dark) {'#292929'} else {'#E9E9E9'}))
+    $gold = $bc.ConvertFromString($(if ($Dark) {'#D4AF37'} else {'#705600'}))
+    $line = $bc.ConvertFromString($(if ($Dark) {'#393939'} else {'#CCCCCC'}))
+    $grid.Background=$bg; $grid.RowBackground=$bg; $grid.AlternatingRowBackground=$alt
+    $grid.Foreground=$fg; $grid.BorderBrush=$line; $grid.HorizontalGridLinesBrush=$line
+    $grid.Resources[[System.Windows.SystemColors]::ControlBrushKey]=$head
+    $grid.Resources[[System.Windows.SystemColors]::WindowBrushKey]=$bg
+    $grid.Resources[[System.Windows.SystemColors]::ControlTextBrushKey]=$fg
+    $grid.Resources[[System.Windows.SystemColors]::HighlightBrushKey]=$bc.ConvertFromString($(if ($Dark) {'#594723'} else {'#E5D5A0'}))
+    $grid.Resources[[System.Windows.SystemColors]::HighlightTextBrushKey]=$fg
+    $header = [System.Windows.Style]::new([System.Windows.Controls.Primitives.DataGridColumnHeader])
+    $header.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::BackgroundProperty,$head))
+    $header.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::ForegroundProperty,$gold))
+    $header.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::PaddingProperty,[Windows.Thickness]::new(8,6,8,6)))
+    $grid.ColumnHeaderStyle=$header
+    foreach ($name in @('ProgramSearch','BtnScanPrograms','BtnOpenInstalledApps','BtnProgramHistory')) {
+        $c=$Window.FindName($name)
+        if ($c) { $c.Background=$alt; $c.Foreground=if ($name -eq 'ProgramSearch') {$fg} else {$gold}; $c.BorderBrush=$line }
+    }
+}
+
+function Set-CWTheme {
+    param([System.Windows.Window]$Window, [bool]$Dark)
+    if ($null -eq $Window) { return }
+
+    $script:IsDarkTheme = $Dark
+    # Restore original local brush values, including unset values inherited from styles.
+    if ($Dark) {
+        foreach ($entry in @($script:CWThemeOriginals)) {
+            if ($null -eq $entry) { continue }
+            if ($entry.Value -eq [System.Windows.DependencyProperty]::UnsetValue) {
+                $entry.Control.ClearValue($entry.Property)
+            } else {
+                $entry.Control.SetValue($entry.Property, $entry.Value)
+            }
+        }
+        $script:CWThemeOriginals = @()
+        $themeButton = $Window.FindName('BtnThemeToggle')
+        if ($themeButton) { $themeButton.Content = [string][char]0x263E }
+        Set-CWProgramsPalette $Window $Dark
+        return
+    }
+    if (@($script:CWThemeOriginals).Count -gt 0) { return }
+    $script:CWThemeOriginals = @()
+    foreach ($element in @($Window) + @(Get-CWVisualChildren -Parent $Window)) {
+        if ($element -isnot [System.Windows.FrameworkElement] -or $element.TemplatedParent) { continue }
+        foreach ($property in @(
+            $(if ($element -is [System.Windows.Controls.Control]) { [System.Windows.Controls.Control]::ForegroundProperty; [System.Windows.Controls.Control]::BackgroundProperty; [System.Windows.Controls.Control]::BorderBrushProperty })
+            $(if ($element -is [System.Windows.Controls.TextBlock]) { [System.Windows.Controls.TextBlock]::ForegroundProperty })
+            $(if ($element -is [System.Windows.Controls.Border]) { [System.Windows.Controls.Border]::BackgroundProperty; [System.Windows.Controls.Border]::BorderBrushProperty })
+            $(if ($element -is [System.Windows.Controls.Panel]) { [System.Windows.Controls.Panel]::BackgroundProperty })
+        )) {
+            if ($null -eq $property) { continue }
+            $script:CWThemeOriginals += [PSCustomObject]@{ Control = $element; Property = $property; Value = $element.ReadLocalValue($property) }
+        }
+    }
+    $brushConverter = New-Object System.Windows.Media.BrushConverter
+    $bg         = if ($Dark) { '#101010' } else { '#F1F1F1' }
+    $surface    = if ($Dark) { '#202020' } else { '#FFFFFF' }
+    $surfaceAlt = if ($Dark) { '#181818' } else { '#E7E7E7' }
+    $fg         = if ($Dark) { '#F2F2F2' } else { '#171717' }
+    $muted      = if ($Dark) { '#BDBDBD' } else { '#555555' }
+    $gold       = if ($Dark) { '#D4AF37' } else { '#795B0B' }
+    $goldBorder = if ($Dark) { '#80651D' } else { '#A8872B' }
+    $inputBg    = if ($Dark) { '#121212' } else { '#FFFFFF' }
+    $itemBg     = if ($Dark) { '#242424' } else { '#E5E5E5' }
+
+    $Window.Background = $brushConverter.ConvertFromString($bg)
+
+    # Las banderas son imagenes vectoriales con colores propios: excluir
+    # tanto sus botones como los Canvas internos para que el tema no los pinte.
+    $flagButtons = @($Window.FindName('BtnLanguageToggle')) | Where-Object { $null -ne $_ }
+    $flagCanvases = @($flagButtons | ForEach-Object {
+        if ($_.Content -is [System.Windows.Controls.Canvas]) { $_.Content }
+    })
+    # Excluir el Canvas Y todos sus elementos internos (rectangulos/poligonos).
+    # Si solo se excluye el Canvas, el tema claro puede reemplazar su fondo azul/rojo.
+    $flagVisuals = @()
+    foreach ($flagCanvas in $flagCanvases) {
+        $flagVisuals += $flagCanvas
+        $flagVisuals += @(Get-CWVisualChildren -Parent $flagCanvas)
+    }
+
+    # Reaplica los colores desde una paleta fija. No consulta el color anterior:
+    # así los cambios repetidos entre temas no acumulan colores incorrectos.
+    foreach ($control in @(Get-CWVisualChildren -Parent $Window)) {
+        if ($null -eq $control -or $control.TemplatedParent) { continue }
+        if (@($flagButtons | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
+        if (@($flagVisuals | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
+
+        if ($control.Name -eq 'ProgramsGrid') {
+            $control.Background = $brushConverter.ConvertFromString($(if ($Dark) {'#191919'} else {'#FFFFFF'}))
+            $control.RowBackground = $control.Background
+            $control.AlternatingRowBackground = $brushConverter.ConvertFromString($(if ($Dark) {'#222222'} else {'#F1F1F1'}))
+            $control.Foreground = $brushConverter.ConvertFromString($fg)
+            $control.BorderBrush = $brushConverter.ConvertFromString($(if ($Dark) {'#393939'} else {'#CCCCCC'}))
+            $control.HorizontalGridLinesBrush = $control.BorderBrush
+            $headerStyle = New-Object System.Windows.Style ([System.Windows.Controls.Primitives.DataGridColumnHeader])
+            $headerStyle.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::BackgroundProperty,$brushConverter.ConvertFromString($(if ($Dark) {'#292929'} else {'#E9E9E9'}))))
+            $headerStyle.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::ForegroundProperty,$brushConverter.ConvertFromString($(if ($Dark) {'#D4AF37'} else {'#705600'}))))
+            $headerStyle.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::PaddingProperty,[Windows.Thickness]::new(8,6,8,6)))
+            $control.ColumnHeaderStyle = $headerStyle
+            continue
+        }
+        if ($control.Name -in @('ProgramSearch','BtnScanPrograms','BtnOpenInstalledApps','BtnProgramHistory')) {
+            $control.Background = $brushConverter.ConvertFromString($(if ($Dark) {'#222222'} else {'#FFFFFF'}))
+            $control.Foreground = $brushConverter.ConvertFromString($(if ($Dark -and $control.Name -ne 'ProgramSearch') {'#D4AF37'} else {$fg}))
+            $control.BorderBrush = $brushConverter.ConvertFromString($(if ($Dark) {'#80651D'} else {'#AAAAAA'}))
+            continue
+        }
+        if ($control -is [System.Windows.Controls.TextBlock]) {
+            $control.Foreground = $brushConverter.ConvertFromString($fg)
+        }
+        elseif ($control -is [System.Windows.Controls.Control]) {
+            $control.Foreground = $brushConverter.ConvertFromString($fg)
+
+            if ($control -is [System.Windows.Controls.TextBox] -or
+                $control -is [System.Windows.Controls.ComboBox] -or
+                $control -is [System.Windows.Controls.ListBox] -or
+                $control -is [System.Windows.Controls.ListView] -or
+                $control -is [System.Windows.Controls.DataGrid]) {
+                $control.Background = $brushConverter.ConvertFromString($inputBg)
+                $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+            }
+            elseif ($control -is [System.Windows.Controls.TabControl]) {
+                $control.Background = $brushConverter.ConvertFromString($surfaceAlt)
+                $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+            }
+            elseif ($control -is [System.Windows.Controls.TabItem] -or
+                    $control -is [System.Windows.Controls.ListBoxItem] -or
+                    $control -is [System.Windows.Controls.ComboBoxItem] -or
+                    $control -is [System.Windows.Controls.DataGridRow]) {
+                $control.Background = $brushConverter.ConvertFromString($itemBg)
+            }
+            elseif ($control -is [System.Windows.Controls.Button]) {
+                if ($control.Name -eq 'BtnThemeToggle') {
+                    $control.Content = if ($Dark) { '☾' } else { '☀' }
+                    $control.Background = $brushConverter.ConvertFromString($itemBg)
+                    $control.Foreground = $brushConverter.ConvertFromString($gold)
+                }
+                else {
+                    $control.Background = $brushConverter.ConvertFromString($surface)
+                }
+                $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+            }
+            elseif ($control -is [System.Windows.Controls.CheckBox] -or
+                    $control -is [System.Windows.Controls.RadioButton] -or
+                    $control -is [System.Windows.Controls.GroupBox] -or
+                    $control -is [System.Windows.Controls.Expander] -or
+                    $control -is [System.Windows.Controls.Label]) {
+                $control.Foreground = $brushConverter.ConvertFromString($fg)
+            }
+            elseif ($control -is [System.Windows.Controls.ProgressBar]) {
+                $control.Background = $brushConverter.ConvertFromString($(if ($Dark) { '#444444' } else { '#D0D0D0' }))
+            }
+        }
+        elseif ($control -is [System.Windows.Controls.Border]) {
+            if ($control.Tag -eq 'CWDebloatRow') {
+                $control.Background = [Windows.Media.Brushes]::Transparent
+                $control.BorderBrush = $brushConverter.ConvertFromString($(if ($Dark) {'#383838'} else {'#DDDDDD'}))
+                continue
+            }
+            if ($control.Tag -eq 'CWDebloatCard') {
+                $control.Background = $brushConverter.ConvertFromString($(if ($Dark) { '#1C1C1C' } else { '#FFFFFF' }))
+                $control.BorderBrush = $brushConverter.ConvertFromString($(if ($Dark) {'#383838'} else {'#DDDDDD'}))
+                continue
+            }
+            $control.Background = $brushConverter.ConvertFromString($surface)
+            $control.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+        }
+        elseif ($control -is [System.Windows.Controls.Panel]) {
+            $control.Background = $brushConverter.ConvertFromString($surfaceAlt)
+        }
+    }
+
+    # La caja de registro mantiene contraste propio en ambos temas.
+    $logBox = $Window.FindName('LogBox')
+    if ($logBox -is [System.Windows.Controls.TextBox]) {
+        $logBox.Background = $brushConverter.ConvertFromString($inputBg)
+        $logBox.Foreground = $brushConverter.ConvertFromString($(if ($Dark) { '#9FE8FF' } else { '#174A5B' }))
+        $logBox.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+    }
+
+    $themeButton = $Window.FindName('BtnThemeToggle')
+    if ($themeButton) {
+        $themeButton.Content = if ($Dark) { '☾' } else { '☀' }
+        $themeButton.Background = $brushConverter.ConvertFromString($itemBg)
+        $themeButton.Foreground = $brushConverter.ConvertFromString($gold)
+        $themeButton.BorderBrush = $brushConverter.ConvertFromString($goldBorder)
+    }
+}
+
+# -----------------------------------------------------------------------------
+# 5. GUI (WPF)
+# -----------------------------------------------------------------------------
+
+function Export-CWAppSettings {
+    try {
+        $dialog = New-Object Microsoft.Win32.SaveFileDialog
+        $dialog.Title = 'Exportar configuracion CW-WinOptimizer'
+        $dialog.Filter = 'Archivo JSON (*.json)|*.json'
+        $dialog.FileName = 'CW-WinOptimizer-config.json'
+        if ($dialog.ShowDialog() -ne $true) { return }
+        $selected = @()
+        foreach ($entry in $script:CheckBoxes.GetEnumerator()) {
+            if ($entry.Value.IsChecked -eq $true) { $selected += [string]$entry.Key }
+        }
+        $payload = [ordered]@{
+            App = 'CW-WinOptimizer'
+            SchemaVersion = 1
+            ExportedAt = (Get-Date).ToString('o')
+            Settings = [ordered]@{
+                Language = [string]$script:Language
+                DarkTheme = [bool]$script:IsDarkTheme
+                SelectedTweaks = @($selected)
+            }
+        }
+        $json = $payload | ConvertTo-Json -Depth 6
+        Set-Content -LiteralPath $dialog.FileName -Value $json -Encoding UTF8
+        [System.Windows.MessageBox]::Show('Configuracion exportada correctamente.','CW-WinOptimizer','OK','Information') | Out-Null
+        Write-Log "Configuracion exportada: $($dialog.FileName)" 'Green'
+    } catch {
+        Write-Log "Error exportando configuracion: $($_.Exception.Message)" 'Red'
+        [System.Windows.MessageBox]::Show($_.Exception.Message,'Error de exportacion','OK','Error') | Out-Null
+    }
+}
+
+function Import-CWAppSettings {
+    try {
+        $dialog = New-Object Microsoft.Win32.OpenFileDialog
+        $dialog.Title = 'Importar configuracion CW-WinOptimizer'
+        $dialog.Filter = 'Archivo JSON (*.json)|*.json'
+        $dialog.Multiselect = $false
+        if ($dialog.ShowDialog() -ne $true) { return }
+        $raw = Get-Content -LiteralPath $dialog.FileName -Raw -ErrorAction Stop
+        if ([string]::IsNullOrWhiteSpace($raw) -or $raw.Length -gt 1MB) { throw 'Archivo vacio o demasiado grande.' }
+        $data = $raw | ConvertFrom-Json -ErrorAction Stop
+        if ($data.App -ne 'CW-WinOptimizer' -or [int]$data.SchemaVersion -ne 1 -or
+            $null -eq $data.Settings -or $null -eq $data.Settings.SelectedTweaks -or
+            $data.Settings.Language -notin @('es','en') -or
+            $data.Settings.DarkTheme -isnot [bool]) {
+            throw 'El archivo JSON no es valido o no corresponde a CW-WinOptimizer.'
+        }
+        # Solo restaura preferencias visuales y casillas. No ejecuta acciones Apply.
+        foreach ($cb in $script:CheckBoxes.Values) { $cb.IsChecked = $false }
+        foreach ($id in @($data.Settings.SelectedTweaks)) {
+            $key = [string]$id
+            if ($script:CheckBoxes.ContainsKey($key)) { $script:CheckBoxes[$key].IsChecked = $true }
+        }
+        Set-CWTheme -Window $script:MainWindow -Dark ([bool]$data.Settings.DarkTheme)
+        Set-CWLanguage -Language ([string]$data.Settings.Language)
+        Update-CWClock
+        [System.Windows.MessageBox]::Show('Configuracion importada. Revisa las casillas antes de aplicar cambios.','CW-WinOptimizer','OK','Information') | Out-Null
+        Write-Log "Configuracion importada: $($dialog.FileName). No se aplicaron tweaks automaticamente." 'Green'
+    } catch {
+        Write-Log "Error importando configuracion: $($_.Exception.Message)" 'Red'
+        [System.Windows.MessageBox]::Show($_.Exception.Message,'Error de importacion','OK','Error') | Out-Null
+    }
+}
+
+function Build-GUI {
+    $xaml = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CW WinUtil-Optimizer v$($script:Version) - Windows 11"
+        Height="850" Width="1180" MinHeight="540" MinWidth="1000" WindowState="Maximized" WindowStartupLocation="CenterScreen"
+        Background="#101010">
+  <Grid Margin="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="120"/>
+    </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Margin="0,0,0,8">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0" Orientation="Horizontal">
+        <Image x:Name="LogoImage" Width="46" Height="46" Margin="0,0,12,0" Stretch="Uniform">
+          <Image.Clip><EllipseGeometry Center="23,23" RadiusX="22" RadiusY="22"/></Image.Clip>
+        </Image>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="CW WinUtil-Optimizer" FontSize="22" FontWeight="Bold" Foreground="#D4AF37"/>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="v$($script:Version)  |  Gaming + Windows" FontSize="12" Foreground="#C8C8C8"/>
+            <Button x:Name="CWAccountButton" Content="Mi cuenta / Account" Margin="6,0,0,0" Padding="5,1" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+            <Border x:Name="CWLicenseBadge" Background="#D4AF37" BorderBrush="#F4D77A" BorderThickness="1" CornerRadius="4" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="CWLicenseBadgeText" Text="$($script:CWVerifiedPlan)" Foreground="#151515" FontSize="11" FontWeight="Bold"/>
+            </Border>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+            <Ellipse x:Name="ActivityLed" Width="11" Height="11" Fill="#22C55E" VerticalAlignment="Center" Margin="0,0,0,0" ToolTip="Todo funciona correctamente / Everything is working correctly">
+              <Ellipse.Effect><DropShadowEffect Color="#22C55E" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Ellipse.Effect>
+            </Ellipse>
+            <TextBlock x:Name="ActivityStatus" Text="Todo funciona correctamente" Foreground="#22C55E" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0"/> 
+
+          </StackPanel>
+
+        </StackPanel>
+      </StackPanel>
+                <Border x:Name="CWMusicPanel" Visibility="Collapsed" Grid.Column="1" VerticalAlignment="Center" Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="6" Padding="4" Margin="6,0" HorizontalAlignment="Center">
+            <Border.Resources>
+              <Style x:Key="MusicControlStyle" TargetType="Button">
+                <Setter Property="Foreground" Value="#D4AF37"/>
+                <Setter Property="Background" Value="#252525"/>
+                <Setter Property="BorderBrush" Value="#80651D"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Height" Value="26"/>
+                <Setter Property="Template">
+                  <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="MusicButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="5,2">
+                      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="MusicButtonBorder" Property="Background" Value="#40351C"/></Trigger>
+                      <Trigger Property="IsPressed" Value="True"><Setter TargetName="MusicButtonBorder" Property="Background" Value="#594723"/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate></Setter.Value>
+                </Setter>
+              </Style>
+            </Border.Resources>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="MusicTitle" Visibility="Collapsed" Text="Music"/>
+              <Button x:Name="MusicPrev" Style="{StaticResource MusicControlStyle}" Content="&#x23EE;" Width="32" ToolTip="Anterior / Previous"/>
+              <Button x:Name="MusicPlay" Style="{StaticResource MusicControlStyle}" Content="Play" Width="44" Margin="3,0" ToolTip="Play / Pause"/>
+              <Button x:Name="MusicNext" Style="{StaticResource MusicControlStyle}" Content="&#x23ED;" Width="32" ToolTip="Siguiente / Next"/>
+              <Button x:Name="MusicMute" Style="{StaticResource MusicControlStyle}" Content="Mute" Width="48" Margin="3,0"/>
+              <Button x:Name="MusicOpen" Style="{StaticResource MusicControlStyle}" Content="&#9835;" Width="32" ToolTip="Pistas y volumen / Tracks and volume"/>
+              <Popup x:Name="MusicPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=MusicOpen}" StaysOpen="False" AllowsTransparency="True">
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" Padding="10" CornerRadius="6">
+                  <StackPanel Width="210">
+                    <TextBlock Text="{Binding Text, ElementName=MusicTitle}" Foreground="#D4AF37" Margin="0,0,0,8"/>
+                    <Button x:Name="MusicTracks" Content="Elegir pista / Choose track" Margin="0,0,0,8"/>
+                    <Slider x:Name="MusicVolume" Minimum="0" Maximum="100" Value="20"/>
+                    <TextBlock x:Name="MusicPercent" Text="20%" Foreground="#D4AF37"/>
+                  </StackPanel>
+                </Border>
+              </Popup>
+            </StackPanel>
+          </Border>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+        <TextBlock Text="CAMBIAR IDIOMA / SWITCH LANGUAGE&#10;Pulsa la bandera / Click the flag" TextAlignment="Right" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold" Foreground="#C8C8C8" Margin="0,0,9,0"/>
+        <StackPanel x:Name="ClockPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,12,0">
+          <TextBlock x:Name="ClockText" Text="00:00:00" FontSize="19" FontWeight="Bold" TextAlignment="Center" Foreground="#D4AF37"/>
+          <TextBlock x:Name="DateText" Text="sábado, 12 diciembre 2026" FontSize="10" TextAlignment="Center" Foreground="#C8C8C8"/>
+        </StackPanel>
+        <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="CAMBIAR IDIOMA / SWITCH LANGUAGE - Pulsa esta bandera para cambiar entre Español e English / Click this flag to switch between Spanish and English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,4,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <Button x:Name="BtnCheckUpdates" Content="&#x21BB;" ToolTip="Buscar actualizaciones / Check for updates" AutomationProperties.Name="Buscar actualizaciones / Check for updates" Width="44" Height="40" FontSize="22" Margin="4,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <Button x:Name="BtnOptimized" Content="⚡" ToolTip="Modo optimizado" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1">
+      <TabControl x:Name="MainTabs" TabStripPlacement="Left" Background="#1C1C1C" BorderBrush="#80651D">
+        <TabControl.Resources>
+          <Style TargetType="{x:Type TabItem}">
+            <Setter Property="Width" Value="158"/>
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#EAEAEA"/>
+            <Setter Property="Background" Value="#242424"/>
+            <Setter Property="BorderBrush" Value="#80651D"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TabItem}">
+                  <Grid>
+                    <Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                      <Grid><StackPanel Orientation="Horizontal" Margin="0,0,16,0"><TextBlock x:Name="CWTabIcon" FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Margin="0,0,9,0" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" VerticalAlignment="Center"/></StackPanel><TextBlock x:Name="CWRightLock" FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Foreground="#D4AF37" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/></Grid>
+                    </Border>
+                    <Border x:Name="TabLed" Width="3" HorizontalAlignment="Left" Margin="1,7,0,7" CornerRadius="2" Background="#FFDA65" Visibility="Collapsed" IsHitTestVisible="False">
+                      <Border.Effect><DropShadowEffect Color="#FFD54A" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/></Border.Effect>
+                    </Border>
+                    <Border x:Name="TabGlow" BorderThickness="1" BorderBrush="#EAC34D" CornerRadius="6" Visibility="Collapsed" IsHitTestVisible="False">
+                      <Border.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="7" ShadowDepth="0" Opacity="0.55"/></Border.Effect>
+                    </Border>
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                      <Setter TargetName="TabBorder" Property="Background" Value="#3B3119"/>
+                      <Setter TargetName="TabBorder" Property="BorderBrush" Value="#D4AF37"/>
+                      <Setter TargetName="TabLed" Property="Visibility" Value="Visible"/>
+                      <Setter Property="Foreground" Value="White"/>
+                    </Trigger>
+                    <Trigger SourceName="TabBorder" Property="IsMouseOver" Value="True">
+                      <Setter TargetName="TabBorder" Property="Background" Value="#39301C"/>
+                      <Setter TargetName="TabBorder" Property="BorderBrush" Value="#EAC34D"/>
+                      <Setter TargetName="TabLed" Property="Visibility" Value="Visible"/>
+                      <Setter TargetName="TabGlow" Property="Visibility" Value="Visible"/>
+                      <Setter Property="Foreground" Value="#FFE49B"/>
+                    </Trigger>
+                    <Trigger Property="ToolTip" Value="PRO">
+                      <Setter TargetName="CWRightLock" Property="Visibility" Value="Visible"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </TabControl.Resources>
+        <TabItem Header="INICIO" Tag="&#xE80F;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="14">
+              <DockPanel Margin="0,0,0,12"><Button x:Name="BtnCopySystemInfo" DockPanel.Dock="Right" Content="COPIAR INFORMACION DEL SISTEMA" Padding="12,6" Foreground="#D4AF37" Background="#292416" BorderBrush="#80651D"/><TextBlock Text="PANEL DEL SISTEMA" Foreground="#D4AF37" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
+              <UniformGrid Columns="2" Rows="2" Margin="0,0,0,10">
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                  <StackPanel><TextBlock Text="PROCESADOR" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuName" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,7,0,4"/><TextBlock Text="Uso de CPU" Foreground="#AAAAAA"/><TextBlock x:Name="CpuLoad" Text="--" Foreground="White" FontSize="18" FontWeight="Bold"/><ProgressBar x:Name="CpuLoadBar" Height="8" Maximum="100" Value="0" Foreground="#D4AF37" Background="#444444"/></StackPanel>
+                </Border>
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                  <StackPanel><TextBlock Text="MEMORIA RAM" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="RamInfo" Text="Leyendo..." Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,7,0,4"/><ProgressBar x:Name="RamInfoBar" Height="8" Maximum="100" Value="0" Foreground="#D4AF37" Background="#444444"/><TextBlock Text="Uso de memoria fisica" Foreground="#AAAAAA" Margin="0,5,0,0"/></StackPanel>
+                </Border>
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                  <StackPanel><TextBlock Text="TARJETA GRAFICA" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="GpuName" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,7,0,4"/><TextBlock Text="Temperatura GPU" Foreground="#AAAAAA"/><TextBlock x:Name="GpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="18" FontWeight="Bold"/></StackPanel>
+                </Border>
+                <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                  <StackPanel><TextBlock Text="TEMPERATURA CPU" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,7,0,4"/><TextBlock x:Name="CpuSensorStatus" Text="Requiere sensor compatible" Foreground="#AAAAAA"/></StackPanel>
+                </Border>
+              </UniformGrid>
+              <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0" Margin="0,0,12,0"><TextBlock Text="PLACA MADRE" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="Motherboard" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel>
+                  <Border Grid.Column="1" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="10">
+                    <StackPanel>
+                      <DockPanel><Button x:Name="BtnRefreshActivation" DockPanel.Dock="Right" Content="↻" Width="30" ToolTip="Consultar activacion / Check activation"/><Path Fill="#D4AF37" Width="22" Height="22" Stretch="Uniform" Margin="0,0,8,0" Data="M0,0 H10 V10 H0 Z M12,0 H22 V10 H12 Z M0,12 H10 V22 H0 Z M12,12 H22 V22 H12 Z"/><TextBlock x:Name="WindowsInfo" Text="Leyendo..." Foreground="White" FontWeight="Bold" TextWrapping="Wrap"/></DockPanel>
+                      <UniformGrid Columns="2" Margin="0,8,0,0">
+                        <StackPanel Margin="4"><TextBlock Text="ACTIVACION / ACTIVATION" Foreground="#AAAAAA"/><TextBlock x:Name="WindowsActivationStatus" Text="..." TextWrapping="Wrap"/></StackPanel>
+                        <StackPanel Margin="4"><TextBlock Text="LICENCIA / LICENSE" Foreground="#AAAAAA"/><TextBlock x:Name="WindowsLicenseChannel" Text="..." Foreground="#D4AF37" TextWrapping="Wrap"/></StackPanel>
+                        <StackPanel Margin="4"><TextBlock Text="VERSION" Foreground="#AAAAAA"/><TextBlock x:Name="WindowsDisplayVersion" Text="..." Foreground="White"/></StackPanel>
+                        <StackPanel Margin="4"><TextBlock Text="ARQUITECTURA / ARCHITECTURE" Foreground="#AAAAAA"/><TextBlock x:Name="WindowsArchitecture" Text="..." Foreground="White"/></StackPanel>
+                      </UniformGrid>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </Border>
+              <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
+                <StackPanel><TextBlock Text="HISTORIAL DE TEMPERATURAS (ULTIMAS 30 LECTURAS)" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,6"/><Canvas x:Name="TempChart" Height="80" Background="#141414" ClipToBounds="True"/><TextBlock Text="CPU: dorado   |   GPU: naranja" Foreground="#AAAAAA" Margin="0,5,0,0"/></StackPanel>
+              </Border>
+              <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="4">
+                <StackPanel>
+                  <TextBlock Text="TODAS LAS TEMPERATURAS DETECTADAS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/>
+                  <ListView x:Name="TemperatureList" Height="340" MinHeight="100" MaxHeight="650" Background="#181818" Foreground="White" BorderBrush="#555555" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView.View><GridView>
+                      <GridViewColumn Header="Componente" DisplayMemberBinding="{Binding Hardware}" Width="210"/>
+                      <GridViewColumn Header="Sensor" DisplayMemberBinding="{Binding Sensor}" Width="230"/>
+                      <GridViewColumn Header="Lectura" DisplayMemberBinding="{Binding Temperature}" Width="105"/>
+                    </GridView></ListView.View>
+                  </ListView>
+                  <Thumb x:Name="TemperatureResize" Height="12" Margin="0,4,0,0" Cursor="SizeNS" Background="#80651D" ToolTip="Arrastra para ajustar la altura / Drag to resize"/>
+                  <Grid Margin="0,5,0,0">
+                    <TextBlock Text="Achicar / Smaller" Foreground="#AAAAAA" HorizontalAlignment="Left"/>
+                    <TextBlock Text="Agrandar / Larger" Foreground="#AAAAAA" HorizontalAlignment="Right"/>
+                  </Grid>
+                  <Slider x:Name="TemperatureSizeSlider" Minimum="100" Maximum="650" Value="{Binding Height, ElementName=TemperatureList, Mode=TwoWay}" TickFrequency="10" Margin="0,4,0,4" ToolTip="Ajustar altura / Adjust height"/>
+                  <TextBlock Text="Se muestran las lecturas que exponga el hardware y LibreHardwareMonitor: temperaturas, carga, frecuencia, ventiladores, potencia y voltaje, si están disponibles." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                </StackPanel>
+              </Border>
+              <TextBlock Text="Las lecturas se actualizan automaticamente cada 1 segundo. Las temperaturas requieren LibreHardwareMonitorLib.dll compatible." Foreground="#AAAAAA" TextWrapping="Wrap" Margin="5,8,5,0"/>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Diagnostico" Tag="&#xE9D9;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
+            <TextBlock Text="DIAGNOSTICO DEL SISTEMA" FontSize="20" FontWeight="Bold" Foreground="#D4AF37" Margin="0,0,0,12"/>
+            <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="BIOS Y HARDWARE" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows0"/><TextBlock x:Name="Diag0" Visibility="Collapsed"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="RENDIMIENTO" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows1"/><TextBlock x:Name="Diag1" Visibility="Collapsed"/></StackPanel></Border><Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10"><StackPanel><TextBlock Text="SEGURIDAD DE WINDOWS" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/><StackPanel x:Name="DiagRows2"/><TextBlock x:Name="Diag2" Visibility="Collapsed"/></StackPanel></Border>
+            <WrapPanel><Button x:Name="BtnDiagRefresh" Content="ACTUALIZAR" Padding="12,6" Margin="0,0,8,0"/><Button x:Name="BtnDiagCopy" Content="COPIAR INFO" Padding="12,6"/><TextBlock x:Name="DiagAutoLabel" Text="Auto Refresh" VerticalAlignment="Center" Margin="12,0,6,0"/><ComboBox x:Name="DiagAutoInterval" Width="140" VerticalAlignment="Center" SelectedIndex="0"><ComboBoxItem Content="Desactivado" Tag="0"/><ComboBoxItem Content="5 s" Tag="5"/><ComboBoxItem Content="10 s" Tag="10"/><ComboBoxItem Content="30 s" Tag="30"/><ComboBoxItem Content="1 min" Tag="60"/><ComboBoxItem Content="5 min" Tag="300"/><ComboBoxItem Content="10 min" Tag="600"/><ComboBoxItem Content="20 min" Tag="1200"/><ComboBoxItem Content="30 min" Tag="1800"/></ComboBox><Ellipse x:Name="DiagAutoDot" Width="9" Height="9" Fill="#888888" Margin="10,0,5,0" VerticalAlignment="Center"/><TextBlock x:Name="DiagAutoCountdown" Text="OFF" FontFamily="Consolas" FontSize="15" Width="62" VerticalAlignment="Center"/></WrapPanel>
+            <ProgressBar x:Name="DiagAutoProgress" Height="4" Minimum="0" Maximum="100" Value="0" Foreground="#D4AF37" Margin="0,4,0,8"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Privacidad" Tag="&#xEA18;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelPrivacidad" Margin="8"/>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Desbloat" Tag="&#xE74D;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelDesbloat" Margin="8"/>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Gaming" Tag="&#xE7FC;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelGaming" Margin="8"/>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Servicios" Tag="&#xE713;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelServicios" Margin="8"/>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Informes" Tag="&#xE9F9;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
+            <TextBlock Text="INFORME DEL SISTEMA" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+            <TextBlock Text="Genera un reporte HTML con el hardware detectado, uso de CPU/RAM y lecturas de sensores disponibles." TextWrapping="Wrap" Margin="0,0,0,12"/>
+            <Button x:Name="BtnExportReport" Content="EXPORTAR INFORME HTML" Width="220" Height="36" HorizontalAlignment="Left"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Configuracion" Tag="&#xE713;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
+            <TextBlock Text="CONFIGURACION DE LA APLICACION" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+            <TextBlock Text="Guarda o recupera tus preferencias de la aplicacion en un archivo JSON. La importacion no ejecuta ni aplica cambios de Windows." TextWrapping="Wrap" Margin="0,0,0,14"/>
+            <Border BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14"><StackPanel>
+              <TextBlock x:Name="CWPerfTitle" Text="SMART PERFORMANCE" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
+              <TextBlock x:Name="CWPerfStatus" Text="FREE / PRO" Margin="0,6,0,6"/>
+              <TextBlock x:Name="CWPerfMetrics" Text="CPU / RAM" Foreground="#D4AF37"/>
+              <StackPanel x:Name="CWPerfModules" Margin="0,8,0,0"/>
+            </StackPanel></Border>
+            <Button x:Name="BtnExportSettings" Content="EXPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+            <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Programas instalados" Tag="&#xE7B8;">
+          <Grid Margin="14">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel>
+              <TextBlock Text="Programas instalados" FontSize="24" FontWeight="Bold" Margin="0,0,0,6"/>
+              <TextBlock Text="Revisa los programas registrados en Windows." Margin="0,0,0,12"/>
+              <Border CornerRadius="8" BorderBrush="#80651D" BorderThickness="1" Padding="10" Margin="0,0,0,8"><DockPanel><TextBlock x:Name="CWSizeStatus" DockPanel.Dock="Right" Foreground="#22C55E" Text="● LISTO" VerticalAlignment="Center"/><StackPanel><TextBlock Text="SMART SIZE DETECTION" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CWSizeSummary" Text="Programas: —   |   Espacio detectado: —   |   Sin datos: —" Margin="0,6,0,0"/></StackPanel></DockPanel></Border><WrapPanel Margin="0,0,0,12">
+                <TextBlock Foreground="#22C55E" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Muy liviano (16,9 MB)"/>
+                <TextBlock Foreground="#84CC16" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Liviano (250,3 MB)"/>
+                <TextBlock Foreground="#EAB308" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Mediano (780,5 MB)"/>
+                <TextBlock Foreground="#EF4444" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Pesado (2,45 GB)"/>
+                <TextBlock Foreground="#999999" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Sin datos (N/D)"/>
+              </WrapPanel>
+            </StackPanel>
+            <DockPanel Grid.Row="1" Margin="0,0,0,10">
+              <Button x:Name="BtnScanPrograms" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
+              <TextBox x:Name="ProgramSearch" Background="#222222" Foreground="#EEEEEE" BorderBrush="#80651D" Padding="8" ToolTip="Buscar programa"><TextBox.Template><ControlTemplate TargetType="TextBox"><Border CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></TextBox.Template></TextBox>
+            </DockPanel>
+            <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" RowHeight="30" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False">
+              <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#292929"/><Setter Property="Foreground" Value="#D4AF37"/><Setter Property="Padding" Value="8,6"/><Setter Property="BorderBrush" Value="#393939"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style></DataGrid.ColumnHeaderStyle>
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Programa" Binding="{Binding Name}" Width="2*"/>
+                <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
+                <DataGridTextColumn Header="Descripcion" Binding="{Binding Description}" Width="2*"/>
+                <DataGridTextColumn Header="Fabricante" Binding="{Binding Publisher}" Width="*"/>
+                <DataGridTextColumn Header="Peso" Binding="{Binding SizeText}" SortMemberPath="SizeMB" Width="100">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="Foreground" Value="{Binding SizeColor}"/>
+                      <Setter Property="FontWeight" Value="SemiBold"/>
+                      <Setter Property="Padding" Value="4,2"/>
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Origen" Binding="{Binding SizeOrigin}" Width="100"/><DataGridTextColumn Header="Fecha" Binding="{Binding Date}" SortMemberPath="DateSort" Width="100"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
+              <Button x:Name="BtnOpenInstalledApps" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Desinstalar seleccionados" Padding="12,8"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
+              <Button x:Name="BtnProgramHistory" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Historial de desinstalaciones" Padding="12,8" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
+              <TextBlock x:Name="ProgramsCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Grid>
+        </TabItem>
+        <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><Border Margin="16" Padding="14" Background="#111111" BorderBrush="#393939" BorderThickness="1" CornerRadius="10"><StackPanel>
+            <DockPanel Margin="0,0,0,12">
+              <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="RefreshBorder" CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RefreshBorder" Property="Background" Value="#292315"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal"><Grid Width="20" Height="20" VerticalAlignment="Center"><Canvas x:Name="CWRefreshVector" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"><Path x:Name="CWRefreshPath" Data="M 4,10 A 6,6 0 1 1 7,15.196 M 4,5 L 4,10 L 9,10" Stretch="None" Stroke="#D4AF37" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"><Path.RenderTransform><RotateTransform CenterX="10" CenterY="10"/></Path.RenderTransform></Path></Canvas><TextBlock x:Name="CWRefreshIcon" Visibility="Collapsed" FontSize="16" TextAlignment="Center" VerticalAlignment="Center"/></Grid><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center"><Ellipse Width="8" Height="8" Fill="#54C98B" Margin="0,0,6,0"><Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers></Ellipse><TextBlock Text="LIVE" Foreground="#54C98B"/></StackPanel>
+              <StackPanel><TextBlock x:Name="CWDisksHeading" Text="DISCOS" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/><TextBlock Text="SMART MONITORING" FontSize="10" Foreground="#999999"/></StackPanel>
+            </DockPanel>
+            <Border BorderBrush="#393939" BorderThickness="0,1,0,0" Padding="0,10,0,10" Margin="0,0,0,4">
+              <DockPanel LastChildFill="True">
+                <Border DockPanel.Dock="Right" Background="#193B2C" CornerRadius="8" Padding="8,3" VerticalAlignment="Center" Visibility="Collapsed">
+                  <TextBlock x:Name="CWDisksLiveBadge" Text="&#x25CF; LIVE" Foreground="#54C98B" FontSize="11" FontWeight="SemiBold"/>
+                </Border>
+                <TextBlock x:Name="CWDisksStatus" DockPanel.Dock="Right" Foreground="#AAAAAA" FontSize="10" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <TextBlock x:Name="CWDisksLiveTitle" Text="MONITOREO EN TIEMPO REAL" Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+            <UniformGrid x:Name="CWDisksCards" Columns="1" HorizontalAlignment="Stretch"/>
+          </StackPanel></Border></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Info" Tag="&#xE946;">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="12">
+              <TextBlock Foreground="#DDDDDD" FontSize="13" TextWrapping="Wrap" LineHeight="22"
+                Text="USO:&#10;1. Marca las casillas que quieras (pestanas Privacidad / Desbloat / Gaming / Servicios).&#10;2. Pulsa APLICAR SELECCION.&#10;3. Para revertir: marca las mismas casillas y pulsa DESHACER SELECCION.&#10;&#10;Antes de aplicar cambios se exige crear un punto de restauracion. Si falla, la operacion se cancela.&#10;Las apps UWP desinstaladas pueden reinstalarse desde Microsoft Store.&#10;&#10;Marcar todo / Desmarcar todo afecta a las cuatro pestanas a la vez."/>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem x:Name="CWSubscriptionTab" Header="PRO" Tag="&#xE735;">
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel MaxWidth="920" Margin="24">
+<TextBlock Text="&#x265B;" FontSize="36" Foreground="#D4AF37" HorizontalAlignment="Center"/>
+<TextBlock Text="CW TECH PREMIUM" FontSize="28" FontWeight="Bold" Foreground="#D4AF37" HorizontalAlignment="Center"/>
+<TextBlock x:Name="CWSubscriptionStatus" Text="PLAN / $($script:CWVerifiedPlan)" HorizontalAlignment="Center" Margin="0,12,0,20"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Border Grid.Column="0" BorderBrush="#555555" BorderThickness="1" CornerRadius="12" Padding="22" Margin="8"><StackPanel><TextBlock Text="FREE" Foreground="#EEEEEE" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="USD 0" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,12"/><Separator Margin="0,8"/><TextBlock Text="&#x2713; Inicio&#10;&#x2713; Privacidad&#10;&#xE72E; Debloat avanzado&#10;&#xE72E; Gaming&#10;&#xE72E; Diagnostico&#10;&#xE72E; Servicios" FontFamily="Segoe UI, Segoe MDL2 Assets" FontSize="16" LineHeight="30" Foreground="#D4AF37"/><TextBlock Text="Acceso gratuito" HorizontalAlignment="Center" Margin="0,16,0,0"/></StackPanel></Border>
+<Border Grid.Column="1" BorderBrush="#D4AF37" BorderThickness="2" CornerRadius="12" Padding="22" Margin="8"><StackPanel><TextBlock Text="&#x265B; PRO" Foreground="#D4AF37" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="USD 4.99 / mes" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center" Margin="0,12"/><Separator Margin="0,8"/><TextBlock Text="&#x2713; Inicio&#10;&#x2713; Privacidad&#10;&#x2713; Debloat avanzado&#10;&#x2713; Gaming&#10;&#x2713; Diagnostico&#10;&#x2713; Servicios" FontFamily="Segoe UI, Segoe MDL2 Assets" FontSize="16" LineHeight="30" Foreground="#D4AF37"/><TextBlock Text="Acceso completo" HorizontalAlignment="Center" Margin="0,16,0,0"/></StackPanel></Border></Grid>
+<TextBlock Text="ELEGIR SUSCRIPCION / CHOOSE PLAN" Foreground="#D4AF37" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,20,0,8"/>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Border Grid.Column="0" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="False" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="MENSUAL" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 4.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border>
+<Border Grid.Column="1" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="True" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="ANUAL" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 39.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border>
+<Border Grid.Column="2" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="16" Margin="8"><RadioButton GroupName="CWPlans" IsChecked="False" Foreground="#D4AF37" HorizontalAlignment="Center"><StackPanel><TextBlock Text="LIFETIME" FontWeight="Bold" FontSize="16"/><TextBlock Text="USD 79.99" FontSize="23" Margin="0,8"/></StackPanel></RadioButton></Border></Grid>
+<Button x:Name="CWCheckoutButton" Background="#D4AF37" Foreground="#151515" FontWeight="Bold" Padding="14" Margin="8,12" Content="CONTINUAR AL PAGO / CHECKOUT"/>
+<TextBlock Text="Precios de ejemplo. Pagos no habilitados / Sample prices. Payments disabled." TextWrapping="Wrap" HorizontalAlignment="Center"/>
+</StackPanel></ScrollViewer></TabItem>
+      </TabControl>
+    </Grid>
+
+    <Grid Grid.Row="2" Margin="0,8,0,0">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <WrapPanel x:Name="ActionBar" Grid.Row="0" Margin="0,0,0,6" Visibility="Collapsed">
+        <Button x:Name="BtnSelectAll" Content="Marcar todo" Width="130" Height="30" Margin="0,0,8,0" Background="#2D2F3A" Foreground="White" BorderBrush="#D4AF37"/>
+        <Button x:Name="BtnUnselectAll" Content="Desmarcar todo" Width="130" Height="30" Margin="0,0,8,0" Background="#2D2F3A" Foreground="White" BorderBrush="#D4AF37"/>
+        <Button x:Name="BtnApply" Content="APLICAR SELECCION" Width="170" Height="30" Margin="0,0,8,0" Background="#8A6A12" Foreground="White" FontWeight="Bold"/>
+        <Button x:Name="BtnUndo" Content="DESHACER SELECCION" Width="170" Height="30" Margin="0,0,8,0" Background="#8E24AA" Foreground="White" FontWeight="Bold"/>
+        <Button x:Name="BtnUndoAll" Content="Deshacer todo (registro)" Width="170" Height="30" Margin="0,0,8,0" Background="#5F6B7A" Foreground="White"/>
+        <Button x:Name="BtnBloatAll" Content="Desinstalar TODO bloat" Width="160" Height="30" Background="#B71C1C" Foreground="White" FontWeight="Bold"/>
+        <Button x:Name="BtnCleanTemp" Content="LIMPIAR TEMPORALES" Width="170" Height="30" Margin="8,0,0,0" Background="#6F5410" Foreground="White" FontWeight="Bold"/>
+      </WrapPanel>
+      <TextBox x:Name="LogBox" Grid.Row="1" Background="#12131A" Foreground="#9FE8FF" FontFamily="Consolas" FontSize="12"
+               IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
+    </Grid>
+  </Grid>
+</Window>
+"@
+
+    $reader = New-Object System.Xml.XmlNodeReader ([xml]$xaml)
+    $window = [Windows.Markup.XamlReader]::Load($reader)
+    Set-CWStartupStage 50 'Ventana base preparada...' 'Base window ready...'
+    if (Test-Path -LiteralPath $script:IconPath) {
+        try {
+            $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$script:IconPath)
+        } catch { Write-Log "No se pudo cargar el icono: $($_.Exception.Message)" 'Yellow' }
+    }
+    if (Test-Path -LiteralPath $script:LogoPath) {
+        try {
+            $logoControl = $window.FindName('LogoImage')
+            $bitmap = New-Object System.Windows.Media.Imaging.BitmapImage
+            $bitmap.BeginInit(); $bitmap.CacheOption = [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad
+            $bitmap.UriSource = [Uri]$script:LogoPath; $bitmap.EndInit()
+            $logoControl.Source = $bitmap
+        } catch { Write-Log "No se pudo cargar el logo: $($_.Exception.Message)" 'Yellow' }
+    }
+    foreach ($name in @('CpuName','CpuLoad','CpuLoadBar','RamInfo','RamInfoBar','GpuName','GpuTemp','CpuTemp','CpuSensorStatus','Motherboard','WindowsInfo','TempChart','TemperatureList')) {
+        $script:DashboardControls[$name] = $window.FindName($name)
+    }
+
+    $script:TemperatureResizeList = $window.FindName('TemperatureList')
+    $window.FindName('TemperatureResize').Add_DragDelta({
+        param($sender,$e)
+        $list = $script:TemperatureResizeList
+        $list.Height = [Math]::Max($list.MinHeight, [Math]::Min($list.MaxHeight, $list.Height + $e.VerticalChange))
+    })
+    $script:LogBox = $window.FindName('LogBox')
+    $script:MainWindow = $window
+    $script:ActionBar = $window.FindName('ActionBar')
+    $script:MainTabsControl = $window.FindName('MainTabs')
+    $window.FindName('CWCheckoutButton').Add_Click({
+        $d = New-Object Windows.Window
+        $d.Title = 'CW TECH - Checkout'
+        $d.Width = 480
+        $d.SizeToContent = 'Height'
+        $d.WindowStartupLocation = 'CenterOwner'
+        $d.Owner = $script:MainWindow
+        $d.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#1C1C1C')
+        $p = New-Object Windows.Controls.StackPanel
+        $p.Margin = '24'
+        $h = New-Object Windows.Controls.TextBlock
+        $h.Text = 'FINALIZAR COMPRA / CHECKOUT'
+        $h.FontSize = 22
+        $h.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+        $h.HorizontalAlignment = 'Center'
+        [void]$p.Children.Add($h)
+        foreach ($method in @('Mercado Pago','PayPal','Tarjeta de credito o debito / Card')) {
+            $radio = New-Object Windows.Controls.RadioButton
+            $radio.GroupName = 'CWPaymentMethod'
+            $radio.Content = $method
+            $radio.Foreground = [Windows.Media.Brushes]::White
+            $radio.FontSize = 16
+            $radio.Margin = '0,16,0,8'
+            [void]$p.Children.Add($radio)
+        }
+        $notice = New-Object Windows.Controls.TextBlock
+        $notice.Text = 'Vista previa: pagos no habilitados. / Preview: payments disabled.'
+        $notice.Foreground = $h.Foreground
+        $notice.TextWrapping = 'Wrap'
+        $notice.Margin = '0,16,0,12'
+        [void]$p.Children.Add($notice)
+        $back = New-Object Windows.Controls.Button
+        $back.Content = 'Volver / Back'
+        $back.Padding = '10'
+        $back.Background = $h.Foreground
+        $back.Add_Click({ param($sender,$eventArgs) [Windows.Window]::GetWindow($sender).Close() })
+        [void]$p.Children.Add($back)
+        $d.Content = $p
+        [void]$d.ShowDialog()
+    })
+
+    if ($script:CWVerifiedPlan -ne 'PRO') {
+        foreach ($index in @(1,3,4,5)) {
+            $lockedTab = $script:MainTabsControl.Items[$index]
+            $lockedTab.ToolTip = 'PRO'
+            $lockedTab.Content.IsEnabled = $false
+        }
+        $script:MainTabsControl.Add_SelectionChanged({
+            param($sender,$e)
+            if ($e.Source -ne $sender -or $sender.SelectedIndex -notin @(1,3,4,5)) { return }
+            $sender.SelectedIndex = 0
+            $en = $script:Language -eq 'en'
+            $dialog = New-Object Windows.Window
+            $dialog.Owner = $script:MainWindow
+            $dialog.Title = 'CW TECH | PRO'
+            $dialog.Width = 520
+            $dialog.SizeToContent = 'Height'
+            $dialog.WindowStartupLocation = 'CenterOwner'
+            $dialog.ResizeMode = 'NoResize'
+            $dialog.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#171717')
+            $panel = New-Object Windows.Controls.StackPanel
+            $panel.Margin = '24'
+            $heading = New-Object Windows.Controls.TextBlock
+            $heading.Text = if ($en) { 'PRO EXCLUSIVE FEATURE' } else { 'FUNCION EXCLUSIVA PRO' }
+            $heading.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+            $heading.FontSize = 22
+            $heading.TextAlignment = 'Center'
+            $heading.FontWeight = 'Bold'
+            $heading.TextWrapping = 'Wrap'
+            $lockIcon = New-Object Windows.Controls.TextBlock
+            $lockIcon.FontFamily = 'Segoe MDL2 Assets'
+            $lockIcon.Text = [string][char]0xE72E
+            $lockIcon.Foreground = $heading.Foreground
+            $lockIcon.FontSize = 28
+            $lockIcon.HorizontalAlignment = 'Center'
+            $lockIcon.Margin = '0,0,0,12'
+            [void]$panel.Children.Add($lockIcon)
+            [void]$panel.Children.Add($heading)
+            $message = New-Object Windows.Controls.TextBlock
+            $message.Text = if ($en) { 'Debloat, Gaming, Diagnostics and Services require a PRO license.' } else { 'Debloat, Gaming, Diagnostico y Servicios requieren una licencia PRO.' }
+            $message.Foreground = [Windows.Media.Brushes]::White
+            $message.TextWrapping = 'Wrap'
+            $message.Margin = '0,16,0,16'
+            $message.TextAlignment = 'Center'
+            [void]$panel.Children.Add($message)
+            $benefits = if ($en) { @('Advanced Debloat','Gaming optimization','System diagnostics','Service management') } else { @('Debloat avanzado','Optimizacion Gaming','Diagnostico del sistema','Gestion de servicios') }
+            foreach ($benefit in $benefits) {
+                $line = New-Object Windows.Controls.TextBlock
+                $line.Text = ([string][char]0x2713) + '  ' + $benefit
+                $line.Foreground = $heading.Foreground
+                $line.Margin = '0,5,0,5'
+                [void]$panel.Children.Add($line)
+            }
+            $close = New-Object Windows.Controls.Button
+            $close.Content = if ($en) { 'Back' } else { 'Volver' }
+            $close.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+            $close.Foreground = [Windows.Media.Brushes]::Black
+            $close.Padding = '12'
+            $close.Add_Click({ param($sender,$eventArgs) [Windows.Window]::GetWindow($sender).Close() })
+            $plans = New-Object Windows.Controls.Button
+            $plans.Content = if ($en) { 'View PRO plans' } else { 'Ver planes PRO' }
+            $plans.Background = $heading.Foreground
+            $plans.Foreground = [Windows.Media.Brushes]::Black
+            $plans.Padding = '12'
+            $plans.Margin = '0,12,0,8'
+            $plans.Add_Click({
+                param($sender,$eventArgs)
+                [Windows.Window]::GetWindow($sender).Close()
+                $script:MainTabsControl.SelectedItem = $script:MainWindow.FindName('CWSubscriptionTab')
+            })
+            [void]$panel.Children.Add($plans)
+            [void]$panel.Children.Add($close)
+            $dialog.Content = $panel
+            [void]$dialog.ShowDialog()
+        })
+    }
+    $script:MainTabsControl.Add_SelectionChanged({
+        param($sender,$e)
+        if ($e.Source -ne $sender) { return }
+        $script:ActionBar.Visibility = 'Collapsed'
+    })
+    $script:ActionBar.Visibility = 'Collapsed'
+    $script:Language = Resolve-CWLanguage
+    $script:DiagControls = @(0..2 | ForEach-Object { $window.FindName("Diag$_") })
+    function script:Get-CWDisplayModes {
+        if (-not ('CWDisplayMode' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class CWDisplayMode {
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+ static extern bool EnumDisplaySettings(string device, int mode, IntPtr data);
+ [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+ struct DISPLAY_DEVICE {
+  public int cb;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string DeviceName;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceString;
+  public int StateFlags;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceID;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceKey;
+ }
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+ static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE info, uint flags);
+ public static string MonitorId(string device) {
+  for(uint i=0;i<32;i++) {
+   DISPLAY_DEVICE d=new DISPLAY_DEVICE(); d.cb=Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+   if(!EnumDisplayDevices(device,i,ref d,1)) break;
+   if((d.StateFlags & 1)!=0) return d.DeviceID;
+  }
+  return null;
+ }
+ public static int[] Current(string device) {
+  IntPtr p=Marshal.AllocHGlobal(220);
+  try {
+   for(int i=0;i<220;i++) Marshal.WriteByte(p,i,0);
+   Marshal.WriteInt16(p,68,220);
+   if(!EnumDisplaySettings(device,-1,p)) return null;
+   return new int[]{Marshal.ReadInt32(p,172),Marshal.ReadInt32(p,176),Marshal.ReadInt32(p,184)};
+  } finally { Marshal.FreeHGlobal(p); }
+ }
+}
+'@
+        }
+        Add-Type -AssemblyName System.Windows.Forms
+        $monitorIds = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue | Where-Object Active)
+        foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
+            $name = $screen.DeviceName
+            $mode = $null
+            try {
+                $id = [CWDisplayMode]::MonitorId($screen.DeviceName)
+                if ($id) {
+                    $parts = $id -split '#'
+                    if ($parts.Count -ge 3) {
+                        $instance = 'DISPLAY\' + $parts[1] + '\' + $parts[2]
+                        $matched = @($monitorIds | Where-Object { ($_.InstanceName -replace '_\d+$','') -eq $instance })
+                        if ($matched.Count -eq 1) {
+                            $friendly = -join @($matched[0].UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
+                            if ($friendly) { $name = $friendly }
+                        }
+                    }
+                }
+            } catch {}
+            try { $mode = [CWDisplayMode]::Current($screen.DeviceName) } catch {}
+            if ($mode -and $mode[2] -gt 1) { "$($name): $($mode[0])x$($mode[1]) | $($mode[2]) Hz" }
+            else { "$($name): $($screen.Bounds.Width)x$($screen.Bounds.Height) | N/D" }
+        }
+    }
+    function script:Get-CWHagsStatus {
+        try {
+            if (-not ('CWHagsNative' -as [type])) {
+                Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class CWHagsNative {
+ [StructLayout(LayoutKind.Sequential)]
+ struct Luid { public uint Low; public int High; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct Adapter { public uint Handle; public Luid Id; public uint Sources; public uint Precise; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct EnumArgs { public uint Count; public IntPtr Adapters; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct Query { public uint Handle; public uint Type; public IntPtr Data; public uint Size; }
+ [DllImport("gdi32.dll")] static extern int D3DKMTEnumAdapters2(ref EnumArgs args);
+ [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref Query args);
+ [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref uint handle);
+ public static string Read() {
+  EnumArgs e = new EnumArgs();
+  D3DKMTEnumAdapters2(ref e);
+  if(e.Count==0 || e.Count>256) return "Unknown";
+  int stride=Marshal.SizeOf(typeof(Adapter)); uint capacity=e.Count;
+  e.Adapters=Marshal.AllocHGlobal(stride*(int)capacity);
+  IntPtr data=IntPtr.Zero;
+  try {
+   data=Marshal.AllocHGlobal(4);
+   if(D3DKMTEnumAdapters2(ref e)!=0 || e.Count>capacity) return "Unknown";
+   bool enabled=false,supported=false,failed=false,seen=false;
+   for(int i=0;i<(int)e.Count;i++) {
+    Adapter a=(Adapter)Marshal.PtrToStructure(IntPtr.Add(e.Adapters,i*stride),typeof(Adapter));
+    try {
+     Marshal.WriteInt32(data,0);
+     Query q=new Query {Handle=a.Handle,Type=70,Data=data,Size=4};
+     if(D3DKMTQueryAdapterInfo(ref q)!=0) {failed=true;continue;}
+     seen=true; int flags=Marshal.ReadInt32(data);
+     enabled |= (flags&2)!=0; supported |= (flags&1)!=0;
+    } finally {D3DKMTCloseAdapter(ref a.Handle);}
+   }
+   if(enabled) return "Enabled";
+   if(failed || !seen) return "Unknown";
+   return supported ? "Disabled" : "Unsupported";
+  } finally {if(data!=IntPtr.Zero) Marshal.FreeHGlobal(data); Marshal.FreeHGlobal(e.Adapters);}
+ }
+}
+'@ -ErrorAction Stop
+            }
+            return [CWHagsNative]::Read()
+        } catch { return 'Unknown' }
+    }
+    $script:CWOptimized = $true
+    $script:CWStaticDiag = $null
+    $script:CWDiagWorkerCode = '    function script:Get-CWDisplayModes {
+        if (-not (''CWDisplayMode'' -as [type])) {
+            Add-Type -TypeDefinition @''
+using System;
+using System.Runtime.InteropServices;
+public static class CWDisplayMode {
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+ static extern bool EnumDisplaySettings(string device, int mode, IntPtr data);
+ [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+ struct DISPLAY_DEVICE {
+  public int cb;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string DeviceName;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceString;
+  public int StateFlags;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceID;
+  [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceKey;
+ }
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+ static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE info, uint flags);
+ public static string MonitorId(string device) {
+  for(uint i=0;i<32;i++) {
+   DISPLAY_DEVICE d=new DISPLAY_DEVICE(); d.cb=Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+   if(!EnumDisplayDevices(device,i,ref d,1)) break;
+   if((d.StateFlags & 1)!=0) return d.DeviceID;
+  }
+  return null;
+ }
+ public static int[] Current(string device) {
+  IntPtr p=Marshal.AllocHGlobal(220);
+  try {
+   for(int i=0;i<220;i++) Marshal.WriteByte(p,i,0);
+   Marshal.WriteInt16(p,68,220);
+   if(!EnumDisplaySettings(device,-1,p)) return null;
+   return new int[]{Marshal.ReadInt32(p,172),Marshal.ReadInt32(p,176),Marshal.ReadInt32(p,184)};
+  } finally { Marshal.FreeHGlobal(p); }
+ }
+}
+''@
+        }
+        Add-Type -AssemblyName System.Windows.Forms
+        $monitorIds = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue | Where-Object Active)
+        foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
+            $name = $screen.DeviceName
+            $mode = $null
+            try {
+                $id = [CWDisplayMode]::MonitorId($screen.DeviceName)
+                if ($id) {
+                    $parts = $id -split ''#''
+                    if ($parts.Count -ge 3) {
+                        $instance = ''DISPLAY\'' + $parts[1] + ''\'' + $parts[2]
+                        $matched = @($monitorIds | Where-Object { ($_.InstanceName -replace ''_\d+$'','''') -eq $instance })
+                        if ($matched.Count -eq 1) {
+                            $friendly = -join @($matched[0].UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
+                            if ($friendly) { $name = $friendly }
+                        }
+                    }
+                }
+            } catch {}
+            try { $mode = [CWDisplayMode]::Current($screen.DeviceName) } catch {}
+            if ($mode -and $mode[2] -gt 1) { "$($name): $($mode[0])x$($mode[1]) | $($mode[2]) Hz" }
+            else { "$($name): $($screen.Bounds.Width)x$($screen.Bounds.Height) | N/D" }
+        }
+    }
+    function script:Get-CWHagsStatus {
+        try {
+            if (-not (''CWHagsNative'' -as [type])) {
+                Add-Type -TypeDefinition @''
+using System;
+using System.Runtime.InteropServices;
+public static class CWHagsNative {
+ [StructLayout(LayoutKind.Sequential)]
+ struct Luid { public uint Low; public int High; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct Adapter { public uint Handle; public Luid Id; public uint Sources; public uint Precise; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct EnumArgs { public uint Count; public IntPtr Adapters; }
+ [StructLayout(LayoutKind.Sequential)]
+ struct Query { public uint Handle; public uint Type; public IntPtr Data; public uint Size; }
+ [DllImport("gdi32.dll")] static extern int D3DKMTEnumAdapters2(ref EnumArgs args);
+ [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref Query args);
+ [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref uint handle);
+ public static string Read() {
+  EnumArgs e = new EnumArgs();
+  D3DKMTEnumAdapters2(ref e);
+  if(e.Count==0 || e.Count>256) return "Unknown";
+  int stride=Marshal.SizeOf(typeof(Adapter)); uint capacity=e.Count;
+  e.Adapters=Marshal.AllocHGlobal(stride*(int)capacity);
+  IntPtr data=IntPtr.Zero;
+  try {
+   data=Marshal.AllocHGlobal(4);
+   if(D3DKMTEnumAdapters2(ref e)!=0 || e.Count>capacity) return "Unknown";
+   bool enabled=false,supported=false,failed=false,seen=false;
+   for(int i=0;i<(int)e.Count;i++) {
+    Adapter a=(Adapter)Marshal.PtrToStructure(IntPtr.Add(e.Adapters,i*stride),typeof(Adapter));
+    try {
+     Marshal.WriteInt32(data,0);
+     Query q=new Query {Handle=a.Handle,Type=70,Data=data,Size=4};
+     if(D3DKMTQueryAdapterInfo(ref q)!=0) {failed=true;continue;}
+     seen=true; int flags=Marshal.ReadInt32(data);
+     enabled |= (flags&2)!=0; supported |= (flags&1)!=0;
+    } finally {D3DKMTCloseAdapter(ref a.Handle);}
+   }
+   if(enabled) return "Enabled";
+   if(failed || !seen) return "Unknown";
+   return supported ? "Disabled" : "Unsupported";
+  } finally {if(data!=IntPtr.Zero) Marshal.FreeHGlobal(data); Marshal.FreeHGlobal(e.Adapters);}
+ }
+}
+''@ -ErrorAction Stop
+            }
+            return [CWHagsNative]::Read()
+        } catch { return ''Unknown'' }
+    }
+    function Get-CWDiagnosticData {
+        $data = @('''','''','''')
+        $unknown = ''N/D''
+        if ($script:CWOptimized -and $null -ne $script:CWStaticDiag) {
+            $data[0] = $script:CWStaticDiag
+        } else {
+        $biosCim = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
+        $bios = Get-ItemProperty ''HKLM:\HARDWARE\DESCRIPTION\System\BIOS'' -ErrorAction SilentlyContinue
+        $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        $fw = 0
+        try {
+            if (-not (''CWFirmwareNative'' -as [type])) {
+                Add-Type -TypeDefinition @''
+using System.Runtime.InteropServices;
+public static class CWFirmwareNative {
+    [DllImport("kernel32.dll", SetLastError=true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetFirmwareType(out uint firmwareType);
+}
+''@ -ErrorAction Stop
+            }
+            [uint32]$nativeFirmware = 0
+            if ([CWFirmwareNative]::GetFirmwareType([ref]$nativeFirmware)) { $fw = $nativeFirmware }
+        } catch {}
+        if ($fw -notin 1,2) {
+            $fw = (Get-ItemProperty ''HKLM:\SYSTEM\CurrentControlSet\Control'' -ErrorAction SilentlyContinue).PEFirmwareType
+        }
+        $mode = switch ($fw) { 1 {''Legacy''} 2 {''UEFI''} default {''N/D''} }
+        $virt = if ($null -eq $cpu.VirtualizationFirmwareEnabled) { $unknown } else { [string]$cpu.VirtualizationFirmwareEnabled }
+        $data[0] = "BIOS: $(if ($biosCim.SMBIOSBIOSVersion) { $biosCim.SMBIOSBIOSVersion } elseif ($bios.BIOSVersion) { $bios.BIOSVersion } else { ''N/D'' })`nBIOS Mode: $mode`nResizable BAR: N/D (driver confirmation required)`nVirtualization firmware: $virt"
+            if ($script:CWOptimized) { $script:CWStaticDiag = $data[0] }
+        }
+        $hags = (Get-ItemProperty ''HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers'' -ErrorAction SilentlyContinue).HwSchMode
+        $hs = Get-CWHagsStatus
+        if ($hs -eq ''Unknown'') {
+            $hs = switch ($hags) { 2 {''Unknown (configured: on)''} 1 {''Unknown (configured: off)''} default {''Unknown''} }
+        }
+        $gm = (Get-ItemProperty ''HKCU:\Software\Microsoft\GameBar'' -ErrorAction SilentlyContinue).AutoGameModeEnabled
+        $gs = switch ($gm) { 1 {''Enabled (configured)''} 0 {''Disabled (configured)''} default {''Default / N/D''} }
+        $data[1] = "Hardware-accelerated GPU scheduling: $hs`nWindows Game Mode: $gs"
+        $sb = $unknown
+        try { $sb = [string](Confirm-SecureBootUEFI -ErrorAction Stop) } catch {}
+        $dg = Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction SilentlyContinue
+        $vbs = switch ($dg.VirtualizationBasedSecurityStatus) { 0 {''Disabled''} 1 {''Enabled, not running''} 2 {''Running''} default {''N/D''} }
+        $mi = if ($null -eq $dg) { $unknown } elseif ($dg.SecurityServicesRunning -contains 2) { ''Running'' } elseif ($dg.SecurityServicesConfigured -contains 2) { ''Configured, not running'' } else { ''Not running'' }
+        $ts = $unknown
+        try {
+            $bcd = & "$env:SystemRoot\System32\bcdedit.exe" /enum ''{current}'' 2>$null
+            if ($LASTEXITCODE -eq 0) { $line = $bcd | Where-Object { $_ -match ''^\s*testsigning\s+'' } | Select-Object -First 1; if ($line) { $ts = ($line -replace ''^\s*testsigning\s+'','''').Trim() } else { $ts = ''Not explicitly configured'' } }
+        } catch {}
+        $data[2] = "Secure Boot: $sb`nTest signing: $ts`nVirtualization-based security: $vbs`nMemory integrity: $mi"
+        try {
+            $gpuDevices = @(Get-CimInstance Win32_PnPEntity -Filter "PNPClass=''Display''" -ErrorAction Stop)
+            foreach ($gpuDevice in $gpuDevices) {
+                $resources = @(Get-CimAssociatedInstance -InputObject $gpuDevice -Association Win32_PnPAllocatedResource -ErrorAction SilentlyContinue | Where-Object { $_.CimClass.CimClassName -eq ''Win32_DeviceMemoryAddress'' })
+                $large = @($resources | Where-Object { $_.EndingAddress -ge $_.StartingAddress -and ([decimal]$_.EndingAddress - [decimal]$_.StartingAddress + 1) -gt 256MB })
+                if ($large.Count) { $data[0] += "`nPCIe large memory ($($gpuDevice.Name)): Detected (ReBAR not confirmed)" }
+            }
+        } catch {}
+        try {
+            $displays = @(Get-CWDisplayModes)
+            if ($displays.Count -eq 0) { $data[0] += "`nMonitor: N/D" }
+            foreach ($display in $displays) { $data[0] += "`nMonitor $display" }
+        } catch {
+            $data[0] += "`nMonitor: N/D"
+        }
+        if ($data[0] -match ''Detected \(ReBAR not confirmed\)'') {
+            $data[0] = $data[0].Replace(''Resizable BAR: N/D (driver confirmation required)'',''Resizable BAR: Partial (driver confirmation required)'')
+        }
+        $tpm = $null
+        try { $tpm = Get-CimInstance -Namespace root/cimv2/Security/MicrosoftTpm -ClassName Win32_Tpm -ErrorAction Stop } catch {}
+        $data[2] += "`nTPM: $(if ($tpm.SpecVersion) { ($tpm.SpecVersion -split '','')[0] } else { ''N/D'' })"
+        return $data
+    }
+
+$script:CWOptimized = $false
+Get-CWDiagnosticData'
+    function script:Show-CWDiagFallback {
+        param([string]$Message)
+        for ($i=0; $i -lt 3; $i++) {
+            $control = $script:DiagControls[$i]
+            if (-not $control) { continue }
+            if (-not $control.Text) {
+                $control.Text = @((@('BIOS: N/D','BIOS Mode: N/D','Resizable BAR: N/D','Virtualization firmware: N/D','Monitor: N/D') -join [Environment]::NewLine),(@('Hardware-accelerated GPU scheduling: N/D','Windows Game Mode: N/D') -join [Environment]::NewLine),(@('Secure Boot: N/D','Test signing: N/D','Virtualization-based security: N/D','Memory integrity: N/D','TPM: N/D') -join [Environment]::NewLine))[$i]
+            }
+            $control.Visibility = 'Visible'
+            $control.TextWrapping = 'Wrap'
+            $panel = $script:MainWindow.FindName("DiagRows$i")
+            if ($panel) { $panel.Visibility = 'Collapsed' }
+        }
+        if ($Message) { Write-Log $Message 'Yellow' }
+    }
+    function script:Update-CWDiagnostics {
+    if ($script:CWVerifiedPlan -ne 'PRO') { return }
+        if ($script:CWDiagJob) { return }
+        if ($script:CWDiagLastSuccess -and ([datetime]::UtcNow - $script:CWDiagLastSuccess).TotalSeconds -lt 5) { return }
+        try {
+            $script:CWDiagJob = [PowerShell]::Create()
+            [void]$script:CWDiagJob.AddScript($script:CWDiagWorkerCode)
+            $script:CWDiagAsync = $script:CWDiagJob.BeginInvoke()
+            $script:CWDiagPoll.Start()
+        } catch {
+            if ($script:CWDiagJob) { $script:CWDiagJob.Dispose(); $script:CWDiagJob = $null }
+            Write-Log "Diagnostic refresh failed: $($_.Exception.Message)" 'Yellow'
+        }
+    }
+    function script:Render-CWDiagnostics {
+        param($data)
+        for ($i=0; $i -lt 3; $i++) { $script:DiagControls[$i].Text = [string]$data[$i] }
+        if ($script:Language -eq 'es') {
+            $dict = [ordered]@{'Hardware-accelerated GPU scheduling'='Programacion GPU por hardware';'Windows Game Mode'='Modo Juego de Windows';'Virtualization-based security'='Seguridad basada en virtualizacion';'Memory integrity'='Integridad de memoria';'Virtualization firmware'='Virtualizacion de firmware';'BIOS Mode'='Modo BIOS';'Secure Boot'='Arranque seguro';'Test signing'='Firma de prueba';'PCIe large memory'='Memoria PCIe ampliada';'Display ' = 'Pantalla ';'Unknown (configured: on)'='No detectado (configurado: si)';'Unknown (configured: off)'='No detectado (configurado: no)';'Unknown'='No detectado';'Unsupported'='No compatible';'Partial'='Parcial';'driver confirmation required'='requiere confirmacion del controlador';'Detected (ReBAR not confirmed)'='Detectada (ReBAR no confirmado)';'Not explicitly configured'='Sin configuracion explicita';'Enabled, not running'='Activado, no ejecutandose';'Configured, not running'='Configurado, no ejecutandose';'Not running'='No ejecutandose';'Enabled (configured)'='Activado (configurado)';'Disabled (configured)'='Desactivado (configurado)';'Default / N/D'='Predeterminado / N/D';'Enabled'='Activado';'Disabled'='Desactivado';'Running'='En ejecucion';'True'='Si';'False'='No'}
+            foreach ($control in $script:DiagControls) { foreach ($key in $dict.Keys) { $control.Text = $control.Text.Replace($key,$dict[$key]) } }
+        }
+        for ($i = 0; $i -lt 3; $i++) {
+            $panel = $script:MainWindow.FindName("DiagRows$i")
+            $panel.Children.Clear()
+            $panel.Visibility = 'Visible'
+            foreach ($line in ($script:DiagControls[$i].Text -split '`n|\r?\n')) {
+                $parts = $line -split ': ',2
+                if ($parts.Count -ne 2) { continue }
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '0,5,0,5'
+                $value = New-Object Windows.Controls.TextBlock
+                $value.Text = $parts[1]
+                $value.FontWeight = 'SemiBold'
+                $value.Foreground = if ($parts[0] -like 'Monitor *' -and $parts[1] -match ' Hz$') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match 'N/D|Unknown|No detectado|Partial|Parcial|Default|not running|not explicitly|Predeterminado|no ejecutandose|Sin configuracion') { [Windows.Media.Brushes]::Goldenrod } elseif ($parts[1] -match '^(Enabled|Running|True|Activado|En ejecucion|Si)$') { [Windows.Media.Brushes]::SeaGreen } elseif ($parts[1] -match '^(Disabled|Desactivado)$') { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::Gray }
+                [Windows.Controls.DockPanel]::SetDock($value,'Right')
+                [void]$row.Children.Add($value)
+                $label = New-Object Windows.Controls.TextBlock
+                $label.Text = $parts[0]
+                $label.TextWrapping = 'Wrap'
+                $label.SetBinding([Windows.Controls.TextBlock]::ForegroundProperty,(New-Object Windows.Data.Binding -Property @{Source=$script:DiagControls[$i];Path='Foreground'})) | Out-Null
+                [void]$row.Children.Add($label)
+                $row.Margin = '8,5,8,5'
+                $frame = New-Object Windows.Controls.Border
+                $frame.Background = [Windows.Media.Brushes]::Transparent
+                $frame.BorderBrush = [Windows.Media.Brushes]::Transparent
+                $frame.BorderThickness = '1'
+                $frame.CornerRadius = '4'
+                $layout = New-Object Windows.Controls.Grid
+                [void]$layout.Children.Add($row)
+                $led = New-Object Windows.Controls.Border
+                $led.Width = 3
+                $led.HorizontalAlignment = 'Left'
+                $led.Margin = '1,4,0,4'
+                $led.CornerRadius = '2'
+                $led.Background = [Windows.Media.Brushes]::Gold
+                $led.Visibility = 'Collapsed'
+                $led.IsHitTestVisible = $false
+                [void]$layout.Children.Add($led)
+                $frame.Child = $layout
+                $frame.Tag = $led
+                $frame.Add_MouseEnter({
+                    param($sender,$eventArgs)
+                    $sender.Background = if ($script:IsDarkTheme) { [Windows.Media.BrushConverter]::new().ConvertFromString('#39301C') } else { [Windows.Media.BrushConverter]::new().ConvertFromString('#FFF3D1') }
+                    $sender.BorderBrush = [Windows.Media.Brushes]::Goldenrod
+                    $sender.Tag.Visibility = 'Visible'
+                    $glow = New-Object Windows.Media.Effects.DropShadowEffect
+                    $glow.Color = [Windows.Media.Colors]::Gold
+                    $glow.BlurRadius = 7
+                    $glow.ShadowDepth = 0
+                    $glow.Opacity = 0.65
+                    $sender.Tag.Effect = $glow
+                })
+                $frame.Add_MouseLeave({
+                    param($sender,$eventArgs)
+                    $sender.Background = [Windows.Media.Brushes]::Transparent
+                    $sender.BorderBrush = [Windows.Media.Brushes]::Transparent
+                    $sender.Tag.Visibility = 'Collapsed'
+                    $sender.Tag.Effect = $null
+                })
+                [void]$panel.Children.Add($frame)
+                $sep = New-Object Windows.Controls.Separator
+                $sep.Opacity = 0.3
+                [void]$panel.Children.Add($sep)
+            }
+            if ($panel.Children.Count -gt 0) { $script:DiagControls[$i].Visibility = 'Collapsed' }
+        }
+
+    }
+    $script:DiagAutoCombo = $window.FindName('DiagAutoInterval')
+    $script:DiagAutoCountdown = $window.FindName('DiagAutoCountdown')
+    $script:DiagAutoDot = $window.FindName('DiagAutoDot')
+    $script:DiagAutoProgress = $window.FindName('DiagAutoProgress')
+    $script:CWDiagPoll = New-Object System.Windows.Threading.DispatcherTimer
+    $script:CWDiagPoll.Interval = [TimeSpan]::FromMilliseconds(200)
+    $script:CWDiagPoll.Add_Tick({
+        if ($script:CWDiagJob -and $script:CWDiagAsync.IsCompleted) {
+            $script:CWDiagPoll.Stop()
+            try {
+                $result = @($script:CWDiagJob.EndInvoke($script:CWDiagAsync))
+                $groups = @($result | Where-Object { ([string]$_) -match ':' })
+                if ($groups.Count -ge 3) {
+                    $script:CWDiagCachedGroups = @($groups | Select-Object -Last 3 | ForEach-Object { [string]$_ })
+                    Render-CWDiagnostics $script:CWDiagCachedGroups
+                    $script:CWDiagLastSuccess = [datetime]::UtcNow
+                    $script:DiagAutoFlashUntil = [datetime]::UtcNow.AddSeconds(1)
+                } else {
+                    $details = ($script:CWDiagJob.Streams.Error | ForEach-Object { $_.ToString() }) -join '; '
+                    Write-Log ("Diagnostic worker returned " + $groups.Count + " groups: " + $details) 'Yellow'
+                    if (-not $script:CWDiagCachedGroups) {
+                        Render-CWDiagnostics @("BIOS: N/D`nBIOS Mode: N/D`nResizable BAR: N/D`nVirtualization firmware: N/D`nMonitor: N/D","Hardware-accelerated GPU scheduling: N/D`nWindows Game Mode: N/D","Secure Boot: N/D`nTest signing: N/D`nVirtualization-based security: N/D`nMemory integrity: N/D`nTPM: N/D")
+                    }
+                }
+            } catch { if (-not $script:CWDiagCachedGroups) { Show-CWDiagFallback ("Diagnostic refresh failed: " + $_.Exception.Message) } else { Write-Log ('Diagnostic refresh failed: ' + $_.Exception.Message) 'Yellow' } }
+            finally { $script:CWDiagJob.Dispose(); $script:CWDiagJob = $null; Sync-CWDiagAutoTimer }
+        }
+    })
+    $window.Add_Closed({ $script:CWDiagPoll.Stop(); if ($script:CWDiagJob) { $script:CWDiagJob.Dispose() } })
+    $script:DiagAutoTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:DiagAutoTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:CWOptimizedButton = $window.FindName('BtnOptimized')
+    function script:Update-CWOptimizedButton {
+        $script:CWOptimizedButton.Foreground = if ($script:CWOptimized) { [Windows.Media.Brushes]::Goldenrod } else { [Windows.Media.Brushes]::Gray }
+        $script:CWOptimizedButton.ToolTip = if ($script:Language -eq 'en') {
+            if ($script:CWOptimized) { 'Optimized mode: ON' } else { 'Optimized mode: OFF' }
+        } else {
+            if ($script:CWOptimized) { 'Modo optimizado: Activado' } else { 'Modo optimizado: Desactivado' }
+        }
+    }
+    $script:CWOptimizedButton.Add_Click({
+        $script:CWOptimized = -not $script:CWOptimized
+        $script:CWStaticDiag = $null
+        $script:DiagAutoTimer.Interval = if ($script:CWOptimized) { [TimeSpan]::FromSeconds(1) } else { [TimeSpan]::FromMilliseconds(250) }
+        Update-CWOptimizedButton
+    })
+    Update-CWOptimizedButton
+    $script:DiagAutoClock = New-Object System.Diagnostics.Stopwatch
+    $script:DiagAutoFlashUntil = [datetime]::MinValue
+    function script:Paint-CWDiagAuto {
+        $seconds = [int]$script:DiagAutoCombo.SelectedItem.Tag
+        $active = $seconds -gt 0 -and $script:MainTabsControl.SelectedIndex -eq 1
+        $flash = [datetime]::UtcNow -lt $script:DiagAutoFlashUntil
+        $color = if ($flash) { '#22A65A' } elseif ($active) { '#B89527' } else { '#888888' }
+        $brush = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
+        $script:DiagAutoDot.Fill = $brush
+        $script:DiagAutoCountdown.Foreground = $brush
+        $script:DiagAutoProgress.Foreground = $brush
+        if ($active) {
+            $left = [Math]::Max(0, [Math]::Ceiling($seconds - $script:DiagAutoClock.Elapsed.TotalSeconds))
+            $script:DiagAutoCountdown.Text = '{0:00}:{1:00}' -f [Math]::Floor($left / 60), ($left % 60)
+            $script:DiagAutoProgress.Value = [Math]::Min(100,100 * $left / $seconds)
+        } else {
+            $script:DiagAutoCountdown.Text = 'OFF'
+            $script:DiagAutoProgress.Value = 0
+        }
+    }
+    function script:Sync-CWDiagAutoTimer {
+        $script:DiagAutoTimer.Stop()
+        $script:DiagAutoClock.Restart()
+        Paint-CWDiagAuto
+        if ($script:MainTabsControl.SelectedIndex -eq 1 -and ([int]$script:DiagAutoCombo.SelectedItem.Tag -gt 0 -or [datetime]::UtcNow -lt $script:DiagAutoFlashUntil)) {
+            $script:DiagAutoTimer.Start()
+        }
+    }
+    function script:Invoke-CWDiagRefresh {
+        $script:DiagAutoTimer.Stop()
+        try {
+            Update-CWDiagnostics
+            $script:DiagAutoFlashUntil = [datetime]::UtcNow.AddSeconds(1)
+        } catch {
+            $script:DiagAutoFlashUntil = [datetime]::MinValue
+        } finally { Sync-CWDiagAutoTimer }
+    }
+    $script:DiagAutoTimer.Add_Tick({
+        if ($script:MainTabsControl.SelectedIndex -ne 1) { $script:DiagAutoTimer.Stop(); return }
+        $seconds = [int]$script:DiagAutoCombo.SelectedItem.Tag
+        if ($seconds -gt 0 -and $script:DiagAutoClock.Elapsed.TotalSeconds -ge $seconds) {
+            Invoke-CWDiagRefresh
+        } else {
+            Paint-CWDiagAuto
+            if ($seconds -eq 0 -and [datetime]::UtcNow -ge $script:DiagAutoFlashUntil) { $script:DiagAutoTimer.Stop() }
+        }
+    })
+    $script:DiagAutoCombo.Add_SelectionChanged({ $script:DiagAutoFlashUntil = [datetime]::MinValue; Sync-CWDiagAutoTimer })
+    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender) { $script:DiagAutoFlashUntil = [datetime]::MinValue; Sync-CWDiagAutoTimer } })
+    $window.Add_Closed({ $script:DiagAutoTimer.Stop() })
+    Show-CWDiagFallback
+    $window.FindName('BtnDiagRefresh').Add_Click({ $script:CWStaticDiag = $null; $script:CWDiagLastSuccess = $null; Invoke-CWDiagRefresh })
+    $window.FindName('BtnDiagCopy').Add_Click({ [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
+    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1 -and -not $script:CWDiagCachedGroups) { Update-CWDiagnostics } })
+    $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
+    $script:WindowsLicenseChannel = $window.FindName('WindowsLicenseChannel')
+    $script:WindowsDisplayVersion = $window.FindName('WindowsDisplayVersion')
+    $script:WindowsArchitecture = $window.FindName('WindowsArchitecture')
+    function script:Update-CWActivationStatus {
+        $script:WindowsActivationStatus.Foreground = [Windows.Media.Brushes]::Gray
+        $script:WindowsLicenseChannel.Text = '-'
+        try {
+            $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+            $script:WindowsDisplayVersion.Text = [string]$cv.DisplayVersion
+            $script:WindowsArchitecture.Text = if ([Environment]::Is64BitOperatingSystem) { '64 bits' } else { '32 bits' }
+        } catch { }
+        try {
+            $products = @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" -ErrorAction Stop)
+            $product = $products | Sort-Object -Property @{Expression={ $_.LicenseStatus -eq 1 }; Descending=$true} | Select-Object -First 1
+            if ($null -eq $product) {
+                $script:WindowsActivationStatus.Text = 'Sin licencia detectada / No license detected'
+                return
+            }
+            $status = switch ([int]$product.LicenseStatus) {
+                0 { 'No activado / Not activated' }
+                1 { 'Activado / Activated' }
+                2 { 'Periodo de gracia inicial / Initial grace period' }
+                3 { 'Periodo de gracia adicional / Additional grace period' }
+                4 { 'Periodo de gracia no genuino / Non-genuine grace period' }
+                5 { 'Requiere activacion / Notification' }
+                6 { 'Periodo de gracia extendido / Extended grace period' }
+                default { 'Estado desconocido / Unknown status' }
+            }
+            $script:WindowsActivationStatus.Text = $status
+            $script:WindowsActivationStatus.Foreground = if ($product.LicenseStatus -eq 1) { [Windows.Media.Brushes]::LimeGreen } else { [Windows.Media.Brushes]::OrangeRed }
+            $script:WindowsLicenseChannel.Text = if ($product.Description -match 'RETAIL') { 'Retail' } elseif ($product.Description -match 'OEM') { 'OEM' } elseif ($product.Description -match 'VOLUME') { 'Volume' } else { 'Desconocida / Unknown' }
+        } catch {
+            $script:WindowsActivationStatus.Text = 'No se pudo consultar / Unable to query'
+        }
+    }
+    $window.FindName('BtnRefreshActivation').Add_Click({ Update-CWActivationStatus })
+    Update-CWActivationStatus
+    $btnSelectAll   = $window.FindName('BtnSelectAll')
+    $btnUnselectAll = $window.FindName('BtnUnselectAll')
+    $btnApply       = $window.FindName('BtnApply')
+    $btnUndo        = $window.FindName('BtnUndo')
+    $btnUndoAll     = $window.FindName('BtnUndoAll')
+    $btnBloatAll    = $window.FindName('BtnBloatAll')
+    $btnCleanTemp   = $window.FindName('BtnCleanTemp')
+    $script:CWDisksLiveTitle = $window.FindName('CWDisksLiveTitle')
+    $script:CWDisksLiveBadge = $window.FindName('CWDisksLiveBadge')
+    $script:CWDisksLiveTitle.Tag = 'CWDebloatDynamic'
+    $script:CWDisksLiveBadge.Tag = 'CWDebloatDynamic'
+    $script:CWDisksLiveBadge.Text = '...'
+    $script:CWDisksCards = $window.FindName('CWDisksCards')
+    $script:CWDisksCards.Add_SizeChanged({
+        param($sender,$e)
+        $columns = if ($sender.ActualWidth -ge 720) { 2 } else { 1 }
+        if ($sender.Columns -ne $columns) { $sender.Columns = $columns }
+    })
+    Set-CWStartupStage 60 'Preparando monitoreo de discos...' 'Preparing drive monitoring...'
+    $script:CWDisksStatus = $window.FindName('CWDisksStatus')
+    $script:CWDisksHeading = $window.FindName('CWDisksHeading')
+    $script:CWDisksHeading.Tag = 'CWDebloatDynamic'
+    $script:CWDisksButton = $window.FindName('BtnCWScanDisks')
+    $script:CWRefreshIcon = $window.FindName('CWRefreshIcon')
+    $script:CWRefreshVector = $window.FindName('CWRefreshVector')
+    $script:CWRefreshPath = $window.FindName('CWRefreshPath')
+    $script:CWRefreshLabel = $window.FindName('CWRefreshLabel')
+    $script:CWRefreshIcon.Tag = 'CWDebloatDynamic'
+    $script:CWRefreshLabel.Tag = 'CWDebloatDynamic'
+    $script:CWRefreshState = 'idle'
+    $script:CWRefreshManual = $false
+    $script:CWRefreshReset = New-Object Windows.Threading.DispatcherTimer
+    $script:CWRefreshReset.Interval = [TimeSpan]::FromSeconds(2)
+    $script:CWRefreshReset.Add_Tick({ $script:CWRefreshReset.Stop(); Set-CWRefreshVisual 'idle' })
+    function script:Set-CWRefreshVisual {
+        param([string]$State)
+        $script:CWRefreshState = $State
+        $en = $script:Language -eq 'en'
+        $icon = $script:CWRefreshIcon
+        $label = $script:CWRefreshLabel
+        $brush = if ($State -eq 'done') { [Windows.Media.Brushes]::MediumSeaGreen } elseif ($State -eq 'error') { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37') }
+        $script:CWDisksButton.BorderBrush = $brush
+        $icon.Foreground = $brush; $label.Foreground = $brush
+        $script:CWRefreshPath.Stroke = $brush
+        $script:CWRefreshPath.Data = [Windows.Media.Geometry]::Parse($(if ($State -eq 'busy') {'M 10,4 A 6,6 0 0 1 16,10 A 6,6 0 0 1 10,16 A 6,6 0 0 1 4,10'} else {'M 4,10 A 6,6 0 1 1 7,15.196 M 4,5 L 4,10 L 9,10'}))
+        $icon.Visibility = if ($State -in @("done","error")) {"Visible"} else {"Collapsed"}
+        $script:CWRefreshVector.Visibility = if ($State -in @("done","error")) {"Collapsed"} else {"Visible"}
+        $script:CWRefreshPath.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty,$null)
+        $script:CWRefreshPath.RenderTransform.Angle = 0
+        switch ($State) {
+            'busy' {
+                $icon.Text = [string][char]0x27F2
+                $label.Text = if ($en) {'REFRESHING...'} else {'ACTUALIZANDO...'}
+                $animation = [Windows.Media.Animation.DoubleAnimation]::new(0,-360,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(750)))
+                $animation.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+                $script:CWRefreshPath.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty,$animation)
+            }
+            'done' { $icon.Text = [string][char]0x2713; $label.Text = if ($en) {'UPDATED'} else {'ACTUALIZADO'} }
+            'error' { $icon.Text = '!'; $label.Text = if ($en) {'FAILED'} else {'ERROR'} }
+            default { $icon.Text = [string][char]0x27F2; $label.Text = if ($en) {'REFRESH'} else {'ACTUALIZAR'} }
+        }
+    }
+    $script:CWDisksButton.Add_Click({
+        if (-not $script:CWRefreshAutomatic) {
+            $script:CWRefreshReset.Stop()
+            $script:CWRefreshManual = $true
+            Set-CWRefreshVisual 'busy'
+        }
+        if ($script:CWDisksWorker) { return }
+        if ($null -eq $script:CWDisksLastRows) { $script:CWDisksStatus.Text = if ($script:Language -eq 'en') {'Scanning...'} else {'Analizando...'} }
+        $script:CWDisksWorker = [PowerShell]::Create()
+        [void]$script:CWDisksWorker.AddScript({
+            $physicalDisks = @()
+            try { $physicalDisks = @(Get-PhysicalDisk -ErrorAction Stop) } catch {}
+            if (-not $physicalDisks.Count) {
+                foreach ($d in @(Get-CimInstance Win32_DiskDrive -ErrorAction Stop)) {
+                    [pscustomobject]@{Name=[string]$d.Model; Media=[string]$d.MediaType; Bus=[string]$d.InterfaceType; Size=[math]::Round($d.Size/1GB,1); Health='Unknown'; Temperature=$null; Wear=$null; Hours=$null; Source='Windows CIM'}
+                }
+                return
+            }
+            foreach ($disk in $physicalDisks) {
+                $smart = $null
+                try { $smart = Get-StorageReliabilityCounter -PhysicalDisk $disk -ErrorAction Stop } catch {}
+                if ($null -eq $smart) { try { $smart = $disk | Get-StorageReliabilityCounter -ErrorAction Stop } catch {} }
+                $hours = $smart.PowerOnHours
+                if ($null -eq $hours) { try { $counter = Get-CimAssociatedInstance -InputObject $disk -ResultClassName MSFT_StorageReliabilityCounter -ErrorAction Stop | Select-Object -First 1; $hours = $counter.PowerOnHours } catch {} }
+                $temperature = $smart.Temperature
+                $wear = $smart.Wear
+                $healthStatus = [string]$disk.HealthStatus
+                $source = 'Windows'
+                if ([string]$disk.BusType -eq 'NVMe') {
+                    try {
+                        if (-not ('CWNativeNvme' -as [type])) {
+                            Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class CWNativeNvme {
+ [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+ static extern SafeFileHandle CreateFile(string path,uint access,uint share,IntPtr security,uint creation,uint flags,IntPtr template);
+ [DllImport("kernel32.dll", SetLastError=true)]
+ static extern bool DeviceIoControl(SafeFileHandle h,uint code,byte[] input,uint inSize,byte[] output,uint outSize,out uint returned,IntPtr overlapped);
+ static void Put(byte[] b,int o,uint v){Buffer.BlockCopy(BitConverter.GetBytes(v),0,b,o,4);}
+ public static byte[] Read(int number) {
+  using(var h=CreateFile(@"\\.\PhysicalDrive"+number,0,3,IntPtr.Zero,3,0,IntPtr.Zero)){
+   if(h.IsInvalid)return null;
+   foreach(uint property in new uint[]{50,49}){
+    byte[] input=new byte[560], output=new byte[560]; uint n;
+    Put(input,0,property); Put(input,8,3); Put(input,12,2); Put(input,16,2); Put(input,24,40); Put(input,28,512);
+    if(!DeviceIoControl(h,0x2D1400,input,560,output,560,out n,IntPtr.Zero)||n<48)continue;
+    uint offset=BitConverter.ToUInt32(output,24), len=BitConverter.ToUInt32(output,28);
+    if(offset<40||offset>552||len<512||8UL+offset+512>n||8UL+offset+512>560)continue;
+    byte[] log=new byte[512]; Buffer.BlockCopy(output,8+(int)offset,log,0,512); return log;
+   }
+   return null;
+  }
+ }
+}
+'@
+                        }
+                        $matchesDisk = @(Get-Disk -ErrorAction Stop | Where-Object { $_.SerialNumber -and $disk.SerialNumber -and $_.SerialNumber.Trim() -eq $disk.SerialNumber.Trim() })
+                        if ($matchesDisk.Count -eq 1) {
+                            $log = [CWNativeNvme]::Read([int]$matchesDisk[0].Number)
+                            if ($log -and $log.Length -eq 512) {
+                                $kelvin = [BitConverter]::ToUInt16($log,1)
+                                if ($kelvin -gt 273 -and $kelvin -lt 403) { $temperature = $kelvin - 273; $source = 'NVMe SMART' }
+                                if (-not @($log[136..143] | Where-Object {$_ -ne 0}).Count) { $hours = [BitConverter]::ToUInt64($log,128) }
+                                $wear = [int]$log[5]
+                            }
+                        }
+                    } catch {}
+                }
+
+                $tool = Get-Command smartctl.exe -CommandType Application -ErrorAction SilentlyContinue
+                $exe = if ($tool) { $tool.Source } else { Join-Path $env:ProgramFiles 'smartmontools\bin\smartctl.exe' }
+                if (Test-Path -LiteralPath $exe) {
+                    try {
+                        $physical = @(Get-Disk -ErrorAction Stop | Where-Object { $_.SerialNumber -and $disk.SerialNumber -and $_.SerialNumber.Trim() -eq $disk.SerialNumber.Trim() })
+                        if ($physical.Count -eq 1) {
+                            $json = (& $exe -a -j ("/dev/pd"+$physical[0].Number) 2>$null | Out-String) | ConvertFrom-Json -ErrorAction Stop
+                            if ($json.serial_number -and $json.serial_number.Trim() -eq $disk.SerialNumber.Trim()) {
+                                if ($null -ne $json.power_on_time.hours) { $hours = $json.power_on_time.hours; $source = 'SMART' }
+                                if ($json.temperature.current -gt 0 -and $json.temperature.current -lt 130) { $temperature = $json.temperature.current; $source = 'SMART' }
+                                if ($null -ne $json.nvme_smart_health_information_log.percentage_used) { $wear = $json.nvme_smart_health_information_log.percentage_used }
+                                if ($json.smart_status.passed -eq $false) { $healthStatus = "Unhealthy" }
+                            }
+                        }
+                    } catch {}
+                }
+                [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$healthStatus; Temperature=$temperature; Wear=$wear; Hours=$hours; Source=$source}
+            }
+        })
+        try {
+            $script:CWDisksAsync = $script:CWDisksWorker.BeginInvoke()
+            $script:CWDisksTimer.Start()
+        } catch {
+            $script:CWDisksWorker.Dispose(); $script:CWDisksWorker = $null
+            $script:CWDisksStatus.Text = "SMART: $($_.Exception.Message)"
+            if ($script:CWRefreshManual) {
+                $script:CWRefreshManual = $false
+                Set-CWRefreshVisual 'error'
+                $script:CWRefreshReset.Start()
+            }
+        }
+    })
+    $script:CWDisksTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:CWDisksTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+    $script:CWDisksTimer.Add_Tick({
+        if (-not $script:CWDisksAsync.IsCompleted) { return }
+        $script:CWDisksTimer.Stop()
+        $refreshSucceeded = $false
+        try {
+            $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync) | Where-Object { $_.Name -and $_.PSObject.Properties['Size'] })
+            if ($rows.Count -gt 0 -or $null -eq $script:CWDisksLastRows) { $script:CWDisksLastRows = $rows; $script:CWDisksReadAt = Get-Date }
+            $script:CWDisksLiveBadge.Text = ([string][char]0x25CF) + " LIVE"
+            $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
+            Render-CWDisks
+            $refreshSucceeded = $rows.Count -gt 0
+            if ($script:CWDisksWorker.HadErrors) {
+                foreach ($readError in $script:CWDisksWorker.Streams.Error) { Write-Log ("SMART provider: " + $readError.ToString()) 'Yellow' }
+            }
+            if (-not $refreshSucceeded) { $script:CWDisksStatus.Text = if ($script:Language -eq 'en') {'No fresh drive data'} else {'Sin datos nuevos de discos'} }
+        } catch { foreach ($view in $script:CWDisksViews) { $view.LiveBadge.Text = "OFF"; $view.LiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed }; $script:CWDisksLiveBadge.Text = "OFF"; $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed; $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)"; Write-Log ("SMART: " + $_.Exception.Message) 'Yellow' }
+        finally {
+            $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null
+            if ($script:CWRefreshManual) {
+                $script:CWRefreshManual = $false
+                Set-CWRefreshVisual $(if ($refreshSucceeded) {'done'} else {'error'})
+                $script:CWRefreshReset.Start()
+            }
+        }
+    })
+    function script:Render-CWDisks {
+        param([string]$DiskLanguage = $script:Language)
+        $en = $DiskLanguage -eq 'en'
+        $script:CWDisksLiveTitle.Text = $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
+        $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
+        $script:CWDisksHeading.Text = if ($en) {'DRIVES'} else {'DISCOS'}
+        if ($null -eq $script:CWDisksLastRows) {
+            $script:CWDisksStatus.Text = if ($en) {'Scanning...'} else {'Analizando...'}
+            return
+        }
+        $rows = @($script:CWDisksLastRows)
+        if ($rows.Count -eq 0) {
+            $script:CWDisksCards.Children.Clear()
+            $script:CWDisksViews = @()
+            $script:CWDisksSignature = $null
+            $script:CWDisksStatus.Text = if ($en) {'No drives detected. Click Refresh to retry.'} else {'No se detectaron discos. Pulsa Actualizar para reintentar.'}
+            return
+        }
+        $signature = ($rows | ForEach-Object { "$($_.Name)|$($_.Bus)|$($_.Size)" }) -join ';'
+        if ($script:CWDisksSignature -ne $signature -or $script:CWDisksViews.Count -ne $rows.Count) {
+            $script:CWDisksCards.Children.Clear()
+            $script:CWDisksViews = @()
+            $script:CWDisksSignature = $signature
+        }
+        $index = 0
+            foreach ($disk in $rows) {
+                if ($index -lt $script:CWDisksViews.Count) {
+                    $view = $script:CWDisksViews[$index]
+                } else { $view = $null }
+                $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) $([char]0x00B0)C"} else {'N/D'}
+                $hasWear = $null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 255
+                $life = if ($hasWear) { [math]::Max(0,100-[double]$disk.Wear) } else { 0 }
+                $wear = if ($hasWear) {"$($disk.Wear)%"} else {'N/D'}
+                $hours = if ($null -ne $disk.Hours -and $disk.Hours -ge 0 -and $disk.Hours -lt 4294967295) {"$($disk.Hours) h"} else {'N/D'}
+                $state = if ($disk.Health -eq 'Unhealthy' -or ($hasWear -and $disk.Wear -ge 100)) {'bad'} elseif ($disk.Health -eq 'Warning' -or ($hasWear -and $disk.Wear -ge 80)) {'warning'} elseif ($disk.Health -eq 'Healthy') {'good'} else {'unknown'}
+                $color = switch ($state) { 'good' {'#45CF83'} 'warning' {'#E5C04B'} 'bad' {'#F06464'} default {'#999999'} }
+                $health = switch ($state) { 'good' {if ($en) {'Good health'} else {'Estado bueno'}} 'warning' {if ($en) {'Caution'} else {'Estado de alerta'}} 'bad' {if ($en) {'Bad health'} else {'Estado malo'}} default {if ($en) {'Unknown health'} else {'Estado desconocido'}} }
+                $brush = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
+                if (-not $view) {
+                    $card = New-Object Windows.Controls.Border
+                    $card.CornerRadius = [Windows.CornerRadius]::new(7)
+                    $card.BorderThickness = [Windows.Thickness]::new(1)
+                    $card.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#353535')
+                    $card.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#191919')
+                    $card.Padding = [Windows.Thickness]::new(14)
+                    $card.Margin = [Windows.Thickness]::new(0,0,10,10)
+                    $stack = New-Object Windows.Controls.StackPanel
+                    $parts = @{}
+                    foreach ($key in @('Title','Temp','Health','Life','Meta','Stamp','LiveTitle','LiveBadge')) {
+                        $t = New-Object Windows.Controls.TextBlock
+                        $t.FontFamily = 'Segoe UI'
+                        $t.Tag = 'CWDebloatDynamic'
+                        $t.TextWrapping = 'Wrap'
+                        $t.FontSize = 12
+                        $t.Foreground = [Windows.Media.Brushes]::LightGray
+                        $t.Margin = [Windows.Thickness]::new(0,0,0,5)
+                        $parts[$key] = $t
+                    }
+                    $parts.Title.FontWeight = 'SemiBold'
+                    $parts.Title.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+                    $parts.Temp.FontSize = 24
+                    $parts.Temp.Foreground = [Windows.Media.Brushes]::WhiteSmoke
+                    foreach ($key in @('Title','Temp','Health','Life')) { [void]$stack.Children.Add($parts[$key]) }
+                    $bar = New-Object Windows.Controls.ProgressBar
+                    $bar.Minimum=0; $bar.Maximum=100; $bar.Height=5
+                    $bar.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#303030')
+                    [void]$stack.Children.Add($bar)
+                    $details = New-Object Windows.Controls.Expander
+                    $details.Foreground = [Windows.Media.Brushes]::LightGray
+                    $details.Margin = [Windows.Thickness]::new(0,8,0,0)
+                    $detailStack = New-Object Windows.Controls.StackPanel
+                    [void]$detailStack.Children.Add($parts.Meta)
+                    [void]$detailStack.Children.Add($parts.Stamp)
+                    $details.Content = $detailStack
+                    [void]$stack.Children.Add($details)
+                    $card.Child = $stack
+                    [void]$script:CWDisksCards.Children.Add($card)
+                    $view = @{Title=$parts.Title; Temp=$parts.Temp; Health=$parts.Health; Life=$parts.Life; Meta=$parts.Meta; Stamp=$parts.Stamp; LiveTitle=$parts.LiveTitle; LiveBadge=$parts.LiveBadge; Bar=$bar; Details=$details}
+                    $script:CWDisksViews += $view
+                }
+                $view.Title.Text = ([string][char]0x25A3) + " " + $disk.Name
+                $view.Temp.Text = $temp
+                $view.Health.Text = ([string][char]0x25CF) + " " + $health
+                $view.Health.Foreground = $brush
+                $view.Life.Text = $(if ($en) {'Remaining life: '} else {'Vida ' + [char]0x00FA + 'til: '}) + $(if ($hasWear) {"$life%"} else {'N/D'})
+                $view.Life.Foreground = $brush
+                $view.Bar.Value = $life
+                $view.Bar.Foreground = $brush
+                $view.Bar.Visibility = if ($hasWear) {'Visible'} else {'Collapsed'}
+                $view.Details.Header = if ($en) {'SMART details'} else {'Detalles SMART'}
+                $view.Meta.Text = "$($disk.Media) / $($disk.Bus) | $($disk.Size) GB | $($disk.Source)" + [Environment]::NewLine + $(if ($en) {"Power-on hours: $hours | Wear: $wear"} else {"Horas: $hours | Desgaste: $wear"})
+                $view.Stamp.Text = $script:CWDisksReadAt.ToString('HH:mm:ss')
+                $index++
+            }
+            $script:CWDisksStatus.Tag = "CWDebloatDynamic"
+            $script:CWDisksStatus.Foreground = [Windows.Media.Brushes]::SeaGreen
+            $script:CWDisksStatus.Text = $(if ($en) {"Automatic refresh"} else {("Actualizaci" + [char]0x00F3 + "n autom" + [char]0x00E1 + "tica")}) + " | $($rows.Count) SSD / HDD | SMART LIVE | " + $script:CWDisksReadAt.ToString("HH:mm:ss")
+    }
+    $script:CWDisksTab = $window.FindName('CWDisksTab')
+    $script:CWDisksViews = @()
+    $script:CWDisksSignature = $null
+    $script:CWDisksLastRows = $null
+    try {
+        $inventory = @(Get-CimInstance -ClassName Win32_DiskDrive -OperationTimeoutSec 5 -ErrorAction Stop | ForEach-Object {
+            [pscustomobject]@{Name=[string]$_.Model; Media=[string]$_.MediaType; Bus=[string]$_.InterfaceType; Size=[math]::Round($_.Size/1GB,1); Health='Unknown'; Temperature=$null; Wear=$null; Hours=$null; Source='Windows CIM'}
+        })
+        if ($inventory.Count) {
+            $script:CWDisksLastRows = $inventory
+            $script:CWDisksReadAt = Get-Date
+        }
+    } catch { Write-Warning ('Disk inventory: ' + $_.Exception.Message) }
+    $script:CWDisksButton.Tag='CWDebloatDynamic'
+    $script:CWDisksStatus.Tag='CWDebloatDynamic'
+    $script:CWDisksTab.Tag=[string][char]0xE7F1
+    $script:CWDisksAuto = New-Object Windows.Threading.DispatcherTimer
+    $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(3)
+    $script:CWDisksAuto.Add_Tick({
+        $active = $script:CWDisksTab.IsSelected -and $script:MainWindow.WindowState -ne 'Minimized'
+        $script:CWDisksAuto.Interval = if ($active) { [TimeSpan]::FromSeconds(3) } else { [TimeSpan]::FromSeconds(10) }
+        if ($active -and -not $script:CWDisksWorker) {
+            $script:CWRefreshAutomatic = $true; try { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } finally { $script:CWRefreshAutomatic = $false }
+        }
+    })
+    $script:CWDisksAuto.Start()
+    $script:MainTabsControl.Add_SelectionChanged({
+        param($sender,$e)
+        if ($script:CWDisksTab.IsSelected -and -not $script:CWDisksWorker) {
+            $script:CWRefreshAutomatic = $true; try { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } finally { $script:CWRefreshAutomatic = $false }
+        }
+    })
+    try { Render-CWDisks } catch { $script:CWDisksStatus.Text = 'SMART UI: ' + $_.Exception.Message; Write-Warning $script:CWDisksStatus.Text }
+    $window.Add_Loaded({
+        if (-not $script:CWDisksWorker) {
+            $script:CWRefreshAutomatic = $true; try { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } finally { $script:CWRefreshAutomatic = $false }
+        }
+    })
+    $copySystemInfo = $window.FindName('BtnCopySystemInfo')
+    Set-CWStartupStage 68 'Configurando herramientas...' 'Configuring tools...'
+    $copySystemInfo.Add_Click({
+        try {
+            $lines = New-Object 'System.Collections.Generic.List[string]'
+            $lines.Add('CW-WinOptimizer | System Info')
+            foreach ($cpu in @(Get-CimInstance Win32_Processor -ErrorAction Stop)) { $lines.Add("CPU: $($cpu.Name)") }
+            foreach ($gpu in @(Get-CimInstance Win32_VideoController -ErrorAction Stop)) {
+                $lines.Add("GPU: $($gpu.Name) | Driver: $($gpu.DriverVersion)")
+
+            }
+            try {
+                $monitors = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction Stop | Where-Object Active)
+                $modes = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorListedSupportedSourceModes -ErrorAction SilentlyContinue)
+                foreach ($monitor in $monitors) {
+                    $name = -join @($monitor.UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })
+                    if (-not $name) { $name = 'Unknown monitor' }
+                    $mode = $modes | Where-Object { $_.InstanceName -eq $monitor.InstanceName } | Select-Object -First 1
+                    $rates = @($mode.MonitorSourceModes | ForEach-Object { if ($_.VerticalRefreshRateDenominator) { [math]::Round($_.VerticalRefreshRateNumerator / $_.VerticalRefreshRateDenominator, 1) } })
+                    $maxRate = ($rates | Measure-Object -Maximum).Maximum
+                    $lines.Add("Monitor: $name | EDID maximum refresh: $(if ($maxRate) { "$maxRate Hz" } else { 'Unavailable' })")
+                }
+                Add-Type -AssemblyName System.Windows.Forms
+                foreach ($screen in [System.Windows.Forms.Screen]::AllScreens) {
+                    $role = if ($screen.Primary) { 'Primary' } else { 'Secondary' }
+                    $lines.Add("Display: $($screen.DeviceName) | $role | $($screen.Bounds.Width)x$($screen.Bounds.Height)")
+                }
+            } catch { $lines.Add('Monitor details unavailable') }
+            $ram = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop)
+            $total = ($ram | Measure-Object Capacity -Sum).Sum
+            $speeds = ($ram | ForEach-Object { if ($_.ConfiguredClockSpeed) { $_.ConfiguredClockSpeed } else { $_.Speed } } | Sort-Object -Unique) -join ', '
+            $lines.Add("RAM: $([math]::Round($total / 1GB, 1)) GB | $speeds MT/s")
+            $board = Get-CimInstance Win32_BaseBoard -ErrorAction Stop | Select-Object -First 1
+            $bios = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue | Select-Object -First 1
+            $biosReg = Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS' -ErrorAction SilentlyContinue
+            $biosVersion = @($bios.SMBIOSBIOSVersion; $biosReg.BIOSVersion; $bios.Version) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | Select-Object -First 1
+            if (-not $biosVersion) { $biosVersion = 'Unavailable' }
+            $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+            $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+            $lines.Add("Motherboard: $($board.Manufacturer) $($board.Product)")
+            $lines.Add("BIOS: $biosVersion")
+            $lines.Add("OS: $($os.Caption) | $($cv.DisplayVersion) | Build $($os.BuildNumber) | $($os.OSArchitecture)")
+            Update-CWDiagnostics
+            foreach ($diag in $script:DiagControls) { $lines.Add($diag.Text) }
+            [System.Windows.Clipboard]::SetText(($lines -join [Environment]::NewLine))
+            Write-Log 'System info copied / Informacion del sistema copiada.' 'Green'
+        } catch { Write-Log "System info: $($_.Exception.Message)" 'Yellow' }
+    })
+    $btnExportReport = $window.FindName('BtnExportReport')
+    $script:CWPerfMetrics = $window.FindName('CWPerfMetrics')
+    $script:CWPerfStatus = $window.FindName('CWPerfStatus')
+    $script:CWPerfTitle = $window.FindName('CWPerfTitle')
+    $script:CWPerfModules = $window.FindName('CWPerfModules')
+    function script:Update-CWPerfLanguage {
+        $en = $script:Language -eq 'en'
+        $script:CWPerfTitle.Text = if ($en) {'SMART PERFORMANCE'} else {'RENDIMIENTO INTELIGENTE'}
+        $script:CWPerfStatus.Text = if ($en) {'Automatic | FREE / PRO'} else {'Automatico | FREE / PRO'}
+        $script:CWPerfModules.Children.Clear()
+        $names = if ($en) {@('Smart Cache','Lazy Loading','Fast Diagnostics','Smart Refresh','Adaptive Monitoring','Smart Shutdown')} else {@('Cache inteligente','Carga bajo demanda','Diagnostico rapido','Actualizacion inteligente','Monitoreo adaptativo','Cierre inteligente')}
+        for ($i=0; $i -lt $names.Count; $i++) {
+            $row = New-Object Windows.Controls.StackPanel
+            $row.Orientation = 'Horizontal'
+            $row.Margin = '0,4,0,4'
+            $led = New-Object Windows.Shapes.Ellipse
+            $led.Width = 8; $led.Height = 8; $led.Margin = '0,0,9,0'
+            $enabled = ($i -ne 2 -or $script:CWVerifiedPlan -eq 'PRO')
+            $led.Fill = if ($enabled) {[Windows.Media.Brushes]::Goldenrod} else {[Windows.Media.Brushes]::Gray}
+            if ($enabled) {
+                $glow = New-Object Windows.Media.Effects.DropShadowEffect
+                $glow.Color = [Windows.Media.Colors]::Goldenrod
+                $glow.BlurRadius = 9; $glow.ShadowDepth = 0; $glow.Opacity = 0.65
+                $led.Effect = $glow
+            }
+            $label = New-Object Windows.Controls.TextBlock
+            $label.Tag = 'CWDebloatDynamic'
+            $label.Text = $names[$i] + $(if ($i -eq 2) {' (PRO)'} else {''})
+            [void]$row.Children.Add($led)
+            [void]$row.Children.Add($label)
+            [void]$script:CWPerfModules.Children.Add($row)
+        }
+    }
+    Update-CWPerfLanguage
+    $script:CWPerfLastCpu = $null
+    $script:CWPerfLastAt = [datetime]::UtcNow
+    $script:CWPerfTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:CWPerfTimer.Interval = [TimeSpan]::FromSeconds(3)
+    $script:CWPerfTimer.Add_Tick({
+        if ($script:MainWindow.WindowState -eq 'Minimized' -or -not $script:CWPerfMetrics.IsVisible) { $script:CWPerfLastCpu = $null; return }
+        try {
+            $p = [Diagnostics.Process]::GetCurrentProcess()
+            try {
+                $now = [datetime]::UtcNow
+                $cpu = $p.TotalProcessorTime.TotalSeconds
+                $ram = [math]::Round($p.WorkingSet64 / 1MB,1)
+                $usage = '--'
+                if ($null -ne $script:CWPerfLastCpu) {
+                    $elapsed = ($now - $script:CWPerfLastAt).TotalSeconds
+                    if ($elapsed -gt 0) { $usage = [math]::Round(100 * ($cpu - $script:CWPerfLastCpu) / ($elapsed * [Environment]::ProcessorCount),1) }
+                }
+                $script:CWPerfLastCpu = $cpu
+                $script:CWPerfLastAt = $now
+                $script:CWPerfMetrics.Text = "CPU: $usage% | RAM: $ram MB"
+                $script:CWPerfStatus.Text = if ($script:Language -eq 'en') {'Automatic | FREE / PRO | Adaptive refresh'} else {'Automatico | FREE / PRO | Actualizacion adaptativa'}
+            } finally { $p.Dispose() }
+        } catch {}
+    })
+    $script:CWPerfTimer.Start()
+    $window.Add_Closed({ $script:CWPerfTimer.Stop() })
+    $btnExportSettings = $window.FindName('BtnExportSettings')
+    $btnImportSettings = $window.FindName('BtnImportSettings')
+    $script:ClockText = $window.FindName('ClockText')
+    $script:DateText = $window.FindName('DateText')
+    Update-CWClock
+    $languageToggle = $window.FindName('BtnLanguageToggle')
+    $script:MainWindow = $window
+    $btnCheckUpdates = $window.FindName('BtnCheckUpdates')
+    if ($btnCheckUpdates) {
+        $btnCheckUpdates.Add_Click({
+            $en = $script:Language -eq 'en'
+            $installed = 'v' + $script:Version
+            $remote = '-'
+            $offer = $false
+            $url = 'https://github.com/chrisforj/CW-WinOptimizer/releases'
+            $accent = '#D4AF37'
+            try {
+                $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/releases/latest' -Headers @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'} -TimeoutSec 8 -ErrorAction Stop
+                $tag = [string]$release.tag_name
+                if ($tag -notmatch '^v?(\d+\.\d+(\.\d+){0,2})$') { throw 'Invalid release version' }
+                $remote = $tag
+                $latest = [version]$Matches[1]
+                $current = [version]$script:Version
+                if ($latest -gt $current) {
+                    $headline = if ($en) { 'Update available' } else { 'Actualizacion disponible' }
+                    $detail = if ($en) { 'Open GitHub to download the new release.' } else { 'Abre GitHub para descargar la nueva version.' }
+                    $offer = $true
+                    $url += '/latest'
+                } else {
+                    $headline = if ($en) { 'You are up to date!' } else { 'Tu programa esta actualizado!' }
+                    $detail = if ($en) { 'No newer stable release is available.' } else { 'No hay una version estable mas reciente.' }
+                    $accent = '#65C99A'
+                }
+            } catch {
+                $notFound = $false
+                try { $notFound = ([int]$_.Exception.Response.StatusCode -eq 404) } catch {}
+                $headline = if ($notFound) { if ($en) { 'No stable release yet' } else { 'Sin version estable publicada' } } else { if ($en) { 'Unable to check updates' } else { 'No se pudo consultar GitHub' } }
+                $detail = if ($en) { 'Visit GitHub Releases for more information.' } else { 'Consulta GitHub Releases para mas informacion.' }
+                $offer = $true
+            }
+            [xml]$updateXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer Update" Width="460" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="#141414" Foreground="#F4F4F4" FontFamily="Segoe UI">
+  <Border BorderBrush="#80651D" BorderThickness="1" Padding="24">
+    <StackPanel>
+      <TextBlock Text="CW-WinOptimizer  /  UPDATE" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/>
+      <Separator Background="#80651D" Margin="0,14,0,18"/>
+      <TextBlock x:Name="UpdateHeadline" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock x:Name="UpdateDetail" Foreground="#C8C8C8" TextWrapping="Wrap" Margin="0,8,0,18"/>
+      <Border Background="#202020" CornerRadius="6" Padding="14">
+        <StackPanel>
+          <TextBlock x:Name="InstalledLabel" Margin="0,0,0,6"/>
+          <TextBlock x:Name="LatestLabel"/>
+          <TextBlock Text="GitHub / Stable" Foreground="#D4AF37" Margin="0,10,0,0"/>
+        </StackPanel>
+      </Border>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+        <Button x:Name="OpenRelease" Background="#D4AF37" Foreground="#141414" BorderBrush="#D4AF37" Padding="14,8" Margin="0,0,8,0"/>
+        <Button x:Name="CloseUpdate" Background="#292929" Foreground="#F4F4F4" BorderBrush="#80651D" Padding="14,8" IsCancel="True"/>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>
+'@
+            $reader = New-Object System.Xml.XmlNodeReader $updateXaml
+            $dialog = [Windows.Markup.XamlReader]::Load($reader)
+            $dialog.Owner = $script:MainWindow
+            $dialog.FindName('UpdateHeadline').Text = $headline
+            $dialog.FindName('UpdateHeadline').Foreground = $accent
+            $dialog.FindName('UpdateDetail').Text = $detail
+            $dialog.FindName('InstalledLabel').Text = if ($en) { "Installed: $installed" } else { "Version instalada: $installed" }
+            $dialog.FindName('LatestLabel').Text = if ($en) { "Latest: $remote" } else { "Ultima version: $remote" }
+            $open = $dialog.FindName('OpenRelease')
+            $open.Content = if ($en) { 'Open GitHub' } else { 'Abrir GitHub' }
+            $open.Tag = $url
+            $open.Add_Click({ param($sender,$e) Start-Process ([string]$sender.Tag) })
+            if (-not $offer) { $open.Visibility = 'Collapsed' }
+            $close = $dialog.FindName('CloseUpdate')
+            $close.Content = if ($en) { 'OK' } else { 'Aceptar' }
+            $close.Add_Click({ param($sender,$e) [System.Windows.Window]::GetWindow($sender).Close() })
+            $dialog.ShowDialog() | Out-Null
+        })
+    }
+    $btnThemeToggle = $window.FindName('BtnThemeToggle')
+    if ($btnThemeToggle) {
+        $btnThemeToggle.Add_Click({ Set-CWTheme -Window $script:MainWindow -Dark (-not $script:IsDarkTheme); if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows } })
+    }
+    $initialDark = $true
+    try {
+        $personalize = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop
+        $initialDark = ($personalize.AppsUseLightTheme -eq 0)
+    } catch {}
+    Set-CWTheme -Window $window -Dark $initialDark
+
+    $panelMap = @{
+        'Privacidad' = $window.FindName('PanelPrivacidad')
+        'Desbloat'   = $window.FindName('PanelDesbloat')
+        'Gaming'     = $window.FindName('PanelGaming')
+        'Servicios'  = $window.FindName('PanelServicios')
+    }
+    foreach ($tabName in @('Privacidad','Desbloat','Gaming','Servicios')) {
+        $panel = $panelMap[$tabName]
+        $items = $script:Catalog | Where-Object Tab -eq $tabName
+        if ($tabName -ne 'Desbloat') {
+            $CWSectionActions = New-Object Windows.Controls.WrapPanel
+            $CWSectionActions.Margin = '8,8,8,12'
+            foreach ($action in @('Marcar todo','Desmarcar todo','APLICAR SELECCION','DESHACER SELECCION')) {
+                $sectionButton = New-Object Windows.Controls.Button
+                $sectionButton.Content = $action
+                $sectionButton.Tag = @{Section=$tabName; Action=$action}
+                $sectionButton.Margin = '0,0,8,6'
+                $sectionButton.Padding = '12,8,12,8'
+                $sectionButton.BorderBrush = [Windows.Media.Brushes]::Goldenrod
+                $sectionButton.Add_Click({
+                    param($sender,$eventArgs)
+                    $section = $sender.Tag.Section
+                    switch ($sender.Tag.Action) {
+                        'Marcar todo' { foreach ($item in $script:Catalog) { if ($item.Tab -eq $section) { $script:CheckBoxes[$item.Id].IsChecked = $true } } }
+                        'Desmarcar todo' { foreach ($item in $script:Catalog) { if ($item.Tab -eq $section) { $script:CheckBoxes[$item.Id].IsChecked = $false } } }
+                        'APLICAR SELECCION' { Invoke-Apply -Section $section }
+                        'DESHACER SELECCION' { Invoke-UndoSelected -Section $section }
+                    }
+                })
+                [void]$CWSectionActions.Children.Add($sectionButton)
+            }
+            [void]$panel.Children.Add($CWSectionActions)
+        }
+        if ($tabName -eq 'Desbloat') {
+            $debloatGroups = @{}
+            $heading = New-Object System.Windows.Controls.TextBlock
+            $heading.Text = 'Debloat de Windows'
+            $heading.FontSize = 26
+            $heading.FontWeight = 'Bold'
+            $heading.Margin = New-Object System.Windows.Thickness 8,8,8,4
+            $panel.Children.Add($heading) | Out-Null
+            $subtitle = New-Object System.Windows.Controls.TextBlock
+            $subtitle.Text = 'Selecciona las aplicaciones que deseas gestionar.'
+            $subtitle.Margin = New-Object System.Windows.Thickness 8,0,8,12
+            $panel.Children.Add($subtitle) | Out-Null
+            $optCard = New-Object Windows.Controls.Border
+            $optCard.Tag = 'CWDebloatCard'
+            $optCard.CornerRadius = '14'
+            $optCard.Padding = '14'
+            $optCard.Margin = '8,0,8,12'
+            $optCard.BorderThickness = '1'
+            $optLayout = New-Object Windows.Controls.DockPanel
+            $optActive = New-Object Windows.Controls.TextBlock
+            $optActive.FontWeight = 'SemiBold'
+            $optActive.VerticalAlignment = 'Center'
+            [Windows.Controls.DockPanel]::SetDock($optActive,'Right')
+            [void]$optLayout.Children.Add($optActive)
+            $optIcon = New-Object Windows.Controls.TextBlock
+            $optIcon.Text = [string][char]0x26A1
+            $optIcon.FontSize = 23
+            $optIcon.Margin = '0,0,12,0'
+            $optIcon.VerticalAlignment = 'Center'
+            [Windows.Controls.DockPanel]::SetDock($optIcon,'Left')
+            [void]$optLayout.Children.Add($optIcon)
+            $optText = New-Object Windows.Controls.StackPanel
+            $optTitle = New-Object Windows.Controls.TextBlock
+            $optTitle.FontWeight = 'Bold'
+            $optTitle.FontSize = 15
+            $optSubtitle = New-Object Windows.Controls.TextBlock
+            $optSubtitle.Margin = '0,4,0,0'
+            [void]$optText.Children.Add($optTitle)
+            [void]$optText.Children.Add($optSubtitle)
+            [void]$optLayout.Children.Add($optText)
+            $optCard.Child = $optLayout
+            [void]$panel.Children.Add($optCard)
+            $script:CWDebloatOpt = @{Title=$optTitle; Subtitle=$optSubtitle; Active=$optActive; Icon=$optIcon; Layout=$optLayout; Text=$optText}
+            $summary = New-Object Windows.Controls.StackPanel
+            $summary.Margin = '8,0,8,12'
+            $summaryGrid = New-Object Windows.Controls.Primitives.UniformGrid
+            $summaryGrid.Columns = 3
+            $summaryLabels = @()
+            $summaryValues = @()
+            foreach ($color in @('#D4AF37','#4ADE80','#F87171')) {
+                $tile = New-Object Windows.Controls.Border
+                $tile.Tag = 'CWDebloatCard'
+                $tile.CornerRadius = '10'
+                $tile.BorderThickness = '1'
+                $tile.BorderBrush = [Windows.Media.Brushes]::Goldenrod
+                $tile.Margin = '0,0,6,6'
+                $tile.Padding = '12'
+                $tileStack = New-Object Windows.Controls.StackPanel
+                $tileLabel = New-Object Windows.Controls.TextBlock
+                $tileValue = New-Object Windows.Controls.TextBlock
+                $tileValue.Tag = 'CWDebloatDynamic'
+                $tileValue.FontSize = 28
+                $tileValue.FontWeight = 'Bold'
+                $tileValue.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
+                $tileValue.Text = '-'
+                [void]$tileStack.Children.Add($tileLabel)
+                [void]$tileStack.Children.Add($tileValue)
+                $tile.Child = $tileStack
+                [void]$summaryGrid.Children.Add($tile)
+                $summaryLabels += $tileLabel
+                $summaryValues += $tileValue
+            }
+            [void]$summary.Children.Add($summaryGrid)
+            $summaryBar = New-Object Windows.Controls.ProgressBar
+            $summaryBar.Tag = 'CWDebloatDynamic'
+            $summaryBar.Height = 8
+            $summaryBar.Maximum = 100
+            $summaryBar.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#4ADE80')
+            $summaryBar.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#F87171')
+            [void]$summary.Children.Add($summaryBar)
+            [void]$panel.Children.Add($summary)
+            $script:CWDebloatSummary = @{Labels=$summaryLabels; Values=$summaryValues; Bar=$summaryBar}
+            $toolbar = New-Object System.Windows.Controls.WrapPanel
+            foreach ($action in @('Predeterminado','Seleccionar instaladas','Seleccionar todo','Limpiar seleccion')) {
+                $button = New-Object System.Windows.Controls.Button
+                $button.Content = $action
+                $button.Tag = $action
+                $button.Padding = New-Object System.Windows.Thickness 12,8,12,8
+                $button.Margin = New-Object System.Windows.Thickness 4
+                $button.Add_Click({
+                    param($sender,$eventArgs)
+                    $installed = @()
+                    if ($sender.Tag -eq 'Seleccionar instaladas') {
+                        $installed = @(Get-AppxPackage -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+                    }
+                    foreach ($entry in $script:CheckBoxes.GetEnumerator()) {
+                        if ($entry.Key -notlike 'Appx:*') { continue }
+                        $entry.Value.IsChecked = ($sender.Tag -eq 'Seleccionar todo' -or ($sender.Tag -eq 'Seleccionar instaladas' -and $installed -contains $entry.Key.Substring(5)))
+                    }
+                })
+                $toolbar.Children.Add($button) | Out-Null
+            }
+            $queueButton = New-Object Windows.Controls.Button
+            $queueButton.Content = 'Instalar seleccionadas / Install selected'
+            $queueButton.Padding='12,8'; $queueButton.Margin='4'
+            $script:CWQueueStatus = New-Object Windows.Controls.TextBlock
+            $script:CWQueueStatus.Margin='8,4,8,8'
+            $script:CWQueueStatus.Tag='CWDebloatDynamic'
+            $script:CWQueue = New-Object System.Collections.Queue
+            $queueButton.Add_Click({
+                if ($script:CWVerifiedPlan -ne 'PRO') { return }
+                if ($script:CWQueue.Count -or @($script:CWDebloatRows | Where-Object Busy).Count) { return }
+                Update-CWDebloatRows
+                $selected = @($script:CWDebloatRows | Where-Object { -not $_.Installed -and $_.Mode -eq 'install' -and $script:CheckBoxes["Appx:$($_.Package)"].IsChecked })
+                if (-not $selected.Count) { return }
+                if ([Windows.MessageBox]::Show("Instalar / Install $($selected.Count) apps?",'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
+                foreach ($row in $selected) { $script:CWQueue.Enqueue($row) }
+                $script:CWQueueTotal=$selected.Count
+                $script:CWQueueStatus.Text="Cola / Queue: $($selected.Count)"
+            })
+            [void]$toolbar.Children.Add($queueButton)
+            $panel.Children.Add($toolbar) | Out-Null
+            [void]$panel.Children.Add($script:CWQueueStatus)
+            $grid = New-Object System.Windows.Controls.Primitives.UniformGrid
+            $grid.Columns = 2
+            $left = New-Object System.Windows.Controls.StackPanel
+            $right = New-Object System.Windows.Controls.StackPanel
+            $grid.Children.Add($left) | Out-Null
+            $grid.Children.Add($right) | Out-Null
+            $index = 0
+            foreach ($group in @('Aplicaciones Microsoft','Bing y servicios web','Ecosistema Microsoft','Herramientas de desarrollo','Utilidades y productividad','Xbox y Gaming')) {
+                $card = New-Object System.Windows.Controls.Border
+                $card.Tag = 'CWDebloatCard'
+                $card.CornerRadius = New-Object System.Windows.CornerRadius 10
+                $card.BorderThickness = New-Object System.Windows.Thickness 1
+                $card.Margin = New-Object System.Windows.Thickness 5
+                $card.Padding = New-Object System.Windows.Thickness 14
+                $stack = New-Object System.Windows.Controls.StackPanel
+                $title = New-Object System.Windows.Controls.TextBlock
+                $title.Text = $group
+                $title.Tag = 'CWDebloatTitle'
+                $title.FontSize = 17
+                $title.FontWeight = 'SemiBold'
+                $title.Margin = New-Object System.Windows.Thickness 0,0,0,10
+                $stack.Children.Add($title) | Out-Null
+                $card.Child = $stack
+                $debloatGroups[$group] = $stack
+                if ($index % 2 -eq 0) { $left.Children.Add($card) | Out-Null } else { $right.Children.Add($card) | Out-Null }
+                $index++
+            }
+            $panel.Children.Add($grid) | Out-Null
+        }
+        foreach ($item in $items) {
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.Content    = "$($item.Name)  -  $($item.Desc)"
+            $cb.Foreground = [System.Windows.Media.Brushes]::LightGray
+            $cb.Margin     = New-Object System.Windows.Thickness 0,3,0,3
+            $cb.ToolTip    = $item.Desc
+            if ($tabName -eq 'Desbloat') {
+                $cb.Content = $item.Name
+                $group = if ($item.Appx -match 'Xbox|GamingApp|Solitaire') { 'Xbox y Gaming' }
+                    elseif ($item.Appx -match 'Bing|Copilot') { 'Bing y servicios web' }
+                    elseif ($item.Appx -match 'DevHome|PowerAutomate') { 'Herramientas de desarrollo' }
+                    elseif ($item.Appx -match 'YourPhone|CrossDevice') { 'Ecosistema Microsoft' }
+                    elseif ($item.Appx -match 'Calculator|Alarms|Notepad|Paint|Photos|QuickAssist|ScreenSketch|SoundRecorder|Camera|Clipchamp|Zune|StickyNotes|Todos') { 'Utilidades y productividad' }
+                    else { 'Aplicaciones Microsoft' }
+                $appRow = New-Object Windows.Controls.Border
+                $appRow.BorderThickness = '0,0,0,1'
+                $appRow.CornerRadius = '0'
+                $appRow.Margin = '0'
+                $appRow.Tag = 'CWDebloatRow'
+                $appRow.MinHeight = 76
+                $appRow.BorderBrush = [Windows.Media.Brushes]::DimGray
+                $appRow.Padding = '14,12,14,12'
+                $appRow.Background = [Windows.Media.Brushes]::Transparent
+                $layout = New-Object Windows.Controls.DockPanel
+                $installButton = New-Object Windows.Controls.Button
+                $installButton.Tag = 'CWDebloatDynamic'
+                $installButton.MinWidth = 90
+                $installButton.Padding = '10,6'
+                $installButton.Margin = '10,0,0,0'
+                $installButton.VerticalAlignment = 'Center'
+                $installButton.FontSize = 12
+                $installButton.Template = [Windows.Markup.XamlReader]::Parse('<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button"><Border x:Name="ActionBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="IsEnabled" Value="True"/></MultiTrigger.Conditions><Setter TargetName="ActionBorder" Property="BorderBrush" Value="#D4AF37"/><Setter TargetName="ActionBorder" Property="BorderThickness" Value="2"/><Setter Property="Cursor" Value="Hand"/></MultiTrigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger></ControlTemplate.Triggers></ControlTemplate>')
+                [Windows.Controls.DockPanel]::SetDock($installButton,'Right')
+                [void]$layout.Children.Add($installButton)
+                $icon = New-Object Windows.Controls.TextBlock
+                $icon.FontFamily = 'Segoe MDL2 Assets'
+                $glyph = switch ([string]$item.Appx) {
+                    'MicrosoftWindows.CrossDevice' { 0xE8EA; break }
+                    'Microsoft.Copilot' { 0xE945; break }
+                    'Microsoft.Windows.DevHome' { 0xE943; break }
+                    'Microsoft.WindowsCalculator' { 0xE8EF; break }
+                    'Microsoft.WindowsAlarms' { 0xE916; break }
+                    'Microsoft.WindowsNotepad' { 0xE70B; break }
+                    'Microsoft.Paint' { 0xE790; break }
+                    'Microsoft.Windows.Photos' { 0xEB9F; break }
+                    'MicrosoftCorporationII.QuickAssist' { 0xE897; break }
+                    'Microsoft.ScreenSketch' { 0xE8C6; break }
+                    'Microsoft.WindowsSoundRecorder' { 0xE720; break }
+                    'Microsoft.GamingApp' { 0xE7FC; break }
+                    'Microsoft.XboxGamingOverlay' { 0xE7FC; break }
+                    'Microsoft.XboxIdentityProvider' { 0xE77B; break }
+                    'Microsoft.XboxSpeechToTextOverlay' { 0xE720; break }
+                    'Microsoft.Xbox.TCUI' { 0xE8D7; break }
+                    'MSTeams' { 0xE902; break }
+                    'Microsoft.549981C3F5F10' { 0xE91C; break }
+                    'Microsoft.BingNews' { 0xE900; break }
+                    'Microsoft.BingWeather' { 0xE9C9; break }
+                    'Microsoft.GetHelp' { 0xE897; break }
+                    'Microsoft.Getstarted' { 0xE82F; break }
+                    'Microsoft.MicrosoftOfficeHub' { 0xE8A5; break }
+                    'Microsoft.MicrosoftSolitaireCollection' { 0xE7FC; break }
+                    'Microsoft.MixedReality.Portal' { 0xE7B8; break }
+                    'Microsoft.People' { 0xE77B; break }
+                    'Microsoft.SkypeApp' { 0xE8BD; break }
+                    'Microsoft.Todos' { 0xE73A; break }
+                    'Microsoft.WindowsFeedbackHub' { 0xE939; break }
+                    'Microsoft.WindowsMaps' { 0xE707; break }
+                    'Microsoft.YourPhone' { 0xE8EA; break }
+                    'Microsoft.ZuneMusic' { 0xE8D6; break }
+                    'Microsoft.ZuneVideo' { 0xE714; break }
+                    'Microsoft.PowerAutomateDesktop' { 0xE8AB; break }
+                    'MicrosoftTeams' { 0xE902; break }
+                    'Clipchamp.Clipchamp' { 0xE714; break }
+                    'Microsoft.OutlookForWindows' { 0xE715; break }
+                    'Microsoft.MicrosoftStickyNotes' { 0xE70B; break }
+                    'microsoft.windowscommunicationsapps' { 0xE715; break }
+                    'Microsoft.WindowsCamera' { 0xE722; break }
+                    default { 0xE7B8 }
+                }
+                $icon.Text = [string][char]$glyph
+                $icon.FontSize = 19
+                $icon.Width = 25
+                $icon.Margin = '0,0,10,0'
+                $icon.VerticalAlignment = 'Center'
+                [Windows.Controls.DockPanel]::SetDock($icon,'Left')
+                [void]$layout.Children.Add($icon)
+                $details = New-Object Windows.Controls.StackPanel
+                $cb.FontWeight = 'SemiBold'
+                $cb.FontSize = 14
+                [void]$details.Children.Add($cb)
+                $status = New-Object Windows.Controls.TextBlock
+                $status.FontSize = 12
+                $status.Margin = '0,3,0,4'
+                $status.Tag = 'CWDebloatDynamic'
+                $statusLine = New-Object Windows.Controls.DockPanel
+                $percent = New-Object Windows.Controls.TextBlock
+                $percent.FontSize = 12
+                $percent.FontWeight = 'SemiBold'
+                $percent.Margin = '8,3,0,4'
+                $percent.Foreground = [Windows.Media.Brushes]::Goldenrod
+                [Windows.Controls.DockPanel]::SetDock($percent,'Right')
+                [void]$statusLine.Children.Add($percent)
+                [void]$statusLine.Children.Add($status)
+                [void]$details.Children.Add($statusLine)
+                $bar = New-Object Windows.Controls.ProgressBar
+                $bar.Height = 5
+                $bar.Minimum = 0
+                $bar.Maximum = 100
+                $bar.Foreground = [Windows.Media.Brushes]::Goldenrod
+                $bar.Visibility = 'Collapsed'
+                [void]$details.Children.Add($bar)
+                $optNote = New-Object Windows.Controls.TextBlock
+                $optNote.FontSize = 12
+                $optNote.Margin = '0,6,0,0'
+                $optNote.Visibility = 'Collapsed'
+                [void]$details.Children.Add($optNote)
+                [void]$layout.Children.Add($details)
+                $appRow.Child = $layout
+                    $ids = @{
+                        'Microsoft.WindowsCalculator'='9WZDNCRFHVN5'
+                        'Microsoft.Windows.Photos'='9WZDNCRFJBH4'
+                        'Microsoft.WindowsAlarms'='9WZDNCRFJ3PR'
+                        'Microsoft.WindowsNotepad'='9MSMLRH6LZF3'
+                        'Microsoft.Paint'='9PCFS5B6T72H'
+                        'Microsoft.ScreenSketch'='9MZ95KL8MR0L'
+                        'Microsoft.WindowsCamera'='9WZDNCRFJBBG'
+                        'Clipchamp.Clipchamp'='9P1J8S7CCWWT'
+                        'Microsoft.WindowsSoundRecorder'='9WZDNCRFHWKN'
+                        'Microsoft.MicrosoftStickyNotes'='9NBLGGH4QGHW'
+                        'Microsoft.GamingApp'='9MV0B5HZVK9Z'
+                        'Microsoft.XboxGamingOverlay'='9NZKPSTSNW4P'
+                        'Microsoft.YourPhone'='9NMPJ99VJBWV'
+                        'Microsoft.WindowsFeedbackHub'='9NBLGGH4R32N'
+                        'MSTeams'='Microsoft.Teams'
+                        'Microsoft.OutlookForWindows'='9NRX63209R7B'
+                        'Microsoft.GetHelp'='9PKDZBMV1H3T'
+                        'Microsoft.MicrosoftOfficeHub'='9WZDNCRD29V9'
+                        'Microsoft.Copilot'='9NHT9RB2F4HD'
+                        'MicrosoftCorporationII.QuickAssist'='9P7BP5VNWKX5'
+                        'Microsoft.XboxIdentityProvider'='9WZDNCRD1HKW'
+                        'Microsoft.BingNews'='9WZDNCRFHVFW'
+                        'Microsoft.BingWeather'='9WZDNCRFJ3Q2'
+                        'Microsoft.MicrosoftSolitaireCollection'='9WZDNCRFHWD2'
+                        'Microsoft.Todos'='9NBLGGH5R558'
+                        'Microsoft.ZuneMusic'='9WZDNCRFJ3PT'
+                        'Microsoft.ZuneVideo'='9WZDNCRFJ3P2'
+                        'Microsoft.PowerAutomateDesktop'='Microsoft.PowerAutomateDesktop'
+                    }
+
+                $entry = [pscustomobject]@{Package=[string]$item.Appx; Id=$ids[[string]$item.Appx]; Button=$installButton; Status=$status; Percent=$percent; Bar=$bar; OptNote=$optNote; Busy=$false; Installed=$false; Manifest=$null; Replacement=$null; Mode='none'; ErrorText=$null; WorkerMode=$false; OutputPath=$null; ErrorPath=$null; CompletedUntil=$null; OutputLength=-1; StartedAt=$null; Stage='prepare'}
+                $installButton.Tag = $entry
+                $appRow.Tag = 'CWDebloatRow'
+                
+                if (-not (Get-Variable CWDebloatRows -Scope Script -ErrorAction SilentlyContinue)) { $script:CWDebloatRows = @() }
+                $script:CWDebloatRows += $entry
+                $installButton.Add_Click({
+                    param($sender,$e)
+                    if ($script:CWVerifiedPlan -ne 'PRO') { return }
+                    $entry = $sender.Tag
+                    if ($entry.Busy -or @($script:CWDebloatRows | Where-Object Busy).Count) { return }
+                    if ($script:CWQueue.Count -and -not $script:CWQueueDispatch) { return }
+                    $en = $script:Language -eq 'en'
+                    $remove = $entry.Installed
+                    if (-not $remove -and $entry.Mode -eq 'none') { return }
+                    $entry.ErrorText = $null
+                    $verb = if ($remove) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { if ($en) {'Install'} else {'Instalar'} }
+                    if ($entry.Mode -eq 'recover') { $verb = if ($en) {'Recover'} else {'Recuperar'} }
+                    $target = if ($entry.Mode -eq 'replacement') { $entry.Replacement } else { $entry.Package }
+                    if (-not $script:CWQueueDispatch -and [Windows.MessageBox]::Show(($verb+' '+$target+'?'),'CW-WinOptimizer','YesNo','Question') -ne 'Yes') { return }
+                    try {
+                        $entry.WorkerMode = $remove -or $entry.Mode -eq 'recover'
+                        if ($entry.WorkerMode) {
+                            $worker = [PowerShell]::Create()
+                            if ($remove) { [void]$worker.AddScript({param($name) Get-AppxPackage -Name $name -ErrorAction Stop | Remove-AppxPackage -ErrorAction Stop}).AddArgument($entry.Package) } else { [void]$worker.AddScript({param($manifest) Add-AppxPackage -Register $manifest -DisableDevelopmentMode -ErrorAction Stop}).AddArgument($entry.Manifest) }
+                            $entry | Add-Member -NotePropertyName Worker -NotePropertyValue $worker -Force
+                            $entry | Add-Member -NotePropertyName Async -NotePropertyValue ($worker.BeginInvoke()) -Force
+                        } else {
+                            if (-not $script:CWDebloatWinget -or -not (Test-Path -LiteralPath $script:CWDebloatWinget.Source)) { $script:CWDebloatWinget = Get-Command winget.exe -CommandType Application -ErrorAction Stop }
+                            $winget = $script:CWDebloatWinget
+                            $installId = if ($entry.Mode -eq 'replacement') { if ($entry.Replacement -eq 'Outlook') {'9NRX63209R7B'} else {'Microsoft.Teams'} } else { $entry.Id }
+                            $token = [guid]::NewGuid().ToString('N')
+                            $entry.OutputPath = Join-Path $env:TEMP ('CW-Debloat-'+$token+'.out')
+                            $entry.ErrorPath = Join-Path $env:TEMP ('CW-Debloat-'+$token+'.err')
+                            $proc = Start-Process -FilePath $winget.Source -ArgumentList @('install','--id',$installId,'--exact','--source',$(if ($installId -in @('Microsoft.Teams','Microsoft.PowerAutomateDesktop')) {'winget'} else {'msstore'}),'--silent','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') -WindowStyle Hidden -RedirectStandardOutput $entry.OutputPath -RedirectStandardError $entry.ErrorPath -PassThru -ErrorAction Stop
+                            $entry | Add-Member -NotePropertyName Process -NotePropertyValue $proc -Force
+                        }
+                        $entry.Busy = $true
+                        $entry | Add-Member -NotePropertyName Removing -NotePropertyValue $remove -Force
+                        $entry.Button.IsEnabled = $false
+                        $entry.CompletedUntil = $null
+                        $entry.OutputLength = -1
+                        $entry.Stage = 'prepare'
+                        $entry.StartedAt = [datetime]::UtcNow
+                        $entry.Percent.Text = '...'
+                        $entry.Percent.Foreground = [Windows.Media.Brushes]::Goldenrod
+                        $entry.Bar.Value = 0
+                        $entry.Bar.Foreground = [Windows.Media.Brushes]::Goldenrod
+                        $entry.Status.Foreground = [Windows.Media.Brushes]::Goldenrod
+                        $entry.Status.Text = if ($remove) { if ($en) {'Removing...'} else {'Desinstalando...'} } else { if ($en) {'Preparing...'} else {'Preparando...'} }
+                        $entry.OptNote.Text = ([string][char]0x26A1) + $(if ($en) {' Optimized background operation'} else {' Operacion optimizada en segundo plano'})
+                        $entry.OptNote.Foreground = [Windows.Media.Brushes]::Goldenrod
+                        $entry.OptNote.Visibility = 'Visible'
+                        $entry.Bar.Visibility = 'Visible'
+                        $entry.Bar.IsIndeterminate = $true
+                    } catch { Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
+                })
+                [void]$debloatGroups[$group].Children.Add($appRow)
+            } else { $panel.Children.Add($cb) | Out-Null }
+            $script:CheckBoxes[$item.Id] = $cb
+        }
+    }
+    function script:Update-CWDebloatRows {
+        param([switch]$UseCache)
+        if ($script:CWDebloatOpt) {
+            $enOpt = $script:Language -eq 'en'
+            $o = $script:CWDebloatOpt
+            $o.Title.Text = if ($enOpt) {'OPTIMIZED INSTALLATION'} else {'INSTALACION OPTIMIZADA'}
+            $o.Subtitle.Text = if ($enOpt) {'Background processing'} else {'Procesamiento en segundo plano'}
+            $o.Active.Text = if ($enOpt) {'ACTIVE'} else {'ACTIVO'}
+            $o.Title.Foreground = $o.Icon.Foreground = [Windows.Media.Brushes]::Goldenrod
+            $o.Active.Foreground = [Windows.Media.Brushes]::SeaGreen
+            $o.Layout.Background = $o.Text.Background = [Windows.Media.Brushes]::Transparent
+        }
+        if (-not $UseCache -or -not $script:CWDebloatCacheAt) {
+            try {
+                $snapshot = @(Get-AppxPackage -ErrorAction Stop | ForEach-Object Name | Sort-Object -Unique)
+                $script:CWDebloatInstalledCache = $snapshot
+                $script:CWDebloatCacheAt = [datetime]::UtcNow
+            } catch {
+                Write-Log ('AppX inventory: ' + $_.Exception.Message) 'Yellow'
+                if (-not $script:CWDebloatCacheAt) {
+                    if ($script:CWDebloatSummary) { foreach ($v in $script:CWDebloatSummary.Values) { $v.Text = 'N/D' } }
+                    foreach ($entry in $script:CWDebloatRows) { $entry.Status.Text = 'N/D'; $entry.Button.IsEnabled = $false }
+                    return
+                }
+            }
+            try { $script:CWDebloatLocalCache = @(Get-AppxPackage -AllUsers -ErrorAction Stop) } catch { }
+        }
+        $installed = $script:CWDebloatInstalledCache
+        $localPackages = $script:CWDebloatLocalCache
+        if ($script:CWDebloatSummary) {
+            $summaryRows = @($script:CWDebloatRows | Where-Object { $_.Package } | Sort-Object -Property Package -Unique)
+            $totalCount = $summaryRows.Count
+            $installedCount = @($summaryRows | Where-Object { $installed -contains $_.Package }).Count
+            $missingCount = $totalCount - $installedCount
+            $summaryNames = if ($script:Language -eq 'en') { @('Total','Installed','Not installed') } else { @('Total','Instaladas','No instaladas') }
+            $summaryCounts = @($totalCount,$installedCount,$missingCount)
+            for ($i=0; $i -lt 3; $i++) {
+                $script:CWDebloatSummary.Labels[$i].Text = $summaryNames[$i]
+                $script:CWDebloatSummary.Values[$i].Text = [string]$summaryCounts[$i]
+            }
+            $script:CWDebloatSummary.Bar.Value = if ($totalCount -gt 0) { 100.0 * $installedCount / $totalCount } else { 0 }
+        }
+        foreach ($entry in $script:CWDebloatRows) {
+            if ($entry.Busy) { continue }
+            $entry.Installed = $installed -contains $entry.Package
+            $en = $script:Language -eq 'en'
+            $entry.Status.Text = if ($entry.Installed) { if ($en) {'Installed'} else {'Instalado'} } else { if ($en) {'Not installed'} else {'No instalado'} }
+            $entry.Status.Foreground = if ($entry.Installed) { [Windows.Media.Brushes]::SeaGreen } else { [Windows.Media.Brushes]::Gray }
+            $entry.Button.Content = if ($entry.Installed) { if ($en) {'Uninstall'} else {'Desinstalar'} } else { ([string][char]0x2193) + $(if ($en) {' Install'} else {' Instalar'}) }
+            $entry.Button.Foreground = if ($entry.Installed) { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.Brushes]::MediumSeaGreen }
+            $entry.Button.Background = [Windows.Media.BrushConverter]::new().ConvertFromString($(if ($entry.Installed) { if ($script:IsDarkTheme) {'#202020'} else {'#FFFFFF'} } else { if ($script:IsDarkTheme) {'#193B2C'} else {'#DCFCE7'} }))
+            $entry.Button.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString($(if ($entry.Installed) {'#555555'} else {'#286044'}))
+            $entry.Button.IsEnabled = $entry.Installed -or [bool]$entry.Id
+            if (-not $entry.Button.IsEnabled) {
+                $entry.Button.Content = if ($en) {'Unavailable'} else {'No disponible'}
+                $entry.Button.ToolTip = if ($en) {'No direct installation package configured.'} else {'Sin paquete de instalacion directa configurado.'}
+                [Windows.Controls.ToolTipService]::SetShowOnDisabled($entry.Button,$true)
+            } else { $entry.Button.ToolTip = $null }
+            $entry.Mode = if ($entry.Installed) {'remove'} elseif ($entry.Id) {'install'} else {'none'}
+            $entry.Manifest = $null
+            $entry.Replacement = $null
+            if ($entry.Mode -eq 'none') {
+                foreach ($pkg in @($localPackages | Where-Object Name -eq $entry.Package)) {
+                    if (-not $pkg.InstallLocation) { continue }
+                    $manifest = Join-Path $pkg.InstallLocation 'AppxManifest.xml'
+                    if (Test-Path -LiteralPath $manifest -PathType Leaf) { $entry.Manifest = $manifest; break }
+                }
+                if ($entry.Manifest) {
+                    $entry.Mode = 'recover'
+                    $entry.Button.Content = if ($en) {'Recover'} else {'Recuperar'}
+                    $entry.Status.Text = if ($en) {'Local AppX available'} else {'AppX local disponible'}
+                    $entry.Button.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#30291B')
+                    $entry.Button.Foreground = [Windows.Media.Brushes]::Goldenrod
+                    $entry.Button.IsEnabled = $true
+                } elseif ($entry.Package -in @('microsoft.windowscommunicationsapps','MicrosoftTeams','Microsoft.SkypeApp')) {
+                    $entry.Mode = 'replacement'
+                    $entry.Replacement = if ($entry.Package -eq 'microsoft.windowscommunicationsapps') {'Outlook'} else {'Teams'}
+                    $entry.Button.Content = $(if ($en) {'Install '} else {'Instalar '}) + $entry.Replacement
+                    $entry.Status.Text = $(if ($en) {'Replaced by '} else {'Reemplazado por '}) + $entry.Replacement
+                    $entry.Button.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#18334D')
+                    $entry.Button.Foreground = [Windows.Media.Brushes]::LightSkyBlue
+                    $entry.Button.IsEnabled = $true
+                } elseif ($entry.Package -in @('Microsoft.549981C3F5F10','Microsoft.Windows.DevHome','Microsoft.WindowsMaps')) {
+                    $entry.Button.Content = if ($en) {'Discontinued'} else {'Discontinuado'}
+                    $entry.Status.Text = if ($en) {'Discontinued application'} else {'Aplicacion discontinuada'}
+                }
+            }
+            if ($entry.Button.IsEnabled) { $entry.Button.ToolTip = $null }
+            if ($entry.CompletedUntil -and -not $entry.ErrorText) { $entry.Status.Text = if ($en) {'Operation completed'} else {'Operacion completada'} }
+            if ($entry.ErrorText) { $entry.Status.Text = $(if ($en) {'Error: '} else {'Error: '}) + $entry.ErrorText; $entry.Status.Foreground = [Windows.Media.Brushes]::IndianRed }
+        }
+    }
+    $script:CWDebloatTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:CWDebloatTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $script:CWDebloatTimer.Add_Tick({
+        $changed = $false
+        $refreshOnly = $false
+        foreach ($entry in $script:CWDebloatRows) {
+            if (-not $entry.Busy) {
+                if ($entry.CompletedUntil -and [datetime]::UtcNow -ge $entry.CompletedUntil) { $entry.CompletedUntil=$null; $entry.Percent.Text=''; $entry.OptNote.Visibility='Collapsed'; $entry.Bar.Visibility='Collapsed'; $refreshOnly=$true }
+                continue
+            }
+            try {
+                if ($entry.WorkerMode) {
+                    if (-not $entry.Async.IsCompleted) { continue }
+                    try { [void]$entry.Worker.EndInvoke($entry.Async) } finally { $entry.Worker.Dispose() }
+                } else {
+                    if (-not $entry.Process.HasExited) {
+                        try {
+                            if ($entry.OutputPath -and (Test-Path -LiteralPath $entry.OutputPath)) {
+                                $length = (Get-Item -LiteralPath $entry.OutputPath -ErrorAction Stop).Length
+                                if ($length -eq $entry.OutputLength) { continue }
+                                $stream = [IO.File]::Open($entry.OutputPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+                                try {
+                                    if ($stream.Length -gt 32768) { [void]$stream.Seek(-32768,[IO.SeekOrigin]::End) }
+                                    $reader = New-Object IO.StreamReader($stream)
+                                    try { $output = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                                } finally { $stream.Dispose() }
+                                $entry.OutputLength = $length
+                                $output = [regex]::Replace($output, '\x1b\[[0-?]*[ -/]*[@-~]', '')
+                                $events = [regex]::Matches($output,'(?im)(?<install>Starting package install|Installing package|Iniciando instalaci[oó]n|Instalando paquete)|(?<download>Downloading\s+https?://|Descargando\s+https?://)|(?<bytes>(?<done>[0-9]+(?:[.,][0-9]+)?)\s*(?<du>KiB|MiB|GiB|TiB|KB|MB|GB|TB|B)\s*/\s*(?<total>[0-9]+(?:[.,][0-9]+)?)\s*(?<tu>KiB|MiB|GiB|TiB|KB|MB|GB|TB|B)\b)|(?<percent>^\s*[\p{So}\p{Pd}\u2580-\u259f\s]*(?<pct>\d{1,3})\s*%\s*$)')
+                                if ($events.Count) {
+                                    $m = $events[$events.Count-1]
+                                    $en = $script:Language -eq 'en'
+                                    $pct = $null
+                                    if ($m.Groups['install'].Success) {
+                                        $entry.Stage = 'install'
+                                    } elseif ($m.Groups['download'].Success) {
+                                        $entry.Stage = 'download'
+                                    } elseif ($m.Groups['bytes'].Success) {
+                                        $entry.Stage = 'download'
+                                        $units = @{B=1;KB=1024;MB=1048576;GB=1073741824;TB=1099511627776;KiB=1024;MiB=1048576;GiB=1073741824;TiB=1099511627776}
+                                        $done = [double]::Parse($m.Groups['done'].Value.Replace(',','.'),[Globalization.CultureInfo]::InvariantCulture)*$units[$m.Groups['du'].Value]
+                                        $total = [double]::Parse($m.Groups['total'].Value.Replace(',','.'),[Globalization.CultureInfo]::InvariantCulture)*$units[$m.Groups['tu'].Value]
+                                        if ($total -gt 0) { $pct = [math]::Min(100,[math]::Floor(100*$done/$total)) }
+                                    } elseif ($m.Groups['percent'].Success -and $entry.Stage -in @('download','install')) {
+                                        $n = [int]$m.Groups['pct'].Value
+                                        if ($n -le 100) { $pct = $n }
+                                    }
+                                    $entry.Status.Text = if ($entry.Stage -eq 'install') { if ($en) {'Installing...'} else {'Instalando...'} } elseif ($entry.Stage -eq 'download') { if ($en) {'Downloading via WinGet...'} else {'Descargando mediante WinGet...'} } else { if ($en) {'WinGet running...'} else {'WinGet en ejecucion...'} }
+                                    $entry.Bar.IsIndeterminate = $null -eq $pct
+                                    $entry.Percent.Text = if ($null -eq $pct) {'...'} else {"$pct%"}
+                                    if ($null -ne $pct) { $entry.Bar.Value = $pct }
+                                } elseif ($entry.Stage -eq 'prepare') {
+                                    $entry.Status.Text = if ($script:Language -eq 'en') {'WinGet running...'} else {'WinGet en ejecucion...'}
+                                }
+                            }
+                        } catch { }
+                        continue
+                    }
+                    $entry.Process.WaitForExit()
+                    $code = $entry.Process.ExitCode
+                    $targetPackage = if ($entry.Mode -eq 'replacement') { if ($entry.Replacement -eq 'Outlook') {'Microsoft.OutlookForWindows'} else {'MSTeams'} } else { $entry.Package }
+                    $present = @(Get-AppxPackage -Name $targetPackage -ErrorAction SilentlyContinue).Count -gt 0
+                    $detail = ''
+                    if ($entry.ErrorPath -and (Test-Path -LiteralPath $entry.ErrorPath)) { $detail = (Get-Content -LiteralPath $entry.ErrorPath -Tail 4 -ErrorAction SilentlyContinue) -join ' ' }
+                    if (-not $detail -and $entry.OutputPath -and (Test-Path -LiteralPath $entry.OutputPath)) { $detail = (Get-Content -LiteralPath $entry.OutputPath -Tail 4 -ErrorAction SilentlyContinue) -join ' ' }
+                    $entry.Process.Dispose()
+                    foreach ($path in @($entry.OutputPath,$entry.ErrorPath)) { if ($path) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue } }
+                    $entry.OutputPath=$null; $entry.ErrorPath=$null
+                    if ($present) {
+                        $entry.ErrorText = $null
+                        if ($null -eq $code -or $code -ne 0) { Write-Log ("Debloat: package detected; WinGet exit code: "+$code+" "+$detail) 'Yellow' }
+                    } elseif ($null -eq $code -or $code -ne 0) {
+                        $codeText = if ($null -eq $code) {'N/D'} else {[string]$code}
+                        $entry.ErrorText = "WinGet: $codeText"
+                        if ($detail) { $entry.ErrorText += " - " + $detail.Trim() }
+                        Write-Log ("Debloat: "+$entry.ErrorText) 'Yellow'
+                    } else {
+                        $entry.ErrorText = if ($script:Language -eq 'en') {'Installation not verified'} else {'Instalacion no verificada'}
+                    }
+                }
+            } catch { $entry.ErrorText = $_.Exception.Message; Write-Log ("Debloat: "+$_.Exception.Message) 'Red' }
+            $entry.Busy = $false
+            $entry.Bar.IsIndeterminate = $false
+            $entry.Bar.Visibility = 'Visible'
+            $entry.Bar.Value = if ($entry.ErrorText) {0} else {100}
+            $entry.Bar.Foreground = if ($entry.ErrorText) {[Windows.Media.Brushes]::IndianRed} else {[Windows.Media.Brushes]::MediumSeaGreen}
+            $entry.Percent.Text = if ($entry.ErrorText) {''} else {'100%'}
+            $entry.Percent.Foreground = $entry.Bar.Foreground
+            $entry.CompletedUntil = [datetime]::UtcNow.AddSeconds(4)
+            if ($entry.StartedAt) { Write-Log ('Debloat: '+$entry.Package+' - '+[math]::Round(([datetime]::UtcNow-$entry.StartedAt).TotalSeconds,1)+' s') 'Gray' }
+            $changed = $true
+        }
+        if ($changed) { Update-CWDebloatRows } elseif ($refreshOnly) { Update-CWDebloatRows -UseCache }
+        if ($script:CWQueue -and $script:CWQueue.Count -gt 0 -and -not @($script:CWDebloatRows | Where-Object Busy).Count) {
+            $next = $script:CWQueue.Dequeue()
+            if (-not $next.Installed -and $next.Mode -eq 'install') {
+                $script:CWQueueDispatch=$true
+                try { $next.Button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
+                finally { $script:CWQueueDispatch=$false }
+            }
+            $script:CWQueueStatus.Text = "Cola / Queue: $($script:CWQueue.Count) pendientes / pending"
+        }
+    })
+    $script:CWDebloatTimer.Start()
+    $window.Add_Closed({ $script:CWDebloatTimer.Stop() })
+    $script:MainTabsControl.Add_SelectionChanged({param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 3) { Update-CWDebloatRows -UseCache } })
+    Update-CWDebloatRows
+    # Los controles dinamicos se crean despues de la primera aplicacion del tema.
+    # Volvemos a aplicar el tema para que sus textos no queden con LightGray fijo.
+    Set-CWTheme -Window $window -Dark $script:IsDarkTheme
+    Update-CWDebloatRows
+
+    $btnSelectAll.Add_Click({
+        $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
+        $target = @{2='Privacidad';3='Desbloat';4='Gaming';5='Servicios'}[$tab]
+        foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $true } }
+        Write-Log 'Todas las casillas marcadas.' 'Gray'
+    })
+    $btnUnselectAll.Add_Click({
+        $tab = $script:MainWindow.FindName('MainTabs').SelectedIndex
+        $target = @{2='Privacidad';3='Desbloat';4='Gaming';5='Servicios'}[$tab]
+        foreach ($item in $script:Catalog) { if ($item.Tab -eq $target) { $script:CheckBoxes[$item.Id].IsChecked = $false } }
+        Write-Log 'Todas las casillas desmarcadas.' 'Gray'
+    })
+
+    $script:ProgramsGrid = $window.FindName('ProgramsGrid')
+    $script:ProgramsGrid.Add_Loaded({ Set-CWProgramsPalette $script:MainWindow $script:IsDarkTheme })
+    Set-CWProgramsPalette $window $script:IsDarkTheme
+    $script:ProgramSearch = $window.FindName('ProgramSearch')
+    $script:ProgramsCount = $window.FindName('ProgramsCount')
+    $script:InstalledPrograms = @()
+    $window.FindName('BtnScanPrograms').Add_Click({
+        $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')
+        $script:InstalledPrograms = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object {
+            $sizeMB = if ($_.EstimatedSize -gt 0) { [double]$_.EstimatedSize / 1024 } else { $null }
+            $sizeText = if ($null -eq $sizeMB) { 'N/D' } elseif ($sizeMB -ge 1024) { '{0:N2} GB' -f ($sizeMB / 1024) } else { '{0:N1} MB' -f $sizeMB }
+            $dateValue = [datetime]::MinValue
+            $dateText = if ([datetime]::TryParseExact([string]$_.InstallDate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$dateValue)) { $dateValue.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture) } else { 'N/D' }
+            $description = [string]$_.Comments
+            if ([string]::IsNullOrWhiteSpace($description)) { $description = [string]$_.DisplayName }
+            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation}
+        } | Sort-Object Name,Version,Publisher -Unique)
+        $script:ProgramSearch.Text = ''
+        $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
+        $script:ProgramsCount.Text = [string]$script:InstalledPrograms.Count
+        Update-CWSizeSummary
+        Start-CWSizeScan
     })
     $script:ProgramSearch.Add_TextChanged({
         $query = $script:ProgramSearch.Text
