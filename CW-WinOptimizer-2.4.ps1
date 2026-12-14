@@ -1980,7 +1980,7 @@ function Build-GUI {
               </DockPanel>
             </Border>
             <TextBlock x:Name="CWDisksStatus" TextWrapping="Wrap"/>
-            <StackPanel x:Name="CWDisksCards"/>
+            <UniformGrid x:Name="CWDisksCards" Columns="1" HorizontalAlignment="Stretch"/>
           </StackPanel></ScrollViewer>
         </TabItem>
         <TabItem Header="Info" Tag="&#xE946;">
@@ -2744,6 +2744,11 @@ Get-CWDiagnosticData'
     $script:CWDisksLiveBadge.Tag = 'CWDebloatDynamic'
     $script:CWDisksLiveBadge.Text = '...'
     $script:CWDisksCards = $window.FindName('CWDisksCards')
+    $script:CWDisksCards.Add_SizeChanged({
+        param($sender,$e)
+        $columns = if ($sender.ActualWidth -ge 720) { 2 } else { 1 }
+        if ($sender.Columns -ne $columns) { $sender.Columns = $columns }
+    })
     Set-CWStartupStage 60 'Preparando monitoreo de discos...' 'Preparing drive monitoring...'
     $script:CWDisksStatus = $window.FindName('CWDisksStatus')
     $script:CWDisksButton = $window.FindName('BtnCWScanDisks')
@@ -2992,10 +2997,12 @@ public static class CWNativeNvme {
                 $stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
                 $stamp.Margin = [Windows.Thickness]::new(0,4,0,0)
                 [void]$stack.Children.Add($stamp)
-                $card.MinWidth = 240
-                $card.MaxWidth = 460
-                $card.HorizontalAlignment = 'Left'
-                $card.Width = 460
+                $card.MinWidth = 0
+                $card.HorizontalAlignment = 'Stretch'
+                $card.VerticalAlignment = 'Stretch'
+                $card.Margin = [Windows.Thickness]::new(0,0,10,10)
+                $title.TextWrapping = 'Wrap'
+                $meta.TextWrapping = 'Wrap'
                 $card.Child = $stack
                 [void]$script:CWDisksCards.Children.Add($card)
                 $script:CWDisksViews += @{Labels=$labels; Values=$values; Meta=$meta; Stamp=$stamp; LiveTitle=$liveTitle; LiveBadge=$liveBadge}
