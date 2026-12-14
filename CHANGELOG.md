@@ -1,3 +1,9 @@
+## v9.13.10 - Modern App Manager
+- Encabezado bilingüe, tarjetas dinámicas de aplicaciones, espacio y datos faltantes, filas ampliadas con borde dorado al pasar el cursor, icono genérico y versión bajo el nombre.
+- Oculta columnas redundantes y conserva localizador y acciones existentes. Motor 1.1 al pie.
+- Pendientes: iconos originales, filtros, botones diferenciados y validación visual/funcional en Windows.
+- Commit: 59b057fa323b4164c1d8403216f2302c42149806
+
 ## v9.13.10 - Smart Universal Detection Engine 1.1
 - Steam: estima archivos del cliente excluyendo juegos, datos de usuario y cachés; conserva resultados parciales identificados ante errores o límites.
 - Clasifica Microsoft Windows Application Compatibility Fix Database como componente del sistema cuando no hay tamaño registrado, sin inventar fecha.
