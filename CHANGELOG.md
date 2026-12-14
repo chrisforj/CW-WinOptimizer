@@ -1,4 +1,9 @@
 
+## v9.13.10 - Tarjetas de discos
+- Tipos WPF explicitos para margenes, padding y esquinas; capacidad visible y error de render inicial en panel.
+- Pendiente prueba Windows.
+- Commit: 8bfc5d7b78e567f90bc7d339ef570d542a60cdc0
+
 ## v9.13.10 - Etiqueta Discos
 - Nombre del menu: Discos en ES, Drives en EN, sin etiqueta combinada.
 - Commit: 46035a4b03fcfb98de1e745b074a9a5a0ba49eb2
