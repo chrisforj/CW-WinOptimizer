@@ -949,6 +949,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:dd5614acc9744e41c78cf776f45c630d2f0ed6db -->
+### **Extend estimated folder dates to all detected application paths v9.13.10**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+2 / -2)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/dd5614acc9744e41c78cf776f45c630d2f0ed6db)
+
 <!-- commit:81e49c13a1b4d01f49e7ea20056b53f1ec3c6779 -->
 ### **Allow verified Steam folder creation date fallback v9.13.10**
 
