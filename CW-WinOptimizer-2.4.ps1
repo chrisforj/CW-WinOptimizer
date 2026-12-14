@@ -67,6 +67,13 @@ try {
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
 $script:Version     = '9.13.10'
+# Update diagnostics contain only fixed startup phases, not account information.
+function script:Set-CWUpdateStartupPhase([string]$phase) {
+    if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
+        try { [IO.File]::WriteAllText(($env:CW_UPDATE_READY_FILE + '.stage'),$phase) } catch {}
+    }
+}
+Set-CWUpdateStartupPhase 'starting'
 $script:CWNativeBeta = $true
 # CW Smart Installer 1.0: recognize only the protected installed engine directory.
 $script:CWInstalledEngine = $null
@@ -4477,6 +4484,10 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                 $metrics.Text = ''
                 $shared = [hashtable]::Synchronized(@{Percent=0;Stage='connect';File=$null;Received=0L;Total=$targetSize;Rate=0.0})
                 $installedTarget = $script:CWInstalledEngine
+                $updateEnglish = $script:Language -eq 'en'
+                $restartOwner = $dialog.Owner
+                $restartLog = Join-Path $script:ConfigDir 'Updates\restart-status.log'
+                $nativeHostExe = $script:CWNativeHostExe
                 $updateDir = if ($installedTarget) { [IO.Path]::GetDirectoryName($installedTarget) } else { Join-Path $script:ConfigDir 'Updates' }
                 $worker = [PowerShell]::Create()
                 [void]$worker.AddScript({
@@ -4534,7 +4545,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                 $timer = New-Object Windows.Threading.DispatcherTimer
                 $timer.Interval = [TimeSpan]::FromMilliseconds(100)
                 $timer.Add_Tick({
-                    $en = $script:Language -eq 'en'
+                    $en = $updateEnglish
                     $progress.Value = $shared.Percent
                     $receivedNow = [long]$shared.Received
                     $totalNow = [long]$shared.Total
@@ -4559,6 +4570,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                     try {
                         [void]$worker.EndInvoke($async)
                         if ($worker.HadErrors -or -not $shared.File) { throw 'Update download or validation failed' }
+                        if (-not $restartOwner) { throw 'Previous window reference unavailable' }
                         $readyName = 'Local\CWUpdateReady-' + [guid]::NewGuid().ToString('N')
                         $readyEvent = [System.Threading.EventWaitHandle]::new($false,[System.Threading.EventResetMode]::ManualReset,$readyName)
                         $previousCommit = $env:CW_RUNNING_COMMIT
@@ -4571,12 +4583,12 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $launchArgs = '-NoProfile -STA -WindowStyle Hidden -File "' + $shared.File + '"'
                         if ($installedTarget) { $launchArgs = '-ExecutionPolicy Bypass ' + $launchArgs }
                         try {
-                            if ($script:CWNativeHostExe -and $installedTarget) {
+                            if ($nativeHostExe -and $installedTarget) {
                                 $stagedName = [IO.Path]::GetFileName([string]$shared.File)
                                 if ($stagedName -notmatch '^cw-update-[a-f0-9]{32}\.ps1$' -or $targetBlob -notmatch '^[a-f0-9]{40}$') { throw 'Invalid native update metadata' }
-                                $child = Start-Process -FilePath $script:CWNativeHostExe -ArgumentList @('--update',$stagedName,$targetBlob) -PassThru -ErrorAction Stop
+                                $child = Start-Process -FilePath $nativeHostExe -ArgumentList @('--update',$stagedName,$targetBlob) -PassThru -ErrorAction Stop
                             } else {
-                                $child = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -PassThru -ErrorAction Stop
+                                $child = Start-Process -FilePath (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -PassThru -ErrorAction Stop
                             }
                         } catch { $readyEvent.Dispose(); throw }
                         finally {
@@ -4588,16 +4600,33 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $restartTimer = [Windows.Threading.DispatcherTimer]::new()
                         $restartTimer.Interval = [TimeSpan]::FromMilliseconds(250)
                         $restartDeadline = [DateTime]::UtcNow.AddMinutes(5)
-                        $oldWindow = $dialog.Owner
-                        if (-not $oldWindow) { throw 'Previous window reference unavailable' }
-                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$oldWindow;Rows=$stageRows;Status=$status;Progress=$progress;English=$en;InstalledTarget=$installedTarget;StagedFile=$shared.File;ExpectedBlob=$targetBlob}
+                        $dialog.FindName('LiveDownloadTitle').Text = if ($en) { 'Starting updated version...' } else { 'Iniciando nueva version...' }
+                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$restartOwner;Rows=$stageRows;Status=$status;Progress=$progress;English=$en;InstalledTarget=$installedTarget;StagedFile=$shared.File;ExpectedBlob=$targetBlob;Log=$restartLog;Phase='starting'}
+                        try { [IO.File]::WriteAllText($restartLog,([DateTime]::UtcNow.ToString('o') + ' | launched' + [Environment]::NewLine)) } catch {}
                         $restartTimer.Add_Tick({
                             param($sender,$e)
                             $ctx = $sender.Tag
                             if (-not $ctx) { $sender.Stop(); return }
                             try {
                                 $ready = [IO.File]::Exists($ctx.File) -or $ctx.Event.WaitOne(0)
-                                if (-not $ready -and -not $ctx.Child.HasExited -and [DateTime]::UtcNow -lt $ctx.Deadline) { return }
+                                try {
+                                    if ([IO.File]::Exists($ctx.File + '.stage')) {
+                                        $phase = [IO.File]::ReadAllText($ctx.File + '.stage')
+                                        if ($phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled') -and $phase -ne $ctx.Phase) {
+                                            $ctx.Phase = $phase
+                                            try { [IO.File]::AppendAllText($ctx.Log,([DateTime]::UtcNow.ToString('o') + ' | ' + $phase + [Environment]::NewLine)) } catch {}
+                                        }
+                                    }
+                                } catch {}
+                                if (-not $ready -and -not $ctx.Child.HasExited -and [DateTime]::UtcNow -lt $ctx.Deadline) {
+                                    $ctx.Status.Text = if ($ctx.Phase -eq 'login') {
+                                        if ($ctx.English) { 'Sign in to the new window to finish the update.' } else { 'Inicia sesion en la nueva ventana para completar la actualizacion.' }
+                                    } else {
+                                        if ($ctx.English) { 'Waiting for the new main window...' } else { 'Esperando la nueva ventana principal...' }
+                                    }
+                                    return
+                                }
+                                if ($ctx.Child.HasExited) { $ready = $false }
                                 $sender.Stop()
                                 if ($ready) {
                                     if ($ctx.InstalledTarget) {
@@ -4612,14 +4641,23 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                                         $backup = $ctx.InstalledTarget + '.previous'
                                         [IO.File]::Replace($ctx.StagedFile,$ctx.InstalledTarget,$backup)
                                     }
-                                    Set-CWUpdateStages $ctx.Rows 4
+                                    Set-CWUpdateStages $ctx.Rows $ctx.Rows.Count
+                                    try { [IO.File]::AppendAllText($ctx.Log,([DateTime]::UtcNow.ToString('o') + ' | confirmed' + [Environment]::NewLine)) } catch {}
                                     $ctx.Owner.Resources['CWRestartApproved'] = $true
                                     $ctx.Dialog.Resources['CWClosePreviousAfterModal'] = $true
                                     $ctx.Dialog.Close()
-                                } else { throw 'New window not confirmed; previous instance kept open.' }
+                                } else {
+                                    $reason = if ($ctx.Child.HasExited) { 'exit=' + $ctx.Child.ExitCode } else { 'timeout' }
+                                    throw ('restart-not-confirmed: ' + $reason + '; phase=' + $ctx.Phase)
+                                }
                             } catch {
                                 $sender.Stop()
-                                $ctx.Status.Text = $_.Exception.Message
+                                $failure = $_
+                                $detail = if ($failure.Exception.Message -like 'restart-not-confirmed:*') { $failure.Exception.Message } else { $failure.Exception.GetType().Name }
+                                try { [IO.File]::AppendAllText($ctx.Log,([DateTime]::UtcNow.ToString('o') + ' | ' + $detail + [Environment]::NewLine)) } catch {}
+                                $ctx.Status.Text = if ($ctx.English) { 'Restart not confirmed. Previous version kept open. See Updates\\restart-status.log.' } else { 'Reinicio no confirmado. Se conserva la version anterior. Consulta Updates\\restart-status.log.' }
+                                $ctx.Dialog.FindName('LiveDownloadTitle').Text = if ($ctx.English) { 'Restart incomplete' } else { 'Reinicio incompleto' }
+                                $ctx.Dialog.FindName('CloseUpdate').Content = if ($ctx.English) { 'Close' } else { 'Cerrar' }
                                 $ctx.Dialog.FindName('CloseUpdate').Visibility = 'Visible'
                                 $ctx.Dialog.FindName('CloseUpdate').IsEnabled = $true
                                 $ctx.Dialog.FindName('UpdateX').IsEnabled = $true
@@ -4629,7 +4667,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                                 if (-not $sender.IsEnabled) {
                                     if ($ctx.Event) { $ctx.Event.Dispose() }
                                     if ($ctx.Child) { $ctx.Child.Dispose() }
-                                    Remove-Item -LiteralPath $ctx.File -Force -ErrorAction SilentlyContinue
+                                    Remove-Item -LiteralPath @($ctx.File,($ctx.File + '.stage')) -Force -ErrorAction SilentlyContinue
                                     $sender.Tag = $null
                                 }
                             }
@@ -4654,8 +4692,9 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
             $close.Content = if ($offer) { if ($en) { 'Cancel' } else { 'Cancelar' } } else { if ($en) { 'OK' } else { 'Aceptar' } }
             if (-not $offer) { $close.Background = '#D4AF37'; $close.Foreground = '#141414'; $close.FontWeight = 'SemiBold' }
             $close.Add_Click({ param($sender,$e) [System.Windows.Window]::GetWindow($sender).Close() })
+            $previousWindow = $dialog.Owner
             $dialog.ShowDialog() | Out-Null
-            if ($dialog.Resources['CWClosePreviousAfterModal'] -eq $true -and $dialog.Owner) { $dialog.Owner.Close() }
+            if ($dialog.Resources['CWClosePreviousAfterModal'] -eq $true -and $previousWindow) { $previousWindow.Close() }
         })
     }
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
@@ -6534,6 +6573,7 @@ if (Test-Path -LiteralPath $script:CWSessionPath) {
     } catch { Clear-CWSession; $auto.IsChecked = $false; $status.Text = if ($script:Language -eq 'en') { 'Please sign in again.' } else { 'Iniciá sesión nuevamente.' } }
 }
 if (-not $script:CWVerifiedPlan) {
+    Set-CWUpdateStartupPhase 'login'
     $script:CWHealthClient = $null
     $script:CWHealthTask = $null
     $script:CWHealthTimer = $null
@@ -6584,7 +6624,8 @@ if (-not $script:CWVerifiedPlan) {
         if ($script:CWHealthClient) { $script:CWHealthClient.Dispose() }
     }
 }
-if (-not $script:CWVerifiedPlan) { return }
+if (-not $script:CWVerifiedPlan) { Set-CWUpdateStartupPhase 'login-cancelled'; return }
+Set-CWUpdateStartupPhase 'authenticated'
 
 # Welcome transition after successful authentication.
 [xml]$cwWelcomeXaml = @'
@@ -6636,12 +6677,15 @@ Set-CWStartupStage 20 'Autenticacion verificada' 'Authentication verified'
 try {
     $script:Catalog = Get-Catalog
     Set-CWStartupStage 45 'Catalogo preparado; construyendo interfaz...' 'Catalog ready; building interface...'
+    Set-CWUpdateStartupPhase 'building'
     $window = Build-GUI
     Set-CWStartupStage 85 'Interfaz preparada; finalizando inicio...' 'Interface ready; finalizing startup...'
 } catch {
+    Set-CWUpdateStartupPhase 'startup-failed'
     if ($script:CWStartupWindow) { $script:CWStartupWindow.Close() }
     throw
 }
+Set-CWUpdateStartupPhase 'rendering'
 $window.Title = 'CW-WinOptimizer Native Beta | ' + $script:CWVerifiedPlan
 $badge = $window.FindName('CWLicenseBadge')
 $badgeText = $window.FindName('CWLicenseBadgeText')
@@ -7160,6 +7204,7 @@ $window.Add_Closing({
     }
 })
 $window.Add_ContentRendered({
+    Set-CWUpdateStartupPhase 'ready'
     if ($env:CW_UPDATE_READY_FILE) {
         try { [IO.File]::WriteAllText($env:CW_UPDATE_READY_FILE, 'ready') } catch { Write-Warning $_.Exception.Message }
         Remove-Item Env:CW_UPDATE_READY_FILE -ErrorAction SilentlyContinue
