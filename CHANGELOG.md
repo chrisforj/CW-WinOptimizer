@@ -1,4 +1,10 @@
 
+## v9.13.10 - Despedida transparente
+- Reutiliza logo con canal alfa, brillo dorado y texto final ES/EN.
+- Detiene temporizadores de monitoreo antes de despedida al cerrar; conserva animacion y limpieza existente.
+- Pendiente validacion Windows.
+- Commit: b2070c0c3b87905215792a66661b5393b8eea994
+
 ## v9.13.10 - Indicadores y carga bajo demanda
 - Seis indicadores dorados de modulos de rendimiento, bilingues; diagnostico gris para FREE.
 - Temporizador SMART detenido fuera de Discos o con ventana minimizada; reactivacion al volver.
