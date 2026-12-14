@@ -1,3 +1,8 @@
+## v9.13.10 - Localizador desplegable por fila
+- Flecha dorada y detalles integrados debajo de cada programa; elimina apertura por doble clic y conserva el panel inferior oculto.
+- Acciones mediante iconos con ayudas bilingües. Validación WPF en Windows pendiente.
+- Commit: 6102d3f88ca2aaf16424a64b73adc8b5bdf15115
+
 ## v9.13.10 - Ventana de localización de aplicaciones
 - Abre detalles mediante doble clic en una fila; oculta el panel inferior y conserva selección múltiple con clic simple.
 - Ventana Black & Gold con rutas, apertura, copia, selección manual, cálculo y guardado. Validación WPF en Windows pendiente.
