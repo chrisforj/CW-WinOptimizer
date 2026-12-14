@@ -1,4 +1,8 @@
 
+## v9.13.10 - Spinner circular de lectura
+- Flecha fija en reposo, arco abierto giratorio durante lectura y confirmacion verde al completar. Pendiente prueba visual Windows.
+- Commit: a40d3232a6604034971642be237fb4af3e8a3dac
+
 ## v9.13.10 - Icono Actualizar mas compacto
 - Reduce el icono vectorial al 80% conservando giro y espacio del boton. Pendiente prueba visual Windows.
 - Commit: e884c54447e56ca1394a01e5e131a68311e3e33e
