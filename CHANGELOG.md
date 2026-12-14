@@ -1,4 +1,10 @@
 
+## v9.13.10 - Fast Diagnostics
+- Precarga asincrona PRO antes de mostrar ventana principal; conserva ultimo resultado valido en memoria y al cambiar idioma.
+- Evita repetir consulta al navegar; actualizacion manual y automatica conservadas.
+- Primera lectura depende del hardware; pendiente prueba Windows.
+- Commit: d704e674342447e82c600514dd174059e9d156a4
+
 ## v9.13.10 - Recuperacion de deteccion SMART
 - Restablece inicio del temporizador y comprobacion adaptativa de seleccion; no consulta discos fuera de su pestaña.
 - Pendiente comprobar deteccion en Windows.
