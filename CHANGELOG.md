@@ -1102,6 +1102,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f2bc71481667d33577460bbd1dade601665c3e57 -->
+### **Fix repeated updates: normalize local UTF-8 BOM before Git fingerprint**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+5 / -1)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f2bc71481667d33577460bbd1dade601665c3e57)
+
 <!-- commit:024db222ed9b651087ff895ef72046bb333633ff -->
 ### **Document tray recovery fix**
 
