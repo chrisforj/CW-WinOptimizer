@@ -2270,12 +2270,16 @@ function Build-GUI {
                 </Border>
               </DataTemplate></DataGrid.RowDetailsTemplate>
               <DataGrid.Columns>
-                <DataGridTemplateColumn Width="34"><DataGridTemplateColumn.CellTemplate><DataTemplate>
-                  <Button Tag="CWInline:Toggle" Background="Transparent" BorderThickness="0" Foreground="#D4AF37" ToolTip="Detalles / Details">
+                <DataGridTemplateColumn Header="Programa" SortMemberPath="Name" Width="2*">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                    <Grid Margin="2,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Button Tag="CWInline:Toggle" Width="22" Height="24" Padding="0" Margin="0,0,4,0" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="#D4AF37" ToolTip="Detalles / Details">
                     <Button.Style><Style TargetType="Button"><Setter Property="Content" Value="&#x25BE;"/><Style.Triggers><DataTrigger Binding="{Binding DetailsVisibility, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="Visible"><Setter Property="Content" Value="&#x25B4;"/></DataTrigger></Style.Triggers></Style></Button.Style>
                   </Button>
-                </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                <DataGridTextColumn Header="Programa" Binding="{Binding Name}" Width="2*"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                    </Grid>
+                  </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
                 <DataGridTextColumn Header="Descripcion" Binding="{Binding Description}" Width="2*"/>
                 <DataGridTextColumn Header="Fabricante" Binding="{Binding Publisher}" Width="*"/>
