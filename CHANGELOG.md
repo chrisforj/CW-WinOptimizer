@@ -949,6 +949,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:5bfd6c385920a895d89f45ee51cd9bb05531414f -->
+### **Document date provenance and discovery improvements**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/5bfd6c385920a895d89f45ee51cd9bb05531414f)
+
 <!-- commit:0677df12aaab3dcf807d2db351669ec10914483f -->
 ### **Document inline locator visual redesign**
 
