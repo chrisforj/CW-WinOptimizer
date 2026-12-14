@@ -3695,9 +3695,13 @@ public static class CWNativeNvme {
                     $sha = [Security.Cryptography.SHA1]::Create()
                     try { $actual = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $bytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
                     if ($actual -ne [string]$meta.sha) { throw 'GitHub blob integrity mismatch' }
+                    # Validate original UTF-8 bytes, then add BOM only to the local execution copy for Windows PowerShell 5.1.
+                    $utf8 = New-Object System.Text.UTF8Encoding($false,$true)
+                    $sourceText = $utf8.GetString($bytes).TrimStart([char]0xFEFF)
                     $tokens = $null; $parseErrors = $null
-                    [void][System.Management.Automation.Language.Parser]::ParseFile($tempFile,[ref]$tokens,[ref]$parseErrors)
+                    [void][System.Management.Automation.Language.Parser]::ParseInput($sourceText,[ref]$tokens,[ref]$parseErrors)
                     if ($parseErrors.Count -gt 0) { throw ('PowerShell syntax error: ' + $parseErrors[0].Message) }
+                    [IO.File]::WriteAllText($tempFile,$sourceText,(New-Object System.Text.UTF8Encoding($true)))
                     $env:CW_RUNNING_COMMIT = $targetCommit
                     $args = '-NoProfile -WindowStyle Hidden -File "' + $tempFile + '"'
                     Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $args -WindowStyle Hidden -ErrorAction Stop
