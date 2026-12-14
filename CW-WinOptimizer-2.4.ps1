@@ -1521,6 +1521,26 @@ function Set-CWTheme {
         if (@($flagButtons | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
         if (@($flagVisuals | Where-Object { [object]::ReferenceEquals($_, $control) }).Count -gt 0) { continue }
 
+        if ($control.Name -eq 'ProgramsGrid') {
+            $control.Background = $brushConverter.ConvertFromString($(if ($Dark) {'#191919'} else {'#FFFFFF'}))
+            $control.RowBackground = $control.Background
+            $control.AlternatingRowBackground = $brushConverter.ConvertFromString($(if ($Dark) {'#222222'} else {'#F1F1F1'}))
+            $control.Foreground = $brushConverter.ConvertFromString($fg)
+            $control.BorderBrush = $brushConverter.ConvertFromString($(if ($Dark) {'#393939'} else {'#CCCCCC'}))
+            $control.HorizontalGridLinesBrush = $control.BorderBrush
+            $headerStyle = New-Object System.Windows.Style ([System.Windows.Controls.Primitives.DataGridColumnHeader])
+            $headerStyle.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::BackgroundProperty,$brushConverter.ConvertFromString($(if ($Dark) {'#292929'} else {'#E9E9E9'}))))
+            $headerStyle.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::ForegroundProperty,$brushConverter.ConvertFromString($(if ($Dark) {'#D4AF37'} else {'#705600'}))))
+            $headerStyle.Setters.Add([System.Windows.Setter]::new([System.Windows.Controls.Control]::PaddingProperty,[Windows.Thickness]::new(8,6,8,6)))
+            $control.ColumnHeaderStyle = $headerStyle
+            continue
+        }
+        if ($control.Name -in @('ProgramSearch','BtnScanPrograms','BtnOpenInstalledApps','BtnProgramHistory')) {
+            $control.Background = $brushConverter.ConvertFromString($(if ($Dark) {'#222222'} else {'#FFFFFF'}))
+            $control.Foreground = $brushConverter.ConvertFromString($(if ($Dark -and $control.Name -ne 'ProgramSearch') {'#D4AF37'} else {$fg}))
+            $control.BorderBrush = $brushConverter.ConvertFromString($(if ($Dark) {'#80651D'} else {'#AAAAAA'}))
+            continue
+        }
         if ($control -is [System.Windows.Controls.TextBlock]) {
             $control.Foreground = $brushConverter.ConvertFromString($fg)
         }
@@ -1939,10 +1959,11 @@ function Build-GUI {
               </WrapPanel>
             </StackPanel>
             <DockPanel Grid.Row="1" Margin="0,0,0,10">
-              <Button x:Name="BtnScanPrograms" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"/>
-              <TextBox x:Name="ProgramSearch" Padding="8" ToolTip="Buscar programa"/>
+              <Button x:Name="BtnScanPrograms" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"/>
+              <TextBox x:Name="ProgramSearch" Background="#222222" Foreground="#EEEEEE" BorderBrush="#80651D" Padding="8" ToolTip="Buscar programa"/>
             </DockPanel>
-            <DataGrid x:Name="ProgramsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False">
+            <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" RowHeight="30" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False">
+              <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#292929"/><Setter Property="Foreground" Value="#D4AF37"/><Setter Property="Padding" Value="8,6"/><Setter Property="BorderBrush" Value="#393939"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style></DataGrid.ColumnHeaderStyle>
               <DataGrid.Columns>
                 <DataGridTextColumn Header="Programa" Binding="{Binding Name}" Width="2*"/>
                 <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
@@ -1961,8 +1982,8 @@ function Build-GUI {
               </DataGrid.Columns>
             </DataGrid>
             <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
-              <Button x:Name="BtnOpenInstalledApps" Content="Desinstalar seleccionados" Padding="12,8"/>
-              <Button x:Name="BtnProgramHistory" Content="Historial de desinstalaciones" Padding="12,8" Margin="8,0,0,0"/>
+              <Button x:Name="BtnOpenInstalledApps" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Desinstalar seleccionados" Padding="12,8"/>
+              <Button x:Name="BtnProgramHistory" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Historial de desinstalaciones" Padding="12,8" Margin="8,0,0,0"/>
               <TextBlock x:Name="ProgramsCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </Grid>
