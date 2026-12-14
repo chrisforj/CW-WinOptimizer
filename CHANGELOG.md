@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Update Detection 2.0 (2026-12-14)
+- Compara huella Git del código ejecutado con manifiesto en comprobación manual y automática; no adopta commit remoto como instalado.
+- Commit: 9c195ca4758363dca67a33ba57647e7871242684
+
 ## v9.13.10 - Smart Restart Engine 3.0 (2026-12-14)
 - Confirmación redundante mediante archivo temporal y cierre directo. Prueba Windows pendiente.
 - Commit: 43c7f4b143cdca5117c3b5b98fb381a6bda4de8d
