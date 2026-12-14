@@ -2400,23 +2400,32 @@ function Build-GUI {
             <TextBlock Text="CONFIGURACION DE LA APLICACION" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
             <TextBlock Text="Guarda o recupera tus preferencias de la aplicacion en un archivo JSON. La importacion no ejecuta ni aplica cambios de Windows." TextWrapping="Wrap" Margin="0,0,0,14"/>
             <Border x:Name="CWPerfFrame" Background="#161616" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,14"><StackPanel>
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,8"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE945;" Foreground="#D4AF37" FontSize="19" Margin="0,0,8,0"/><TextBlock x:Name="CWPerfTitle" Tag="CWDebloatDynamic" Text="RENDIMIENTO INTELIGENTE" Foreground="#D4AF37" FontSize="17" FontWeight="Bold"/></StackPanel>
+              <DockPanel Margin="0,0,0,8"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"><Ellipse x:Name="CWPerfLiveDot" Fill="#888888" Width="7" Height="7" Margin="0,0,5,0"/><TextBlock x:Name="CWPerfLive" Tag="CWDebloatDynamic" Text="PAUSA" Foreground="#AAAAAA" FontSize="11"/></StackPanel><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE945;" Foreground="#D4AF37" FontSize="19" Margin="0,0,8,0"/><TextBlock x:Name="CWPerfTitle" Tag="CWDebloatDynamic" Text="RENDIMIENTO INTELIGENTE" Foreground="#D4AF37" FontSize="17" FontWeight="Bold"/></StackPanel></DockPanel>
               <TextBlock x:Name="CWPerfStatus" Tag="CWDebloatDynamic" Text="Smart Performance Engine 2.0" Margin="0,0,0,10"/>
               <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <Border x:Name="CWPerfCpuCard" Background="#222222" CornerRadius="8" Padding="12" Margin="0,0,6,0"><StackPanel>
                   <TextBlock x:Name="CWPerfCpuLabel" Tag="CWDebloatDynamic" Text="CPU de la aplicacion" Foreground="#CCCCCC"/>
                   <TextBlock x:Name="CWPerfMetrics" Tag="CWDebloatDynamic" Text="-- %" Foreground="#4ADE80" FontSize="26" FontWeight="SemiBold" Margin="0,7,0,12"/>
+                  <Viewbox Stretch="Fill" Height="92" Margin="0,2,0,8"><Canvas Width="300" Height="76" ClipToBounds="True" Background="Transparent" x:Name="CWPerfCpuChart"><Line X1="0" X2="300" Y1="12" Y2="12" Stroke="#555555" StrokeThickness="0.8" StrokeDashArray="4,4"/><Line X1="0" X2="300" Y1="38" Y2="38" Stroke="#555555" StrokeThickness="0.8" StrokeDashArray="4,4"/><Line X1="0" X2="300" Y1="64" Y2="64" Stroke="#555555" StrokeThickness="0.8" StrokeDashArray="4,4"/><Polygon x:Name="CWPerfCpuArea" Fill="#184ADE80" StrokeThickness="0"/><Polyline x:Name="CWPerfCpuLine" Stroke="#4ADE80" StrokeThickness="2.1" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox>
                   <TextBlock x:Name="CWPerfCpuAverage" Tag="CWDebloatDynamic" Text="Promedio: --" TextWrapping="Wrap"/>
                   <TextBlock x:Name="CWPerfStats" Tag="CWDebloatDynamic" Text="Min: -- | Max: --" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel></Border>
                 <Border x:Name="CWPerfRamCard" Grid.Column="1" Background="#222222" CornerRadius="8" Padding="12" Margin="6,0,0,0"><StackPanel>
                   <TextBlock x:Name="CWPerfRamLabel" Tag="CWDebloatDynamic" Text="RAM de la aplicacion" Foreground="#CCCCCC"/>
                   <TextBlock x:Name="CWPerfRamValue" Tag="CWDebloatDynamic" Text="-- MB" Foreground="#D4AF37" FontSize="26" FontWeight="SemiBold" Margin="0,7,0,12"/>
+                  <Viewbox Stretch="Fill" Height="92" Margin="0,2,0,8"><Canvas Width="300" Height="76" ClipToBounds="True" Background="Transparent" x:Name="CWPerfRamChart"><Line X1="0" X2="300" Y1="12" Y2="12" Stroke="#555555" StrokeThickness="0.8" StrokeDashArray="4,4"/><Line X1="0" X2="300" Y1="38" Y2="38" Stroke="#555555" StrokeThickness="0.8" StrokeDashArray="4,4"/><Line X1="0" X2="300" Y1="64" Y2="64" Stroke="#555555" StrokeThickness="0.8" StrokeDashArray="4,4"/><Polygon x:Name="CWPerfRamArea" Fill="#18D4AF37" StrokeThickness="0"/><Polyline x:Name="CWPerfRamLine" Stroke="#D4AF37" StrokeThickness="2.1" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox>
                   <TextBlock x:Name="CWPerfRamAverage" Tag="CWDebloatDynamic" Text="Promedio: --" TextWrapping="Wrap"/>
                   <TextBlock x:Name="CWPerfRamStats" Tag="CWDebloatDynamic" Text="Min: -- | Max: --" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel></Border>
               </Grid>
               <Border Height="1" Background="#51462B" Margin="0,17,0,17"/>
+              <Grid Margin="0,0,0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D9;" Foreground="#4ADE80" Margin="0,0,8,0"/><TextBlock x:Name="CWPerfLiveLabel" Tag="CWDebloatDynamic" Text="Monitoreo en tiempo real" FontWeight="SemiBold"/></StackPanel>
+                <TextBlock x:Name="CWPerfLiveState" Tag="CWDebloatDynamic" Grid.Column="1" Text="EN PAUSA" Foreground="#AAAAAA" FontSize="12" HorizontalAlignment="Right"/>
+                <TextBlock x:Name="CWPerfRateLabel" Tag="CWDebloatDynamic" Grid.Row="1" Text="Frecuencia de lectura" Margin="0,0,0,10"/><TextBlock Grid.Row="1" Grid.Column="1" Text="1000 ms" HorizontalAlignment="Right"/>
+                <TextBlock x:Name="CWPerfEngineLabel" Tag="CWDebloatDynamic" Grid.Row="2" Text="Motor adaptativo"/><TextBlock x:Name="CWPerfEngineState" Tag="CWDebloatDynamic" Grid.Row="2" Grid.Column="1" Text="ACTIVO" Foreground="#4ADE80" HorizontalAlignment="Right" FontSize="12"/>
+              </Grid>
+              <Border Height="1" Background="#51462B" Margin="0,13,0,15"/>
               <TextBlock x:Name="CWBenchTitle" Tag="CWDebloatDynamic" Text="SMART BENCHMARK" Foreground="#D4AF37" FontSize="15" FontWeight="SemiBold"/>
               <TextBlock x:Name="CWBenchHelp" Tag="CWDebloatDynamic" TextWrapping="Wrap" Margin="0,7,0,10"/>
               <WrapPanel Margin="0,0,0,7">
@@ -3656,8 +3665,71 @@ public static class CWNativeNvme {
     $script:CWPerfModules = $window.FindName('CWPerfModules')
     # Smart Performance Monitor: bounded live samples and optional 120-second benchmark.
     $script:CWBenchControls = @{}
-    foreach ($name in @('CWPerfFrame','CWPerfCpuCard','CWPerfRamCard','CWPerfCpuLabel','CWPerfRamLabel','CWPerfCpuAverage','CWPerfRamAverage','CWPerfRamValue','CWPerfRamStats','CWPerfStats','CWBenchTitle','CWBenchHelp','CWBenchStart','CWBenchSave','CWBenchProgress','CWBenchStatus','CWBenchComparisonCard','CWBenchOutcome','CWBenchCompare')) { $script:CWBenchControls[$name] = $window.FindName($name) }
+    foreach ($name in @('CWPerfFrame','CWPerfCpuCard','CWPerfRamCard','CWPerfCpuLabel','CWPerfRamLabel','CWPerfCpuAverage','CWPerfRamAverage','CWPerfRamValue','CWPerfRamStats','CWPerfStats','CWBenchTitle','CWBenchHelp','CWBenchStart','CWBenchSave','CWBenchProgress','CWBenchStatus','CWBenchComparisonCard','CWBenchOutcome','CWBenchCompare','CWPerfLiveDot','CWPerfLive','CWPerfLiveLabel','CWPerfLiveState','CWPerfRateLabel','CWPerfEngineLabel','CWPerfEngineState','CWPerfCpuChart','CWPerfRamChart','CWPerfCpuLine','CWPerfRamLine','CWPerfCpuArea','CWPerfRamArea')) { $script:CWBenchControls[$name] = $window.FindName($name) }
     $script:CWPerfSamples = New-Object 'System.Collections.Generic.Queue[object]'
+    $script:CWPerfLiveClock = [Diagnostics.Stopwatch]::StartNew()
+    $script:CWPerfLiveStateKey = ''
+    $script:CWPerfLiveMode = 'paused'
+    function script:Set-CWPerfLiveState([string]$state) {
+        $c = $script:CWBenchControls
+        $en = $script:Language -eq 'en'
+        $script:CWPerfLiveMode = $state
+        $stateKey = "$state|$en|$($script:IsDarkTheme)"
+        if ($script:CWPerfLiveStateKey -ceq $stateKey) { return }
+        $script:CWPerfLiveStateKey = $stateKey
+        $brush = if ($state -eq 'live') {if ($script:IsDarkTheme) {[Windows.Media.Brushes]::LightGreen} else {[Windows.Media.Brushes]::ForestGreen}} else {[Windows.Media.Brushes]::Gray}
+        $c.CWPerfLiveDot.Fill = $brush
+        $c.CWPerfLive.Foreground = $brush
+        $c.CWPerfLiveState.Foreground = $brush
+        $c.CWPerfLive.Text = switch ($state) {'live' {'LIVE'} 'waiting' {if ($en) {'READING'} else {'LEYENDO'}} 'error' {'N/D'} default {if ($en) {'PAUSED'} else {'PAUSA'}}}
+        $c.CWPerfLiveState.Text = switch ($state) {'live' {if ($en) {'ACTIVE'} else {'ACTIVO'}} 'waiting' {if ($en) {'READING'} else {'LEYENDO'}} 'error' {if ($en) {'NO DATA'} else {'SIN DATOS'}} default {if ($en) {'PAUSED'} else {'EN PAUSA'}}}
+    }
+    function script:Update-CWPerfGraph($rows,[string]$metric,[double]$now) {
+        $c = $script:CWBenchControls
+        $line = $c[('CWPerf' + $metric + 'Line')]
+        $area = $c[('CWPerf' + $metric + 'Area')]
+        $chart = $c[('CWPerf' + $metric + 'Chart')]
+        if (-not $rows -or $rows.Count -eq 0) {
+            if ($line.Points.Count -gt 0) { $line.Points = [Windows.Media.PointCollection]::new() }
+            if ($area.Points.Count -gt 0) { $area.Points = [Windows.Media.PointCollection]::new() }
+            $chart.ToolTip = $null
+            return
+        }
+        $property = if ($metric -eq 'Cpu') {'CPU'} else {'RAM'}
+        $lo = [double]::PositiveInfinity
+        $hi = [double]::NegativeInfinity
+        foreach ($row in $rows) {
+            $v = [double]$row.$property
+            if ($v -lt $lo) { $lo = $v }
+            if ($v -gt $hi) { $hi = $v }
+        }
+        if ($metric -eq 'Cpu') {
+            $lo = 0.0
+            $hi = [Math]::Max(0.5,$hi * 1.15)
+        } else {
+            $padding = [Math]::Max(5,($hi - $lo)*0.15)
+            $lo = [Math]::Max(0,$lo - $padding)
+            $hi += $padding
+        }
+        $range = [Math]::Max(0.01,$hi - $lo)
+        $points = [Windows.Media.PointCollection]::new()
+        foreach ($row in $rows) {
+            $x = [Math]::Max(0,[Math]::Min(300,300 * (1 - (($now - [double]$row.At) / 60))))
+            $y = 70 - (64 * (([double]$row.$property - $lo)/$range))
+            $points.Add([Windows.Point]::new($x,$y))
+        }
+        $fill = [Windows.Media.PointCollection]::new()
+        $fill.Add([Windows.Point]::new($points[0].X,76))
+        foreach ($point in $points) { $fill.Add($point) }
+        $fill.Add([Windows.Point]::new($points[$points.Count-1].X,76))
+        $points.Freeze()
+        $fill.Freeze()
+        $line.Points = $points
+        $area.Points = $fill
+        $unit = if ($metric -eq 'Cpu') {'%'} else {'MB'}
+        $caption = if ($script:Language -eq 'en') {'Last 60 seconds | scale'} else {'Ultimos 60 segundos | escala'}
+        $chart.ToolTip = ('{0}: {1:0.00} - {2:0.00} {3}' -f $caption,$lo,$hi,$unit)
+    }
     $script:CWBenchRun = $null
     $script:CWBenchResult = $null
     $script:CWBenchBaseline = $null
@@ -3696,6 +3768,13 @@ public static class CWNativeNvme {
         $c.CWBenchSave.Background = $surface
         $c.CWBenchSave.Foreground = $fg
         foreach ($name in @('CWPerfCpuLabel','CWPerfRamLabel','CWPerfCpuAverage','CWPerfRamAverage','CWPerfStats','CWPerfRamStats','CWBenchHelp','CWBenchStatus','CWBenchCompare')) { $c[$name].Foreground = $fg }
+        $c.CWPerfCpuLine.Stroke = if ($dark) {[Windows.Media.Brushes]::LightGreen} else {[Windows.Media.Brushes]::ForestGreen}
+        $c.CWPerfRamLine.Stroke = $gold
+        $c.CWPerfCpuArea.Fill = $bc.ConvertFromString($(if ($dark) {'#184ADE80'} else {'#18228B22'}))
+        $c.CWPerfRamArea.Fill = $bc.ConvertFromString($(if ($dark) {'#18D4AF37'} else {'#18795B0B'}))
+        $c.CWPerfEngineState.Foreground = if ($dark) {[Windows.Media.Brushes]::LightGreen} else {[Windows.Media.Brushes]::ForestGreen}
+        $script:CWPerfLiveStateKey = ''
+        Set-CWPerfLiveState $script:CWPerfLiveMode
         Update-CWBenchView
     }
     function script:Format-CWBenchResult($result) {
@@ -3749,6 +3828,11 @@ public static class CWNativeNvme {
                 $message += "`n" + ('CPU: {0} | {1:+0.00;-0.00;0.00} pp' -f $labels[[string]$cpuState],$cpuDelta)
                 $message += "`n" + ('RAM: {0} | {1:+0.0;-0.0;0.0} MB' -f $labels[[string]$ramState],$ramDelta)
                 $message += "`n" + $(if ($en) {'Tolerance: 0.05 CPU percentage points / 2 MB RAM.'} else {'Tolerancia: 0,05 puntos de CPU / 2 MB de RAM.'})
+                $baseInterval = if ($base.IntervalMs) {[int]$base.IntervalMs} else {3000}
+                $lastInterval = if ($last.IntervalMs) {[int]$last.IntervalMs} else {3000}
+                if ($baseInterval -ne $lastInterval) {
+                    $message += "`n" + $(if ($en) {'Note: sampling intervals differ; monitor overhead is included.'} else {'Nota: las frecuencias de lectura difieren; se incluye el consumo del monitor.'})
+                }
             } elseif ($last) { $message += "`n" + $(if ($en) {'Different test settings; comparison unavailable.'} else {'Configuracion de prueba diferente; comparacion no disponible.'}) }
             $c.CWBenchCompare.Text = $message
         }
@@ -3791,6 +3875,11 @@ public static class CWNativeNvme {
         $script:CWPerfStatus.Text = 'Smart Performance Engine 2.0'
         $script:CWBenchControls.CWPerfCpuLabel.Text = if ($en) {'Application CPU'} else {'CPU de la aplicacion'}
         $script:CWBenchControls.CWPerfRamLabel.Text = if ($en) {'Application RAM'} else {'RAM de la aplicacion'}
+        $script:CWBenchControls.CWPerfLiveLabel.Text = if ($en) {'Real-time monitoring'} else {'Monitoreo en tiempo real'}
+        $script:CWBenchControls.CWPerfRateLabel.Text = if ($en) {'Sampling interval'} else {'Frecuencia de lectura'}
+        $script:CWBenchControls.CWPerfEngineLabel.Text = if ($en) {'Adaptive engine'} else {'Motor adaptativo'}
+        $script:CWBenchControls.CWPerfEngineState.Text = if ($en) {'ACTIVE'} else {'ACTIVO'}
+        Set-CWPerfLiveState $script:CWPerfLiveMode
         $script:CWPerfModules.Children.Clear()
         $names = if ($en) {@('Smart Cache','Lazy Loading','Fast Diagnostics','Smart Refresh','Adaptive Monitoring','Smart Shutdown')} else {@('Cache inteligente','Carga bajo demanda','Diagnostico rapido','Actualizacion inteligente','Monitoreo adaptativo','Cierre inteligente')}
         for ($i=0; $i -lt $names.Count; $i++) {
@@ -3821,9 +3910,9 @@ public static class CWNativeNvme {
     $script:CWPerfLastCpu = $null
     $script:CWPerfLastAt = [datetime]::UtcNow
     $script:CWPerfTimer = New-Object Windows.Threading.DispatcherTimer
-    $script:CWPerfTimer.Interval = [TimeSpan]::FromSeconds(3)
+    $script:CWPerfTimer.Interval = [TimeSpan]::FromSeconds(1)
     $script:CWPerfTimer.Add_Tick({
-        if ($script:MainWindow.WindowState -eq 'Minimized' -or -not $script:CWPerfMetrics.IsVisible) { $script:CWPerfLastCpu = $null; return }
+        if ($script:MainWindow.WindowState -eq 'Minimized' -or -not $script:CWPerfMetrics.IsVisible) { $script:CWPerfLastCpu = $null; Set-CWPerfLiveState 'paused'; return }
         try {
             $p = [Diagnostics.Process]::GetCurrentProcess()
             try {
@@ -3844,16 +3933,21 @@ public static class CWNativeNvme {
                 $script:CWPerfMetrics.Text = if ($null -ne $cpuSample) { '{0:0.00}%' -f $cpuSample } else {'-- %'}
                 $script:CWBenchControls.CWPerfRamValue.Text = '{0:0.0} MB' -f $ram
                 if ($null -ne $cpuSample) {
-                    $script:CWPerfSamples.Enqueue([pscustomobject]@{CPU=$cpuSample; RAM=$ram})
-                    while ($script:CWPerfSamples.Count -gt 40) { [void]$script:CWPerfSamples.Dequeue() }
-                    $cpuStats = $script:CWPerfSamples.ToArray() | Measure-Object -Property CPU -Average -Minimum -Maximum
-                    $ramStats = $script:CWPerfSamples.ToArray() | Measure-Object -Property RAM -Average -Minimum -Maximum
+                    $sampleAt = $script:CWPerfLiveClock.Elapsed.TotalSeconds
+                    $script:CWPerfSamples.Enqueue([pscustomobject]@{CPU=$cpuSample; RAM=$ram; At=$sampleAt})
+                    while ($script:CWPerfSamples.Count -gt 60 -or ($script:CWPerfSamples.Count -gt 0 -and $sampleAt - $script:CWPerfSamples.Peek().At -gt 60)) { [void]$script:CWPerfSamples.Dequeue() }
+                    $rows = $script:CWPerfSamples.ToArray()
+                    $cpuStats = $rows | Measure-Object -Property CPU -Average -Minimum -Maximum
+                    $ramStats = $rows | Measure-Object -Property RAM -Average -Minimum -Maximum
+                    Update-CWPerfGraph $rows 'Cpu' $sampleAt
+                    Update-CWPerfGraph $rows 'Ram' $sampleAt
+                    Set-CWPerfLiveState 'live'
                     $avgLabel = if ($script:Language -eq 'en') {'Average'} else {'Promedio'}
                     $script:CWBenchControls.CWPerfCpuAverage.Text = ('{0}: {1:0.00}%' -f $avgLabel,$cpuStats.Average)
                     $script:CWBenchControls.CWPerfStats.Text = ('Min: {0:0.00}% | Max: {1:0.00}%' -f $cpuStats.Minimum,$cpuStats.Maximum)
                     $script:CWBenchControls.CWPerfRamAverage.Text = ('{0}: {1:0.0} MB' -f $avgLabel,$ramStats.Average)
                     $script:CWBenchControls.CWPerfRamStats.Text = ('Min: {0:0.0} | Max: {1:0.0} MB' -f $ramStats.Minimum,$ramStats.Maximum)
-                }
+                } else { Set-CWPerfLiveState 'waiting' }
                 if ($script:CWBenchRun) {
                     $test = $script:CWBenchRun
                     if ($test.Theme -ne [bool]$script:IsDarkTheme -or $test.Mode -ne [bool]$script:CWOptimized -or $test.Plan -ne [string]$script:CWVerifiedPlan) { Stop-CWBenchTest }
@@ -3863,7 +3957,7 @@ public static class CWNativeNvme {
                         $seconds = $test.Clock.Elapsed.TotalSeconds
                         if ($seconds -ge 120) {
                             $test.Clock.Stop()
-                            $script:CWBenchResult = [pscustomobject]@{Schema=1; Version=[string]$script:Version; Blob=[string]$script:CWRunningBlob; Date=(Get-Date -Format 'yyyy-MM-dd HH:mm'); Duration=$seconds; Samples=$test.Count; CpuCount=[Environment]::ProcessorCount; Plan=$test.Plan; Mode=$test.Mode; Theme=$test.Theme; CpuAverage=[math]::Round([Math]::Max(0,100*($cpu-$test.CpuStart)/($seconds*[Environment]::ProcessorCount)),4); RamAverage=[math]::Round($test.RamSum/$test.Count,2)}
+                            $script:CWBenchResult = [pscustomobject]@{Schema=1; Version=[string]$script:Version; Blob=[string]$script:CWRunningBlob; Date=(Get-Date -Format 'yyyy-MM-dd HH:mm'); Duration=$seconds; Samples=$test.Count; IntervalMs=1000; CpuCount=[Environment]::ProcessorCount; Plan=$test.Plan; Mode=$test.Mode; Theme=$test.Theme; CpuAverage=[math]::Round([Math]::Max(0,100*($cpu-$test.CpuStart)/($seconds*[Environment]::ProcessorCount)),4); RamAverage=[math]::Round($test.RamSum/$test.Count,2)}
                             $script:CWBenchRun = $null
                             try {
                                 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWBenchLastPath))
@@ -3875,7 +3969,10 @@ public static class CWNativeNvme {
                 }
                 # The engine subtitle stays fixed; only measurements are refreshed.
             } finally { $p.Dispose() }
-        } catch {}
+        } catch {
+            $script:CWPerfLastCpu = $null
+            Set-CWPerfLiveState 'error'
+        }
     })
     $script:CWPerfTimer.Start()
     $window.Add_Closed({ $script:CWPerfTimer.Stop() })
@@ -6813,8 +6910,11 @@ function script:Sync-CWPerformanceEngine {
             $script:CWPerfMetrics.Text = '-- %'
             $script:CWBenchControls.CWPerfRamValue.Text = '-- MB'
             foreach ($name in @('CWPerfCpuAverage','CWPerfRamAverage','CWPerfStats','CWPerfRamStats')) { $script:CWBenchControls[$name].Text = '--' }
+            Update-CWPerfGraph @() 'Cpu' 0
+            Update-CWPerfGraph @() 'Ram' 0
+            Set-CWPerfLiveState 'paused'
         }
-    }
+    } elseif ($script:CWPerfLiveMode -eq 'paused') { Set-CWPerfLiveState 'waiting' }
     Set-CWVisualTimer $script:CWPerfTimer $perfVisible
     Set-CWVisualTimer $script:ClockTimer $visible
     Set-CWVisualTimer $script:ActivityTimer $visible
