@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Update Progress 1.0
+- Descarga y validacion en runspace independiente; porcentaje de bytes descargados y etapas de conexion, descarga, validacion y reinicio mediante DispatcherTimer. Conserva validacion Git y UTF-8.
+- Pruebas de fluidez, cierre y reinicio en Windows pendientes. Descargas rapidas pueden completar entre ticks.
+- Commit: 1e7ec11fabea18622491dc072111308574c641f6
+
 ## v9.13.10 - Smart Update Notification 1.0
 - Popup Black & Gold inferior derecho, animacion Fade, cierre a los 15 segundos con barra de tiempo, botones Ver actualizacion y Mas tarde, ES/EN. Conserva aviso por commit y LED.
 - Sonido opcional no implementado; posicion y animacion pendientes de prueba WPF.
