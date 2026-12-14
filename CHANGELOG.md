@@ -669,6 +669,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8944b2e3f9bf032e61ca84dfca95747f092dfcc6 -->
+### **Document performance LEDs and disk timer suspension**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8944b2e3f9bf032e61ca84dfca95747f092dfcc6)
+
 <!-- commit:31f6b441850617861cc2678b79587b1c9336019f -->
 ### **Document disk visual cache and bilingual performance panel**
 
