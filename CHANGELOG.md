@@ -798,6 +798,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e3b0c6f601c58b83f96b9790ffc963a9e360dea2 -->
+### **docs: record SMART panel reference layout**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e3b0c6f601c58b83f96b9790ffc963a9e360dea2)
+
 <!-- commit:021df31918d078f185d35cb8a67fb96a7e8c4708 -->
 ### **docs: record v9.13.10 SMART refresh toolbar**
 
