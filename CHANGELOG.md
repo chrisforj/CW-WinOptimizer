@@ -1152,6 +1152,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:6d3fb5e6da8cd29b0fed044a73b44ea0bf77397b -->
+### **Document transparent installer icon (EN)**
+
+- `~ CHANGELOG.en.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/6d3fb5e6da8cd29b0fed044a73b44ea0bf77397b)
+
 <!-- commit:4e8b80c3cdedc21264036317550611f522891b29 -->
 ### **Generate transparent gold CW installer and launcher icon (v9.13.10)**
 
