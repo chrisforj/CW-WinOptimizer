@@ -1074,6 +1074,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f29693983bf25d5cdc50cf9f84affda1b4a8e1d1 -->
+### **Document unified gold scrollbars**
+
+- `~ CHANGELOG.en.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f29693983bf25d5cdc50cf9f84affda1b4a8e1d1)
+
 <!-- commit:138abc4e0ea8c209ac2e3d4213144d49966a10bb -->
 ### **Document Smart System Tray**
 
