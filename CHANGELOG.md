@@ -1,4 +1,10 @@
 
+## v9.13.10 - Cuadricula adaptable de discos
+- UniformGrid de dos columnas desde 720 unidades WPF disponibles, una columna por debajo; filas adicionales automaticas.
+- Tarjetas de ancho uniforme, margenes y texto adaptable; conserva LIVE y lectura existente.
+- Pendiente prueba visual Windows.
+- Commit: 4d709ee13ef229afd40b8f690da5ea3db3c0074a
+
 ## v9.13.10 - LIVE nitido
 - Texto LIVE sin sombra ni fondo; LED independiente con mayor contraste y ciclo de un segundo.
 - Pendiente prueba visual Windows.
