@@ -879,6 +879,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:572a271d0e73fc0bab81e82ec4adda0c3417dc7f -->
+### **docs: record automatic language repair**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/572a271d0e73fc0bab81e82ec4adda0c3417dc7f)
+
 <!-- commit:975ba7f45b4c49561af083f18cf4e1df107bdd23 -->
 ### **docs: record smart language detection**
 
