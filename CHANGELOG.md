@@ -1,3 +1,7 @@
+## v9.13.10 - Gestor de Apps
+- Renombra el menu lateral a Gestor de Apps / App Manager y adapta el tooltip bilingue. Conserva las funciones y el titulo interior existentes. Validacion visual en Windows pendiente.
+- Commit: 7581e395315eedd28e2fed83705adfb67f5f70f4
+
 ## v9.13.10 - Menu Programas
 - Acorta el nombre lateral a Programas / Programs y agrega tooltip Black & Gold con el nombre completo en ES/EN. Conserva el ancho del menu. Validacion visual en Windows pendiente.
 - Commit: ed9b94a3d13792631c35db2fb2cd2ca3b9e44d4d
