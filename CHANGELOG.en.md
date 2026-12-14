@@ -1,3 +1,7 @@
+## v9.13.10 - Restart null reference fix (2026-12-14)
+- Avoids null old-window reference using a directly bound Window.Close delegate; validates owner. Windows testing pending.
+- Commit: d6579d4582afd63d875e5137f4237df572e6eed7
+
 ## v9.13.10 - Smart Restart Engine 2.0 (2026-12-14)
 - Authorizes old window closure through a window resource after new instance confirmation; isolates visual indicators and dispatches closure. Windows testing pending.
 - Commit: 71b456f87d9a400338ee592f05a1e64de8bef983
