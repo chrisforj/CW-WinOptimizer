@@ -1,3 +1,8 @@
+## v9.13.10 - Localizador y fechas
+- Reutiliza rutas detectadas por el analizador en el localizador, analiza rutas faltantes aunque existan peso y fecha, conserva rutas válidas y avisa si no se puede abrir una carpeta.
+- Correcciones anteriores de fechas estimadas y Steam: 81e49c13a1b4d01f49e7ea20056b53f1ec3c6779 y dd5614acc9744e41c78cf776f45c630d2f0ed6db.
+- Commit: aba20122a6aea9780f375ed0c7f155a3d4877bda. Validación Windows pendiente.
+
 ## v9.13.10 - Detección de fechas y aplicaciones
 - Fecha con origen bilingüe debajo; estimación mediante creación de carpeta de instalación registrada, sin inventar fechas.
 - Analiza filas sin fecha en segundo plano, añade rutas Steam desde registro y admite complementos registrados con ParentKeyName (excepto componentes ocultos).
