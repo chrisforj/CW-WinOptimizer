@@ -1,4 +1,10 @@
 
+## v9.13.10 - Panel SMART Black & Gold
+- Encabezado DISCOS, subtitulo SMART MONITORING, marco redondeado y separador horizontal.
+- Estado de lectura alineado a la derecha; conserva tarjetas SMART completas y boton animado.
+- Pendiente comprobacion visual en Windows.
+- Commit: 3a4773f5c09f21b3d12f3e46d9bc9cf88946e370
+
 ## v9.13.10 - SMART Refresh animado
 - Boton superior derecho Black & Gold junto a LIVE con LED pulsante independiente.
 - Giro durante lectura manual, confirmacion verde o error durante dos segundos; actualizacion automatica sin animacion del boton.
