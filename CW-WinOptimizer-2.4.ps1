@@ -2912,18 +2912,18 @@ public static class CWNativeNvme {
                 $liveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
                 $liveBadge.FontWeight = 'SemiBold'
                 $glow = New-Object Windows.Media.Effects.DropShadowEffect
-                $glow.Color = [Windows.Media.Colors]::MediumSeaGreen
-                $glow.BlurRadius = 12
+                $glow.Color = [Windows.Media.Color]::FromRgb(57,255,136)
+                $glow.BlurRadius = 16
                 $glow.ShadowDepth = 0
-                $glow.Opacity = 0.8
+                $glow.Opacity = 0.9
                 $liveBadge.Effect = $glow
                 $pulse = New-Object Windows.Media.Animation.DoubleAnimation
                 $pulse.From = 0.35
                 $pulse.To = 1.0
-                $pulse.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(900))
+                $pulse.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(650))
                 $pulse.AutoReverse = $true
                 $pulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-                $glow.BeginAnimation([Windows.Media.Effects.DropShadowEffect]::OpacityProperty,$pulse)
+                $liveBadge.BeginAnimation([Windows.UIElement]::OpacityProperty,$pulse)
                 $liveBadge.Tag = 'CWDebloatDynamic'
                 [Windows.Controls.DockPanel]::SetDock($liveBadge,'Right')
                 [void]$liveHeader.Children.Add($liveBadge)
