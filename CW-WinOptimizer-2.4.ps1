@@ -2400,7 +2400,16 @@ function Build-GUI {
             <Border BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14"><StackPanel>
               <TextBlock x:Name="CWPerfTitle" Text="SMART PERFORMANCE" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
               <TextBlock x:Name="CWPerfStatus" Text="FREE / PRO" Margin="0,6,0,6"/>
-              <TextBlock x:Name="CWPerfMetrics" Text="CPU / RAM" Foreground="#D4AF37"/>
+              <TextBlock x:Name="CWPerfMetrics" Text="CPU / RAM" Foreground="#D4AF37" FontSize="16"/>
+              <TextBlock x:Name="CWPerfStats" Tag="CWDebloatDynamic" TextWrapping="Wrap" Margin="0,7,0,4"/>
+              <Separator Margin="0,8"/>
+              <TextBlock x:Name="CWBenchTitle" Tag="CWDebloatDynamic" Text="SMART BENCHMARK" Foreground="#D4AF37" FontWeight="SemiBold"/>
+              <TextBlock x:Name="CWBenchHelp" Tag="CWDebloatDynamic" TextWrapping="Wrap" Margin="0,5,0,8"/>
+              <WrapPanel Margin="0,0,0,7"><Button x:Name="CWBenchStart" Tag="CWDebloatDynamic" Padding="12,6" Margin="0,0,8,5"/><Button x:Name="CWBenchSave" Tag="CWDebloatDynamic" Padding="12,6" Margin="0,0,8,5" IsEnabled="False"/></WrapPanel>
+              <ProgressBar x:Name="CWBenchProgress" Minimum="0" Maximum="120" Height="5" Foreground="#D4AF37" Margin="0,0,0,6"/>
+              <TextBlock x:Name="CWBenchStatus" Tag="CWDebloatDynamic" TextWrapping="Wrap"/>
+              <TextBlock x:Name="CWBenchCompare" Tag="CWDebloatDynamic" TextWrapping="Wrap" Margin="0,6,0,0"/>
+              <Separator Margin="0,8"/>
               <StackPanel x:Name="CWPerfModules" Margin="0,8,0,0"/>
             </StackPanel></Border>
             <Button x:Name="BtnExportSettings" Content="EXPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left" Margin="0,0,0,10"/>
@@ -3624,6 +3633,88 @@ public static class CWNativeNvme {
     $script:CWPerfStatus = $window.FindName('CWPerfStatus')
     $script:CWPerfTitle = $window.FindName('CWPerfTitle')
     $script:CWPerfModules = $window.FindName('CWPerfModules')
+    # Smart Performance Monitor: bounded live samples and optional 120-second benchmark.
+    $script:CWBenchControls = @{}
+    foreach ($name in @('CWPerfStats','CWBenchTitle','CWBenchHelp','CWBenchStart','CWBenchSave','CWBenchProgress','CWBenchStatus','CWBenchCompare')) { $script:CWBenchControls[$name] = $window.FindName($name) }
+    $script:CWPerfSamples = New-Object 'System.Collections.Generic.Queue[object]'
+    $script:CWBenchRun = $null
+    $script:CWBenchResult = $null
+    $script:CWBenchBaseline = $null
+    $script:CWBenchMessage = 'idle'
+    $script:CWBenchBaselinePath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\performance-baseline.json'
+    try {
+        if ([IO.File]::Exists($script:CWBenchBaselinePath)) {
+            $saved = [IO.File]::ReadAllText($script:CWBenchBaselinePath) | ConvertFrom-Json -ErrorAction Stop
+            if ($saved.Schema -eq 1 -and $saved.CpuAverage -ge 0 -and $saved.RamAverage -gt 0 -and $saved.CpuCount -gt 0 -and $saved.Duration -ge 120 -and $saved.Samples -ge 2) { $script:CWBenchBaseline = $saved }
+        }
+    } catch { Write-Warning ('Performance baseline: ' + $_.Exception.Message) }
+    function script:Format-CWBenchResult($result) {
+        if (-not $result) { return '' }
+        $revision = if ([string]$result.Blob -match '^[a-f0-9]{40}$') { ([string]$result.Blob).Substring(0,8) } else {'N/D'}
+        return ('v{0} / {1} | {2:0.00}% CPU | {3:0.0} MB RAM | {4}' -f $result.Version,$revision,$result.CpuAverage,$result.RamAverage,$result.Date)
+    }
+    function script:Update-CWBenchView {
+        $en = $script:Language -eq 'en'
+        $c = $script:CWBenchControls
+        $c.CWBenchHelp.Text = if ($en) {'120-second test of this process. Keep this settings panel open, do not start other tasks, and use the same conditions for each comparison.'} else {'Prueba de 120 segundos de este proceso. Manten esta pantalla abierta, no inicies otras tareas y repite la prueba en las mismas condiciones.'}
+        $c.CWBenchStart.Content = if ($script:CWBenchRun) {if ($en) {'Cancel test'} else {'Cancelar prueba'}} else {if ($en) {'Start test (120 s)'} else {'Iniciar prueba (120 s)'}}
+        $c.CWBenchSave.Content = if ($en) {'Save result as baseline'} else {'Guardar como referencia'}
+        $c.CWBenchSave.IsEnabled = ($null -ne $script:CWBenchResult -and $null -eq $script:CWBenchRun)
+        if ($script:CWBenchRun) {
+            $elapsed = [Math]::Min(120,$script:CWBenchRun.Clock.Elapsed.TotalSeconds)
+            $c.CWBenchProgress.Value = $elapsed
+            $c.CWBenchStatus.Text = if ($en) {"Measuring: $([math]::Floor($elapsed)) / 120 s"} else {"Midiendo: $([math]::Floor($elapsed)) / 120 s"}
+        } elseif ($script:CWBenchResult) {
+            $c.CWBenchProgress.Value = 120
+            $c.CWBenchStatus.Text = $(if ($en) {'Last result: '} else {'Ultimo resultado: '}) + (Format-CWBenchResult $script:CWBenchResult)
+        } else {
+            $c.CWBenchProgress.Value = 0
+            $c.CWBenchStatus.Text = if ($script:CWBenchMessage -eq 'cancelled') {if ($en) {'Test cancelled. Start again to obtain a valid comparison.'} else {'Prueba cancelada. Inicia otra para obtener una comparacion valida.'}} else {if ($en) {'Ready for test.'} else {'Listo para medir.'}}
+        }
+        $base = $script:CWBenchBaseline
+        $last = $script:CWBenchResult
+        if (-not $base) {
+            $c.CWBenchCompare.Text = if ($en) {'No saved baseline. Complete a test and save it before the next update.'} else {'Sin referencia guardada. Completa una prueba y guardala antes de la proxima actualizacion.'}
+        } else {
+            $message = $(if ($en) {'Baseline: '} else {'Referencia: '}) + (Format-CWBenchResult $base)
+            if ($last -and $base.CpuCount -eq $last.CpuCount -and $base.Plan -eq $last.Plan -and $base.Mode -eq $last.Mode -and $base.Theme -eq $last.Theme) {
+                $cpuDelta = $last.CpuAverage - $base.CpuAverage
+                $ramDelta = $last.RamAverage - $base.RamAverage
+                $message += "`n" + $(if ($en) {'Difference (negative = lower usage): '} else {'Diferencia (negativo = menor consumo): '}) + ('CPU {0:+0.00;-0.00;0.00} pp | RAM {1:+0.0;-0.0;0.0} MB' -f $cpuDelta,$ramDelta)
+            } elseif ($last) { $message += "`n" + $(if ($en) {'Different test settings; comparison unavailable.'} else {'Configuracion de prueba diferente; comparacion no disponible.'}) }
+            $c.CWBenchCompare.Text = $message
+        }
+    }
+    function script:Stop-CWBenchTest {
+        if (-not $script:CWBenchRun) { return }
+        $script:CWBenchRun.Clock.Stop()
+        $script:CWBenchRun = $null
+        $script:CWBenchMessage = 'cancelled'
+        Update-CWBenchView
+    }
+    $script:CWBenchControls.CWBenchStart.Add_Click({
+        if ($script:CWBenchRun) { Stop-CWBenchTest; return }
+        $p = [Diagnostics.Process]::GetCurrentProcess()
+        try {
+            $ram = $p.WorkingSet64 / 1MB
+            $script:CWBenchResult = $null
+            $script:CWBenchRun = @{ Clock=[Diagnostics.Stopwatch]::StartNew(); CpuStart=$p.TotalProcessorTime.TotalSeconds; RamSum=$ram; Count=1; Theme=[bool]$script:IsDarkTheme; Mode=[bool]$script:CWOptimized; Plan=[string]$script:CWVerifiedPlan }
+            Update-CWBenchView
+        } finally { $p.Dispose() }
+    })
+    $script:CWBenchControls.CWBenchSave.Add_Click({
+        if (-not $script:CWBenchResult -or $script:CWBenchRun) { return }
+        if ($script:CWBenchBaseline) {
+            $question = if ($script:Language -eq 'en') {'Replace the saved comparison baseline?'} else {'Reemplazar la referencia guardada?'}
+            if ([Windows.MessageBox]::Show($script:MainWindow,$question,'Smart Benchmark','YesNo','Question') -ne 'Yes') { return }
+        }
+        try {
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWBenchBaselinePath))
+            [IO.File]::WriteAllText($script:CWBenchBaselinePath,($script:CWBenchResult | ConvertTo-Json -Compress -Depth 3))
+            $script:CWBenchBaseline = $script:CWBenchResult
+            Update-CWBenchView
+        } catch { [void][Windows.MessageBox]::Show($script:MainWindow,$_.Exception.Message,'Smart Benchmark','OK','Warning') }
+    })
     function script:Update-CWPerfLanguage {
         $en = $script:Language -eq 'en'
         $script:CWPerfTitle.Text = if ($en) {'SMART PERFORMANCE'} else {'RENDIMIENTO INTELIGENTE'}
@@ -3651,6 +3742,7 @@ public static class CWNativeNvme {
             [void]$row.Children.Add($label)
             [void]$script:CWPerfModules.Children.Add($row)
         }
+        Update-CWBenchView
     }
     Update-CWPerfLanguage
     $script:CWPerfLastCpu = $null
@@ -3666,13 +3758,40 @@ public static class CWNativeNvme {
                 $cpu = $p.TotalProcessorTime.TotalSeconds
                 $ram = [math]::Round($p.WorkingSet64 / 1MB,1)
                 $usage = '--'
+                $cpuSample = $null
                 if ($null -ne $script:CWPerfLastCpu) {
                     $elapsed = ($now - $script:CWPerfLastAt).TotalSeconds
-                    if ($elapsed -gt 0) { $usage = [math]::Round(100 * ($cpu - $script:CWPerfLastCpu) / ($elapsed * [Environment]::ProcessorCount),1) }
+                    if ($elapsed -gt 0) {
+                        $cpuSample = [Math]::Max(0,[Math]::Min(100,100 * ($cpu - $script:CWPerfLastCpu) / ($elapsed * [Environment]::ProcessorCount)))
+                        $usage = [math]::Round($cpuSample,2)
+                    }
                 }
                 $script:CWPerfLastCpu = $cpu
                 $script:CWPerfLastAt = $now
                 $script:CWPerfMetrics.Text = "CPU: $usage% | RAM: $ram MB"
+                if ($null -ne $cpuSample) {
+                    $script:CWPerfSamples.Enqueue([pscustomobject]@{CPU=$cpuSample; RAM=$ram})
+                    while ($script:CWPerfSamples.Count -gt 40) { [void]$script:CWPerfSamples.Dequeue() }
+                    $cpuStats = $script:CWPerfSamples.ToArray() | Measure-Object -Property CPU -Average -Minimum -Maximum
+                    $ramStats = $script:CWPerfSamples.ToArray() | Measure-Object -Property RAM -Average -Minimum -Maximum
+                    $label = if ($script:Language -eq 'en') {'Recent samples: average / min / max'} else {'Lecturas recientes: promedio / min / max'}
+                    $script:CWBenchControls.CWPerfStats.Text = "$label ($($script:CWPerfSamples.Count))`n" + ('CPU: {0:0.00}% / {1:0.00}% / {2:0.00}%    RAM: {3:0.0} / {4:0.0} / {5:0.0} MB' -f $cpuStats.Average,$cpuStats.Minimum,$cpuStats.Maximum,$ramStats.Average,$ramStats.Minimum,$ramStats.Maximum)
+                }
+                if ($script:CWBenchRun) {
+                    $test = $script:CWBenchRun
+                    if ($test.Theme -ne [bool]$script:IsDarkTheme -or $test.Mode -ne [bool]$script:CWOptimized -or $test.Plan -ne [string]$script:CWVerifiedPlan) { Stop-CWBenchTest }
+                    else {
+                        $test.RamSum += $ram
+                        $test.Count++
+                        $seconds = $test.Clock.Elapsed.TotalSeconds
+                        if ($seconds -ge 120) {
+                            $test.Clock.Stop()
+                            $script:CWBenchResult = [pscustomobject]@{Schema=1; Version=[string]$script:Version; Blob=[string]$script:CWRunningBlob; Date=(Get-Date -Format 'yyyy-MM-dd HH:mm'); Duration=$seconds; Samples=$test.Count; CpuCount=[Environment]::ProcessorCount; Plan=$test.Plan; Mode=$test.Mode; Theme=$test.Theme; CpuAverage=[math]::Round([Math]::Max(0,100*($cpu-$test.CpuStart)/($seconds*[Environment]::ProcessorCount)),4); RamAverage=[math]::Round($test.RamSum/$test.Count,2)}
+                            $script:CWBenchRun = $null
+                        }
+                        Update-CWBenchView
+                    }
+                }
                 $script:CWPerfStatus.Text = if ($script:Language -eq 'en') {'Automatic | FREE / PRO | Adaptive refresh'} else {'Automatico | FREE / PRO | Actualizacion adaptativa'}
             } finally { $p.Dispose() }
         } catch {}
@@ -6605,7 +6724,12 @@ function script:Sync-CWPerformanceEngine {
     Set-CWVisualTimer $script:CpuLoadTimer $dashboard
     Set-CWVisualTimer $script:CWDisksAuto ($visible -and $script:CWDisksTab -and $script:CWDisksTab.IsSelected)
     $perfVisible = $visible -and $script:CWPerfMetrics -and $script:CWPerfMetrics.IsVisible
-    if (-not $perfVisible) { $script:CWPerfLastCpu = $null }
+    if (-not $perfVisible) {
+        $script:CWPerfLastCpu = $null
+        if ($script:CWBenchRun) { Stop-CWBenchTest }
+        if ($script:CWPerfSamples) { $script:CWPerfSamples.Clear() }
+        if ($script:CWBenchControls) { $script:CWBenchControls.CWPerfStats.Text = '' }
+    }
     Set-CWVisualTimer $script:CWPerfTimer $perfVisible
     Set-CWVisualTimer $script:ClockTimer $visible
     Set-CWVisualTimer $script:ActivityTimer $visible
