@@ -1094,6 +1094,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:145ce473a4fefb7829cc3cab43d682b6ff211a27 -->
+### **Document Smart Restart Engine 3.0**
+
+- `~ CHANGELOG.en.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/145ce473a4fefb7829cc3cab43d682b6ff211a27)
+
 <!-- commit:3a375060e4219b1d308f3774c96ae6f816f694d0 -->
 ### **Publish restart null fix**
 
