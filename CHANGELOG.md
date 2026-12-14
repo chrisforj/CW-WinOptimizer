@@ -1157,6 +1157,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:b5aab0499ffc9d60a5ecc0e94e437476a67b68da -->
+### **Document window visual identity (EN)**
+
+- `~ CHANGELOG.en.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/b5aab0499ffc9d60a5ecc0e94e437476a67b68da)
+
 <!-- commit:4226e3c235a7ccd7abf77962e356723296b58189 -->
 ### **Document Setup IconFix (EN)**
 
