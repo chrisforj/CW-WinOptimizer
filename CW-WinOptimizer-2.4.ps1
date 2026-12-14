@@ -2252,7 +2252,7 @@ function Build-GUI {
               <Button x:Name="BtnScanPrograms" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
               <TextBox x:Name="ProgramSearch" Background="#222222" Foreground="#EEEEEE" BorderBrush="#80651D" Padding="8" ToolTip="Buscar Programa..."><TextBox.Template><ControlTemplate TargetType="TextBox"><Border CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><Grid><ScrollViewer x:Name="PART_ContentHost"/><TextBlock x:Name="SearchHint" Text="{TemplateBinding ToolTip}" Foreground="#888888" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="SearchHint" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></TextBox.Template></TextBox>
             </DockPanel>
-            <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" RowHeight="30" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False" RowDetailsVisibilityMode="Collapsed">
+            <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" RowHeight="Auto" MinRowHeight="30" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False" RowDetailsVisibilityMode="VisibleWhenSelected" EnableRowVirtualization="False">
               <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#292929"/><Setter Property="Foreground" Value="#D4AF37"/><Setter Property="Padding" Value="8,6"/><Setter Property="BorderBrush" Value="#393939"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style></DataGrid.ColumnHeaderStyle>
               <DataGrid.RowDetailsTemplate><DataTemplate>
                 <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="6" Padding="10" Margin="8,3">
@@ -4218,9 +4218,11 @@ public static class CWNativeNvme {
     $script:CWManualPathFile=Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-paths.json'
     try { if (Test-Path -LiteralPath $script:CWManualPathFile) { foreach ($prop in (Get-Content -LiteralPath $script:CWManualPathFile -Raw | ConvertFrom-Json).PSObject.Properties) { $script:CWManualPaths[$prop.Name]=[string]$prop.Value } } } catch {}
     $script:ProgramsGrid.Add_SelectionChanged({ Update-CWPathPanel })
+    $script:ProgramsGrid.RowDetailsVisibilityMode=[System.Windows.Controls.DataGridRowDetailsVisibilityMode]::Collapsed
     $script:ProgramsGrid.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,[System.Windows.RoutedEventHandler]{
         param($sender,$e)
-        $button=$e.OriginalSource
+        $button=$e.Source
+        if (-not ($button -is [System.Windows.Controls.Button])) { $button=$e.OriginalSource }
         if (-not ($button -is [System.Windows.Controls.Button])) { return }
         $tag=[string]$button.Tag
         if ($tag -notlike 'CWInline:*') { return }
@@ -4234,7 +4236,10 @@ public static class CWNativeNvme {
                 $other=$sender.ItemContainerGenerator.ContainerFromItem($item)
                 if ($other) { $other.DetailsVisibility='Collapsed' }
             }
-            if ($opening) { $container.DetailsVisibility='Visible' }
+            if ($opening) { $container.DetailsVisibility=[System.Windows.Visibility]::Visible }
+            $container.InvalidateMeasure()
+            $sender.InvalidateMeasure()
+            $sender.UpdateLayout()
             $e.Handled=$true
             return
         }
@@ -4247,7 +4252,7 @@ public static class CWNativeNvme {
             $sender.Items.Refresh()
         }
         $e.Handled=$true
-    })
+    },$true)
     $window.FindName('CWPathCopy').Add_Click({
         $row=$script:ProgramsGrid.SelectedItem
         if ($row -and $script:ProgramsGrid.SelectedItems.Count -eq 1 -and $row.InstallLocation) { try { [System.Windows.Clipboard]::SetText([string]$row.InstallLocation) } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) } }
