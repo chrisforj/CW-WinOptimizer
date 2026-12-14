@@ -1,3 +1,7 @@
+## v9.13.10 - Restart null reference fix (2026-12-14)
+- Evita referencia NULL al cerrar instancia anterior mediante delegado enlazado directamente a Window.Close; valida propietario. Prueba Windows pendiente.
+- Commit: d6579d4582afd63d875e5137f4237df572e6eed7
+
 ## v9.13.10 - Smart Restart Engine 2.0 (2026-12-14)
 - Autoriza cierre por recurso de la ventana anterior tras confirmar nueva instancia; desacopla indicadores visuales del cierre y lo encola en Dispatcher. Prueba Windows pendiente.
 - Commit: 71b456f87d9a400338ee592f05a1e64de8bef983
