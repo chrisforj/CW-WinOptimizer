@@ -1,4 +1,5 @@
 ## v9.13.20 - CW Security Hardening 1.0 (revision, no publicado)
+- CW Secure Package Validator 1.0: CI de revision calcula SHA-256 y exige firmas Authenticode validas del editor fijado; incluye validador de ZIP candidato sin ejecutar ni publicar su contenido. Pendientes certificado, paquete candidato y pruebas de Windows. Commits f1c04b19decb500329d8a73c7f263f958ccd1c34, e47fcb796520253ffbbb0d7fc80dca506e34d3cf, cd984cdada4823673fb189d7e9889064c64dd223.
 - Smart Integrity Check: manifiesto SHA-256 de los cuatro archivos de compilacion, marcado como no aprobado para distribucion. Commit fe23fbffe7f073c746608cb9879c25ac3d9a3366. Pendiente prueba en Windows.
 - Retira la ejecucion remota directa y la elevacion automatica del script.
 - Bloquea la carga de bibliotecas externas de sensores sin verificar; puede reducir lecturas disponibles.
