@@ -1179,6 +1179,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:efb6e4cd4845cff2abc1858d3ccbe096cd9b90ad -->
+### **Improve CPU temperature selection and diagnose missing PawnIO dependency**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+53 / -8)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/efb6e4cd4845cff2abc1858d3ccbe096cd9b90ad)
+
 <!-- commit:7ff920d44fbef27262f91399d6a9a21fdb2fc110 -->
 ### **Document early restart diagnostics (v9.13.10)**
 
