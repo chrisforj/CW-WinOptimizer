@@ -1,3 +1,7 @@
+## v9.13.10 - Correccion idioma automatico
+- Separa idioma de formato regional y traduce controles logicos de pestanas; evita modificar texto de entrada. Validacion Windows pendiente.
+- Commit: eeb821128e0269d3f7d10e1e04ada15f4a6a5db9
+
 ## v9.13.10 - Smart Language Detection
 - Prioriza idioma de visualizacion y preferencias de usuario; muestra idioma detectado y fuente en menu automatico. Prueba Windows pendiente.
 - Commit: ee9e68be97c9dffecc93d37effc4a6426d71f810
