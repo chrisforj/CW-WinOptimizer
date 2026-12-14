@@ -1123,6 +1123,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:48f54763e9b23d53d1dc413c942dec5fc241719e -->
+### **Document Smart System Tray 2.1 window state fix (EN)**
+
+- `~ CHANGELOG.en.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/48f54763e9b23d53d1dc413c942dec5fc241719e)
+
 <!-- commit:d42c43780f913755d8f29ff32c2d33dd98403472 -->
 ### **Publish Smart System Tray 2.0**
 
