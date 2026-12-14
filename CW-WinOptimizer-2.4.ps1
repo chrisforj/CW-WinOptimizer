@@ -4602,6 +4602,8 @@ try {
             if ($cp -lt ($cwWidth*($cwHeight-1))) { $cwQueue.Enqueue($cp+$cwWidth) }
         }
         $cwLogo.Source = [Windows.Media.Imaging.BitmapSource]::Create($cwWidth,$cwHeight,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,$cwPixels,$cwStride)
+        $script:CWTransparentLogo = $cwLogo.Source
+        $script:CWTransparentLogo.Freeze()
         # Mask the moving highlight to the gold pixels of the original logo.
         $cwMaskPixels = New-Object byte[] ($cwStride*$cwHeight)
         for ($m=0; $m -lt $cwPixels.Length; $m+=4) {
@@ -5039,7 +5041,7 @@ if ($cwAccountButton) {
             $cwRemoteEnded = $false
             try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout?scope=local') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null; $cwRemoteEnded = $true } catch { Write-Warning 'Remote logout unavailable; local session removed.' }
             $script:Token = $null
-            Show-CWBye -Owner $window -Detail $(if ($cwRemoteEnded) {'Hasta pronto!'} else {'No se pudo confirmar el cierre remoto.'}) -Logo $cwDialog.FindName('AccountLogo').Source
+            Show-CWBye -Owner $window -Detail $(if ($cwRemoteEnded) {'Hasta pronto!'} else {'No se pudo confirmar el cierre remoto.'}) -Logo ($cwDialog.FindName('AccountLogo').Source)
             $script:CWExitApproved = $true
             $window.Close()
         }
@@ -5053,21 +5055,22 @@ function script:Show-CWBye {
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="440" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
 <Border Background="#111111" BorderBrush="#806735" BorderThickness="1" CornerRadius="14" Padding="26">
 <StackPanel>
-<Image x:Name="ByeLogo" Width="72" Height="72" Stretch="Uniform" Margin="0,0,0,8"/>
+<Image x:Name="ByeLogo" Width="72" Height="72" Stretch="Uniform" Margin="0,0,0,8"><Image.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="18" ShadowDepth="0" Opacity="0.55"/></Image.Effect></Image>
 <TextBlock Text="CW TECH" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center"><TextBlock.Foreground><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A47B2E" Offset="0"/><GradientStop Color="#FFF0B2" Offset="0.5"/><GradientStop Color="#A47B2E" Offset="1"/></LinearGradientBrush></TextBlock.Foreground></TextBlock>
 <TextBlock Text="W I N O P T I M I Z E R" Foreground="#C9AA65" FontSize="10" HorizontalAlignment="Center" Margin="0,4,0,20"/>
 <TextBlock Text="&#x2713;" Foreground="#D4AF37" FontSize="34" HorizontalAlignment="Center"/>
 <TextBlock x:Name="ByeStatus" Foreground="#EEEEEE" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,8"/>
 <TextBlock x:Name="ByeDetail" Foreground="#AAAAAA" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,14"/>
 <ProgressBar x:Name="ByeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#333333" BorderThickness="0"/>
-<TextBlock Text="Gracias por utilizar CW-WinOptimizer" Foreground="#C7A85E" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+<TextBlock x:Name="ByeThanks" Foreground="#C7A85E" HorizontalAlignment="Center" Margin="0,18,0,0"/>
 </StackPanel></Border></Window>
 '@
                 $cwBye = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwByeXaml))
                 $cwBye.Owner = $Owner
                 $cwBye.FindName('ByeStatus').Text = $(if ($script:Language -eq 'en') {'Thank you for using CW TECH'} else {'Gracias por utilizar CW TECH'})
                 $cwBye.FindName('ByeDetail').Text = $Detail
-                try { $cwBye.FindName('ByeLogo').Source = $Logo } catch {}
+                $cwBye.FindName('ByeThanks').Text = if ($script:Language -eq 'en') {'Thank you for using CW-WinOptimizer'} else {'Gracias por utilizar CW-WinOptimizer'}
+                try { $cwBye.FindName('ByeLogo').Source = $script:CWTransparentLogo; if (-not $script:CWTransparentLogo) { $cwBye.FindName('ByeLogo').Visibility = 'Collapsed' } } catch {}
                 $cwByeProgress = $cwBye.FindName('ByeProgress')
                 $cwByeAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
                 $cwByeAnimation.From = 0
@@ -5127,7 +5130,10 @@ $window.Add_Closing({
         $script:CWExitWindow = $sender
         [void]$sender.Dispatcher.BeginInvoke([Action]{
             $logo = $null
-            try { if (Test-Path -LiteralPath $script:LogoPath) { $logo = [Windows.Media.Imaging.BitmapImage]::new([Uri]$script:LogoPath) } } catch {}
+            $logo = $script:CWTransparentLogo
+            if ($script:CWDisksAuto) { $script:CWDisksAuto.Stop() }
+            if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
+            if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
             Show-CWBye -Owner $script:CWExitWindow -Detail $(if ($script:Language -eq 'en') {'See you soon!'} else {'Hasta pronto!'}) -Logo $logo
             $script:CWExitWindow.Close()
         })
