@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Update Restart (2026-12-14)
+- Espera confirmacion de ventana nueva renderizada mediante evento de Windows antes de cerrar la anterior, sin dialogo de despedida.
+- Si falla o no confirma en cinco minutos, conserva la anterior. Requiere que ambas revisiones admitan el protocolo. Pruebas WPF pendientes.
+- Commit: 5937de6ac5510adfc03514ea84caa4da15d5ef88
+
 ## v9.13.10 - Smart Bilingual Changelog (2026-12-14)
 - Selecciona el historial ES/EN al abrir Update Center. Archivo ingles con novedades recientes; historial anterior permanece en espanol. Prueba WPF pendiente.
 - Commit: 8d9f9ebbdc7174d697e3c3e20542cc496802c3e7
