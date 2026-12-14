@@ -692,6 +692,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:a588ba79b81565e2c38b134a6113933986ca6499 -->
+### **Document stable Debloat inventory counts**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/a588ba79b81565e2c38b134a6113933986ca6499)
+
 <!-- commit:d39a2ac056a7db5cd430e74db07f94cddd3a50ed -->
 ### **Document diagnostic preload and cache**
 
