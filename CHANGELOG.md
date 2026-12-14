@@ -1,3 +1,9 @@
+## v9.13.12 - Smart Sensor Engine 2.0 (2026-12-14)
+- Agrega consultas de solo lectura a WMI/ACPI en segundo plano, sondas Win32 con identificacion explicita CPU y proveedor AIDA64 WMI solo si ya esta activo; conserva sensores LibreHardwareMonitor/OpenHardwareMonitor existentes.
+- Elimina solicitud y boton de instalacion de PawnIO. No instala controladores. Identifica fuente de lectura y separa zonas termicas de temperaturas CPU, sin valores inventados. La disponibilidad depende del hardware y sus proveedores.
+- Actualiza version visible, bandeja y Setup. Verificacion fisica en equipos afectados pendiente.
+- Commit: 7d21f0b10326af9a206e88ae75775a0e69af4267
+
 ## v9.13.11 - CPU Sensor Driver Setup (2026-12-14)
 - Agrega boton Instalar controlador CPU en el panel de temperatura cuando falta la dependencia, con confirmacion explicita y WinGet interactivo (namazso.PawnIO); sitio oficial como alternativa sin WinGet.
 - Detecta PawnIO en ambas vistas del registro, sin exigir que LibreHardwareMonitor este abierto. Reiniciar CW-WinOptimizer despues de instalar el controlador. No cambia protecciones de Windows.
