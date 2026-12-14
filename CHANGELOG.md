@@ -1185,6 +1185,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e531cfd1d021d1cab07d77df3bf40bdf03ad9b14 -->
+### **Document CPU sensor compatibility and PawnIO diagnostics**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e531cfd1d021d1cab07d77df3bf40bdf03ad9b14)
+
 <!-- commit:efb6e4cd4845cff2abc1858d3ccbe096cd9b90ad -->
 ### **Improve CPU temperature selection and diagnose missing PawnIO dependency**
 
