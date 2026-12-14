@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Universal Detection Engine 1.1
+- Steam: estima archivos del cliente excluyendo juegos, datos de usuario y cachés; conserva resultados parciales identificados ante errores o límites.
+- Clasifica Microsoft Windows Application Compatibility Fix Database como componente del sistema cuando no hay tamaño registrado, sin inventar fecha.
+- Actualiza título ES/EN. Reconstrucción previa del script: 95a70aa6e14420ed33261b956b703beb7f470ec7.
+- Commit: e9cb47ab51b91947bc092c035c52dae502eefd5b. Validación PowerShell/Windows pendiente.
+
 ## v9.13.10 - Smart Universal Detection Engine 1.0
 - Amplía búsqueda por nombre exacto en carpetas de aplicaciones de unidades detectadas y variables de entorno del usuario; agrega registro HKCU WOW6432Node.
 - Conserva análisis en segundo plano y traducción del título. Microsoft Store y complementos no registrados pendientes; pruebas Windows 10/11 pendientes.
