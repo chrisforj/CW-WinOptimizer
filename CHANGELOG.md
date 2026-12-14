@@ -985,6 +985,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:31dc0823b81e214e72b7b2300bfb26674460f4ac -->
+### **Document Gold LED scrolling**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/31dc0823b81e214e72b7b2300bfb26674460f4ac)
+
 <!-- commit:c7b82a87fc09c082cd6d98656b0dda441fcc79f5 -->
 ### **Document expanded icon detection**
 
