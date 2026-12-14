@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Update Engine / Restart Compatibility (2026-12-14)
+- Conserva la referencia a la ventana anterior durante el cierre del dialogo; captura idioma y host antes del callback y usa la ruta de Windows PowerShell del sistema.
+- Informa cuando la nueva instancia requiere iniciar sesion, registra fases y codigo de salida en Updates/restart-status.log, sin credenciales; presenta error traducido y boton Cerrar.
+- Conserva confirmacion de ventana, integridad y reemplazo atomico; no modifica autenticacion ni politica de ejecucion. Prueba interactiva en otro Windows pendiente; requiere nuevo Setup si el actualizador antiguo no consigue reiniciar. Canal Beta permanece separado.
+- Commit: 8d305f7d53ad71a1fce7aab5acdcf58838db6ae5
+
 ## v9.13.10 - Windows Language / Startup Compatibility Fix (2026-12-14)
 - Corrige NullArray en Get-CWWindowsLanguage al iniciar en equipos con preferencias regionales nulas o multiples; procesa etiquetas individuales y usa una coincidencia Regex explicita sin depender de $Matches.
 - Conserva idioma manual, fallback en ingles, autenticacion, CAPTCHA y licencias. Prueba interactiva de login en otro equipo Windows pendiente; Beta Setup requiere nueva compilacion; canal estable permanece separado.
