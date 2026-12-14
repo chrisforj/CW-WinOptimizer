@@ -1114,6 +1114,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f1cb29472c35d82d6c76d9c543586e78a5171843 -->
+### **Document Gold Live tray icon**
+
+- `~ CHANGELOG.en.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f1cb29472c35d82d6c76d9c543586e78a5171843)
+
 <!-- commit:4e4f5fc4ecb07656fa2f739df3f6261eb77f7f62 -->
 ### **Document restart dialog fix**
 
