@@ -703,6 +703,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:85548995f2a9a2174ccfe26e9e8e9c65d8bbbeaf -->
+### **Document Smart Shutdown worker cancellation**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/85548995f2a9a2174ccfe26e9e8e9c65d8bbbeaf)
+
 <!-- commit:f1ff33a2b37853f6f900a223058dbb96fe6a6d02 -->
 ### **Document disk localization and shutdown timer changes**
 
