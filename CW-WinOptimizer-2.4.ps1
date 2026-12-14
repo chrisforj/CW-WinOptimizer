@@ -3640,24 +3640,35 @@ public static class CWNativeNvme {
                 $offer = $false
             }
             [xml]$updateXaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer Update" Width="460" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="#141414" Foreground="#F4F4F4" FontFamily="Segoe UI">
-  <Border BorderBrush="#80651D" BorderThickness="1" Padding="24">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer Update" Width="480" SizeToContent="Height" ResizeMode="NoResize" WindowStyle="None" AllowsTransparency="True" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="Transparent" Foreground="#F4F4F4" FontFamily="Segoe UI">
+  <Window.Resources>
+    <Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="16,10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FFE08A"/><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+  </Window.Resources>
+  <Border Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="16" Padding="24">
     <StackPanel>
-      <TextBlock Text="CW-WinOptimizer  /  UPDATE" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/>
-      <Separator Background="#80651D" Margin="0,14,0,18"/>
-      <TextBlock x:Name="UpdateHeadline" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <TextBlock x:Name="UpdateDetail" Foreground="#C8C8C8" TextWrapping="Wrap" Margin="0,8,0,18"/>
-      <Border Background="#202020" CornerRadius="6" Padding="14">
+      <DockPanel x:Name="UpdateHeader" LastChildFill="True">
+        <Button x:Name="UpdateX" DockPanel.Dock="Right" Content="&#x2715;" Background="#151515" Foreground="#AAAAAA" BorderBrush="Transparent" Padding="8,4"/>
+        <StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="19"/><TextBlock Text="SMART UPDATE ENGINE 2.0" Foreground="#AAAAAA" FontSize="11"/></StackPanel>
+      </DockPanel>
+      <Separator Background="#453B23" Margin="0,14,0,18"/>
+      <Border x:Name="UpdateIconBorder" Width="76" Height="76" CornerRadius="38" Background="#24271F" BorderBrush="#80651D" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,14"><TextBlock x:Name="UpdateIcon" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      <TextBlock x:Name="UpdateHeadline" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
+      <TextBlock x:Name="UpdateDetail" Foreground="#C8C8C8" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,18"/>
+      <Border Background="#202020" CornerRadius="10" Padding="16">
         <StackPanel>
-          <TextBlock x:Name="InstalledLabel" Margin="0,0,0,6"/>
-          <TextBlock x:Name="LatestLabel"/>
-          <TextBlock Text="GitHub / main" Foreground="#D4AF37" Margin="0,10,0,0"/>
+          <TextBlock x:Name="InstalledLabel" Margin="0,0,0,8"/>
+          <Separator Background="#333333"/>
+          <TextBlock Text="GitHub / main" Foreground="#D4AF37" Margin="0,8"/>
+          <Separator Background="#333333"/>
+          <TextBlock x:Name="LatestLabel" Margin="0,8"/>
+          <Separator Background="#333333"/>
+          <TextBlock x:Name="UpdateState" Margin="0,8,0,0"/>
         </StackPanel>
       </Border>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-        <Button x:Name="OpenRelease" Background="#D4AF37" Foreground="#141414" BorderBrush="#D4AF37" Padding="14,8" Margin="0,0,8,0"/>
-        <Button x:Name="CloseUpdate" Background="#292929" Foreground="#F4F4F4" BorderBrush="#80651D" Padding="14,8" IsCancel="True"/>
-      </StackPanel>
+      <ProgressBar x:Name="UpdateProgress" Height="7" Margin="0,16,0,0" Foreground="#D4AF37" Background="#333333" Visibility="Collapsed" IsIndeterminate="True"/>
+      <Button x:Name="OpenRelease" Background="#D4AF37" Foreground="#141414" BorderBrush="#D4AF37" FontWeight="SemiBold" Margin="0,20,0,0"/>
+      <Button x:Name="CloseUpdate" Background="#292929" Foreground="#F4F4F4" BorderBrush="#80651D" Margin="0,8,0,0" IsCancel="True"/>
+      <TextBlock x:Name="IntegrityLabel" Foreground="#AAAAAA" FontSize="11" HorizontalAlignment="Center" Margin="0,14,0,0"/>
     </StackPanel>
   </Border>
 </Window>
@@ -3665,6 +3676,15 @@ public static class CWNativeNvme {
             $reader = New-Object System.Xml.XmlNodeReader $updateXaml
             $dialog = [Windows.Markup.XamlReader]::Load($reader)
             $dialog.Owner = $script:MainWindow
+            $dialog.FindName('UpdateHeader').Add_MouseLeftButtonDown({ param($sender,$e) if ($e.ChangedButton -eq 'Left') { try { [System.Windows.Window]::GetWindow($sender).DragMove() } catch {} } })
+            $dialog.FindName('UpdateX').Add_Click({ param($sender,$e) [System.Windows.Window]::GetWindow($sender).Close() })
+            $icon = $dialog.FindName('UpdateIcon')
+            $icon.Text = if ($offer) { [string][char]0x2193 } elseif ($commit) { [string][char]0x2713 } else { '!' }
+            $icon.Foreground = $accent
+            $dialog.FindName('UpdateIconBorder').BorderBrush = $accent
+            $dialog.FindName('UpdateState').Text = if ($offer) { if ($en) { 'Status: Available' } else { 'Estado: Disponible' } } elseif ($commit) { if ($en) { 'Status: Up to date' } else { 'Estado: Actualizado' } } else { if ($en) { 'Status: Check failed' } else { 'Estado: Error de consulta' } }
+            $dialog.FindName('UpdateState').Foreground = $accent
+            $dialog.FindName('IntegrityLabel').Text = if ($en) { 'File integrity verification before restart' } else { 'Verificacion de integridad antes del reinicio' }
             $dialog.FindName('UpdateHeadline').Text = $headline
             $dialog.FindName('UpdateHeadline').Foreground = $accent
             $dialog.FindName('UpdateDetail').Text = $detail
@@ -3678,7 +3698,12 @@ public static class CWNativeNvme {
                 $sender.IsEnabled = $false
                 $dialog = [System.Windows.Window]::GetWindow($sender)
                 $status = $dialog.FindName('UpdateDetail')
-                $status.Text = 'Downloading / Descargando...'
+                $status.Text = if ($script:Language -eq 'en') { 'Downloading and validating...' } else { 'Descargando y validando...' }
+                $dialog.FindName('UpdateProgress').Visibility = 'Visible'
+                $dialog.FindName('UpdateState').Text = if ($script:Language -eq 'en') { 'Status: In progress' } else { 'Estado: En progreso' }
+                $dialog.FindName('UpdateIcon').Text = [string][char]0x21BB
+                $dialog.FindName('CloseUpdate').IsEnabled = $false
+                $dialog.FindName('UpdateX').IsEnabled = $false
                 $dialog.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::Render)
                 $targetCommit = [string]$sender.Tag
                 $tempFile = $null
@@ -3709,12 +3734,19 @@ public static class CWNativeNvme {
                     $script:MainWindow.Close()
                 } catch {
                     $status.Text = $_.Exception.Message
+                    $dialog.FindName('UpdateProgress').Visibility = 'Collapsed'
+                    $dialog.FindName('UpdateState').Text = if ($script:Language -eq 'en') { 'Status: Update failed' } else { 'Estado: Error de actualizacion' }
+                    $dialog.FindName('UpdateState').Foreground = '#F87171'
+                    $dialog.FindName('UpdateIcon').Text = '!'
+                    $dialog.FindName('CloseUpdate').IsEnabled = $true
+                    $dialog.FindName('UpdateX').IsEnabled = $true
                     $sender.IsEnabled = $true
                 }
             })
             if (-not $offer) { $open.Visibility = 'Collapsed' }
             $close = $dialog.FindName('CloseUpdate')
-            $close.Content = if ($en) { 'OK' } else { 'Aceptar' }
+            $close.Content = if ($offer) { if ($en) { 'Cancel' } else { 'Cancelar' } } else { if ($en) { 'OK' } else { 'Aceptar' } }
+            if (-not $offer) { $close.Background = '#D4AF37'; $close.Foreground = '#141414'; $close.FontWeight = 'SemiBold' }
             $close.Add_Click({ param($sender,$e) [System.Windows.Window]::GetWindow($sender).Close() })
             $dialog.ShowDialog() | Out-Null
         })
