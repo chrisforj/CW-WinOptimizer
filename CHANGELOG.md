@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Language Detection
+- Prioriza idioma de visualizacion y preferencias de usuario; muestra idioma detectado y fuente en menu automatico. Prueba Windows pendiente.
+- Commit: ee9e68be97c9dffecc93d37effc4a6426d71f810
+
 ## v9.13.10 - Traduccion Smart Size ES/EN
 - Traduce buscador, encabezados, resumen, estado y origen al cambiar idioma. Prueba Windows pendiente.
 - Commit: 310aa0742d4cd03bf09ee22bad88e18f908d3d9b
