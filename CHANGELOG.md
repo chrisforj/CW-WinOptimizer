@@ -998,6 +998,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:32a455934ea6b2255eb7bf0e18d7f09417e7fa20 -->
+### **Document updater encoding fix**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/32a455934ea6b2255eb7bf0e18d7f09417e7fa20)
+
 <!-- commit:8983acf48e78a70267c8d68f4a261f23120043d1 -->
 ### **Document integrated updater and validation limitations**
 
