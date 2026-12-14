@@ -1086,6 +1086,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:3feed8e70dc710347e6586c9fa5b48171f732b73 -->
+### **Publish restart fix**
+
+- `~ update-manifest.json` (+3 / -3)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/3feed8e70dc710347e6586c9fa5b48171f732b73)
+
 <!-- commit:c1c146ac87175741ceee778436eabc4a1b152b71 -->
 ### **Publish global scrollbar manifest**
 
