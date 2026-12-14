@@ -1,3 +1,9 @@
+## v9.13.10 - CW Smart Installer 1.0 (2026-12-14)
+- Adds Inno Setup project, local GUI launcher, shortcuts, uninstaller and a GitHub Actions test build.
+- Installed updater validates the engine and replaces it atomically in Program Files after the new window confirms readiness. Keeps portable mode and existing data.
+- Unsigned installer; installation, actual application startup, updating and uninstall tests pending verification. No automatic Windows startup.
+- Commit: b62d25db51682c1f730e59306330ef1c75771455
+
 ## v9.13.10 - Smart Performance Monitor 2.0 / Real Time (2026-12-14)
 - Adds green CPU and gold RAM charts with up to 60 seconds of real history, adaptive scale and reused WPF shapes.
 - 1000 ms readings and benchmark progress, LIVE indicator and monitoring state; pauses when minimized or leaving Settings, with no additional timer.
