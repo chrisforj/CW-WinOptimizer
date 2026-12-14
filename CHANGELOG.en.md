@@ -1,3 +1,8 @@
+## v9.13.10 - Window visual identity (2026-12-14)
+- Installs and uses the transparent multi-size ICO for login, main window and taskbar instead of the old ProgramData resource.
+- Simplifies title to CW-WinOptimizer | FREE or PRO. New Setup required for the ICO; portable retains previous icon. Interactive desktop testing pending.
+- Commit: c262914c7c16c3aca1c9677c9939a1d784f27286
+
 ## v9.13.10 - Setup IconFix (2026-12-14)
 - Small 32-bit DIB icons with transparency masks, 256px PNG, and validation of extracted Setup and launcher icons on white backgrounds.
 - Distinct CW-WinOptimizer-Setup-IconFix.exe filename. No engine changes.
