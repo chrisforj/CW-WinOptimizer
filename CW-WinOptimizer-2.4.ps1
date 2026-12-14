@@ -1517,6 +1517,7 @@ function Update-CWProgramsLanguage {
     $search=$script:MainWindow.FindName('ProgramSearch')
     if (-not $search) { return }
     $search.ToolTip=if ($en) {'Search Program...'} else {'Buscar Programa...'}
+    Update-CWPathPanel
     $sizeTitle=$script:MainWindow.FindName('CWSizeTitle')
     if ($sizeTitle) { $sizeTitle.Text=if ($en) {'SMART SIZE DETECTION 2.0'} else {'DETECCIÓN INTELIGENTE DE TAMAÑO 2.0'} }
     $grid=$script:MainWindow.FindName('ProgramsGrid')
@@ -1541,9 +1542,31 @@ function Update-CWSizeSummary {
     $sum=($known | Measure-Object -Property SizeMB -Sum).Sum
     $script:MainWindow.FindName('CWSizeSummary').Text=( $(if ($script:Language -eq 'en') {'Programs: {0}   |   Detected space: {1}   |   Unknown: {2}'} else {'Programas: {0}   |   Espacio detectado: {1}   |   Sin datos: {2}'}) -f $rows.Count,(Format-CWProgramSize $sum),($rows.Count-$known.Count))
 }
+function Update-CWPathPanel {
+    if (-not $script:MainWindow -or -not $script:ProgramsGrid) { return }
+    $w=$script:MainWindow
+    $panel=$w.FindName('CWPathPanel')
+    if (-not $panel) { return }
+    $row=$script:ProgramsGrid.SelectedItem
+    $panel.Visibility=if ($row -and $script:ProgramsGrid.SelectedItems.Count -eq 1) {'Visible'} else {'Collapsed'}
+    if ($panel.Visibility -ne 'Visible') { return }
+    $en=$script:Language -eq 'en'
+    $w.FindName('CWPathTitle').Text=($(if ($en) {'INSTALLATION LOCATION'} else {'UBICACION DE INSTALACION'})+' - '+$row.Name)
+    $w.FindName('CWPathValue').Text=if ($row.InstallLocation) {$row.InstallLocation} elseif ($en) {'Unknown location'} else {'Ubicacion sin confirmar'}
+    $w.FindName('CWPathPick').Content=if ($en) {'Locate folder'} else {'Localizar carpeta'}
+    $w.FindName('CWPathOpen').Content=if ($en) {'Open location'} else {'Abrir ubicacion'}
+    $w.FindName('CWPathCalc').Content=if ($en) {'Calculate size'} else {'Calcular tamaño'}
+    $w.FindName('CWPathSave').Content=if ($en) {'Save location'} else {'Guardar ubicacion'}
+    $valid=$row.InstallLocation -and (Test-Path -LiteralPath $row.InstallLocation -PathType Container)
+    $w.FindName('CWPathOpen').IsEnabled=[bool]$valid
+    $w.FindName('CWPathCalc').IsEnabled=[bool]($valid -and -not $script:CWSizeWorker)
+    $w.FindName('CWPathSave').IsEnabled=[bool]$valid
+}
 function Start-CWSizeScan {
+    param($OnlyRow)
+
     if ($script:CWSizeWorker) { return }
-    $pending=@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB })
+    $pending=if ($OnlyRow) {@($OnlyRow)} else {@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB })}
     if (-not $pending.Count) { return }
     $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$false
     $script:MainWindow.FindName('CWSizeStatus').Text=if ($script:Language -eq 'en') {'Scanning...'} else {'Calculando...'}
@@ -2188,11 +2211,17 @@ function Build-GUI {
                 <DataGridTextColumn Header="Origen" Binding="{Binding SizeOrigin}" Width="100"/><DataGridTextColumn Header="Fecha" Binding="{Binding Date}" SortMemberPath="DateSort" Width="100"/>
               </DataGrid.Columns>
             </DataGrid>
-            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
+            <StackPanel Grid.Row="3" Margin="0,8,0,0">
+              <Border x:Name="CWPathPanel" Visibility="Collapsed" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8"><StackPanel>
+                <TextBlock x:Name="CWPathTitle" Foreground="#D4AF37" FontWeight="Bold"/>
+                <TextBlock x:Name="CWPathValue" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                <WrapPanel><Button x:Name="CWPathPick" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathOpen" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathCalc" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathSave" Padding="8,4"/></WrapPanel>
+              </StackPanel></Border>
+              <StackPanel Orientation="Horizontal">
               <Button x:Name="BtnOpenInstalledApps" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Desinstalar seleccionados" Padding="12,8"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
               <Button x:Name="BtnProgramHistory" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Historial de desinstalaciones" Padding="12,8" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
               <TextBlock x:Name="ProgramsCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
+            </StackPanel></StackPanel>
           </Grid>
         </TabItem>
         <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
@@ -4105,6 +4134,36 @@ public static class CWNativeNvme {
     })
 
     $script:ProgramsGrid = $window.FindName('ProgramsGrid')
+    $script:CWManualPaths=@{}
+    $script:CWManualPathFile=Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-paths.json'
+    try { if (Test-Path -LiteralPath $script:CWManualPathFile) { foreach ($prop in (Get-Content -LiteralPath $script:CWManualPathFile -Raw | ConvertFrom-Json).PSObject.Properties) { $script:CWManualPaths[$prop.Name]=[string]$prop.Value } } } catch {}
+    $script:ProgramsGrid.Add_SelectionChanged({ Update-CWPathPanel })
+    $window.FindName('CWPathPick').Add_Click({
+        $row=$script:ProgramsGrid.SelectedItem
+        if (-not $row) { return }
+        Add-Type -AssemblyName System.Windows.Forms
+        $dialog=New-Object System.Windows.Forms.FolderBrowserDialog
+        try { if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $row.InstallLocation=$dialog.SelectedPath; Update-CWPathPanel } } finally { $dialog.Dispose() }
+    })
+    $window.FindName('CWPathOpen').Add_Click({
+        $row=$script:ProgramsGrid.SelectedItem
+        if ($row -and $row.InstallLocation -and (Test-Path -LiteralPath $row.InstallLocation -PathType Container)) { Invoke-Item -LiteralPath $row.InstallLocation }
+    })
+    $window.FindName('CWPathCalc').Add_Click({
+        $row=$script:ProgramsGrid.SelectedItem
+        if ($row -and -not $script:CWSizeWorker) { Start-CWSizeScan -OnlyRow $row; Update-CWPathPanel }
+    })
+    $window.FindName('CWPathSave').Add_Click({
+        $row=$script:ProgramsGrid.SelectedItem
+        if (-not $row -or -not $row.InstallLocation) { return }
+        try {
+            $script:CWManualPaths[$row.RegistryPath]=$row.InstallLocation
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWManualPathFile))
+            $script:CWManualPaths | ConvertTo-Json | Set-Content -LiteralPath $script:CWManualPathFile -Encoding UTF8 -ErrorAction Stop
+            $script:MainWindow.FindName('CWPathValue').Text=$row.InstallLocation+$(if ($script:Language -eq 'en') {' (saved)'} else {' (guardado)'})
+        } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) }
+    })
+
     $script:ProgramsGrid.Add_Loaded({ Set-CWProgramsPalette $script:MainWindow $script:IsDarkTheme })
     Set-CWProgramsPalette $window $script:IsDarkTheme
     $script:ProgramSearch = $window.FindName('ProgramSearch')
@@ -4122,6 +4181,7 @@ public static class CWNativeNvme {
             if ([string]::IsNullOrWhiteSpace($description)) { $description = [string]$_.DisplayName }
             [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation; DisplayIcon=[string]$_.DisplayIcon}
         } | Sort-Object Name,Version,Publisher -Unique)
+        foreach ($row in $script:InstalledPrograms) { if ($script:CWManualPaths.ContainsKey($row.RegistryPath)) { $row.InstallLocation=$script:CWManualPaths[$row.RegistryPath] } }
         $script:ProgramSearch.Text = ''
         $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
         $script:ProgramsCount.Text = [string]$script:InstalledPrograms.Count
