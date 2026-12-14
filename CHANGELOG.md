@@ -1157,6 +1157,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:9c65748cf32a5ccf2d1a11628622fae563b7fc66 -->
+### **Document Setup Icon Clarity (EN)**
+
+- `~ CHANGELOG.en.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/9c65748cf32a5ccf2d1a11628622fae563b7fc66)
+
 <!-- commit:9a03cbf0eed721c7f068203bc9af557cdb7a587d -->
 ### **Preserve gold icon clarity using high-resolution master and proportional scaling**
 
