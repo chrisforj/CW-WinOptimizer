@@ -54,6 +54,14 @@ function script:Add-CWGoldScrollResources($target) {
 
 
 $ErrorActionPreference = 'Continue'
+# Fingerprint the executing source using Git's blob format, including UTF-8 byte length.
+$script:CWRunningBlob = $null
+try {
+    $sourceBytes = if ($PSCommandPath) { [IO.File]::ReadAllBytes($PSCommandPath) } else { [Text.Encoding]::UTF8.GetBytes($MyInvocation.MyCommand.ScriptBlock.ToString()) }
+    $prefix = [Text.Encoding]::ASCII.GetBytes("blob $($sourceBytes.Length)`0")
+    $sha = [Security.Cryptography.SHA1]::Create()
+    try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
+} catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
 $script:Version     = '9.13.10'
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
@@ -3681,7 +3689,8 @@ public static class CWNativeNvme {
                     $h = @{'User-Agent'='CW-WinOptimizer';Accept='application/vnd.github+json'}
                     try {
                         $m = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/update-manifest.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Headers @{'Cache-Control'='no-cache'} -TimeoutSec 15
-                        [string]$m.commit
+                        if ([string]$m.blob -notmatch '^[a-f0-9]{40}$') { throw 'Invalid manifest blob' }
+                        ([string]$m.commit + ':' + [string]$m.blob)
                     } catch {
                         $response = $_.Exception.Response
                         if ($response -and [int]$response.StatusCode -in @(403,429)) {
@@ -3706,9 +3715,9 @@ public static class CWNativeNvme {
                 $result = @($job.PS.EndInvoke($job.Async))
                 $commit = [string]$result[0]
                 if ($commit -match '^BACKOFF:(\d+)$') { $script:CWUpdateNextCheck = [DateTime]::UtcNow.AddSeconds([Math]::Min(86400,[double]$Matches[1])); Set-CWUpdateLedState 'error'; return }
-                if ($job.PS.HadErrors -or $commit -notmatch '^[a-f0-9]{40}$') { throw 'Update check failed' }
-                if (-not $script:CWUpdateBaseline) { $script:CWUpdateBaseline = $commit; Set-CWUpdateLedState 'unknown' }
-                elseif ($script:CWUpdateBaseline -eq $commit) { Set-CWUpdateLedState 'current' }
+                if ($job.PS.HadErrors -or $commit -notmatch '^[a-f0-9]{40}:[a-f0-9]{40}$') { throw 'Update check failed' }
+                $commit,$remoteBlob = $commit.Split(':')
+                if ($script:CWRunningBlob -eq $remoteBlob) { Set-CWUpdateLedState 'current' }
                 else {
                     Set-CWUpdateLedState 'available'
                     if ($script:CWUpdateNotified -ne $commit) {
@@ -3788,7 +3797,7 @@ public static class CWNativeNvme {
                 $headline = if ($en) { 'Update available' } else { 'Actualizacion disponible' }
                 $detail = if ($en) { 'Download and validate the latest script, then restart.' } else { 'Descarga y valida el ultimo archivo y reinicia el programa.' }
                 $offer = $true
-                if ($env:CW_RUNNING_COMMIT -eq $commit) {
+                if ($script:CWRunningBlob -eq [string]$manifest.blob) {
                     $headline = if ($en) { 'You are up to date!' } else { 'Tu programa esta actualizado!' }
                     $detail = if ($en) { 'Latest script commit is running.' } else { 'Estas ejecutando el ultimo commit del programa.' }
                     $accent = '#65C99A'
