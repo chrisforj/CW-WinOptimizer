@@ -1173,6 +1173,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:562e6c38b47a8fe379e61c0ba3aa776de1f33b8d -->
+### **Fix portable restart policy and capture early PowerShell startup errors**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+20 / -5)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/562e6c38b47a8fe379e61c0ba3aa776de1f33b8d)
+
 <!-- commit:bc859c43fed0bfcbace81b2b4223a17245d9f2ad -->
 ### **Document restart compatibility fix (v9.13.10)**
 
