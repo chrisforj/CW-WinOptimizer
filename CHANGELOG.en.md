@@ -1,3 +1,8 @@
+## v9.13.10 - Setup Icon Clarity (2026-12-14)
+- Regenerates icons from the highest-resolution source with proportional bicubic scaling and chroma transparency; preserves gold contrast on light and dark surfaces.
+- Adds previews of all seven sizes. No engine changes. Interactive language selector testing pending.
+- Commit: 9a03cbf0eed721c7f068203bc9af557cdb7a587d
+
 ## v9.13.10 - Window visual identity (2026-12-14)
 - Installs and uses the transparent multi-size ICO for login, main window and taskbar instead of the old ProgramData resource.
 - Simplifies title to CW-WinOptimizer | FREE or PRO. New Setup required for the ICO; portable retains previous icon. Interactive desktop testing pending.
