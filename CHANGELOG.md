@@ -1135,6 +1135,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f475a9dcc7b029c4cc87c41024dea5deb0c2707a -->
+### **Document Smart Benchmark Black & Gold cards (EN)**
+
+- `~ CHANGELOG.en.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f475a9dcc7b029c4cc87c41024dea5deb0c2707a)
+
 <!-- commit:aa59df1e6c4a1f1eb6bc5731229574b308dc8b92 -->
 ### **Refresh update manifest for Smart Benchmark (v9.13.10)**
 
