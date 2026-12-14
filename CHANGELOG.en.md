@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Restart Engine 3.0 (2026-12-14)
+- Redundant temporary readiness file and direct closure. Windows testing pending.
+- Commit: 43c7f4b143cdca5117c3b5b98fb381a6bda4de8d
+
 ## v9.13.10 - Restart null reference fix (2026-12-14)
 - Avoids null old-window reference using a directly bound Window.Close delegate; validates owner. Windows testing pending.
 - Commit: d6579d4582afd63d875e5137f4237df572e6eed7
