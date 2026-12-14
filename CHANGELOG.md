@@ -959,6 +959,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:15efbfe0a4539abe0799d33cd6cd7ca775a02ce8 -->
+### **Repair truncated universal detection block and PowerShell syntax**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+14 / -4)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/15efbfe0a4539abe0799d33cd6cd7ca775a02ce8)
+
 <!-- commit:eee2ac89c7f78a345f1f78bb491ef304a070d096 -->
 ### **Document universal detection foundation**
 
