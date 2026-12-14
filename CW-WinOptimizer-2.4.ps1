@@ -1454,11 +1454,20 @@ function Get-CWVisualChildren {
 }
 
 $script:CWSizeWorker=$null
+function Format-CWProgramSize {
+    param([double]$MB)
+    $bytes=$MB*1MB
+    if ($bytes -ge 1TB) { return ('{0:N2} TB' -f ($bytes/1TB)) }
+    if ($bytes -ge 1GB) { return ('{0:N2} GB' -f ($bytes/1GB)) }
+    if ($bytes -ge 1MB) { return ('{0:N2} MB' -f ($bytes/1MB)) }
+    if ($bytes -ge 1KB) { return ('{0:N2} KB' -f ($bytes/1KB)) }
+    return ('{0:N0} B' -f $bytes)
+}
 function Update-CWSizeSummary {
     $rows=@($script:InstalledPrograms)
     $known=@($rows | Where-Object { $null -ne $_.SizeMB })
     $sum=($known | Measure-Object -Property SizeMB -Sum).Sum
-    $script:MainWindow.FindName('CWSizeSummary').Text=('Programas / Apps: {0}   |   MB: {1:N1}   |   Sin datos / Unknown: {2}' -f $rows.Count,$sum,($rows.Count-$known.Count))
+    $script:MainWindow.FindName('CWSizeSummary').Text=('Programas / Apps: {0}   |   Espacio / Space: {1}   |   Sin datos / Unknown: {2}' -f $rows.Count,(Format-CWProgramSize $sum),($rows.Count-$known.Count))
 }
 function Start-CWSizeScan {
     if ($script:CWSizeWorker) { return }
@@ -1505,7 +1514,7 @@ function Start-CWSizeScan {
                 $row=$script:InstalledPrograms | Where-Object RegistryPath -eq $result.Key | Select-Object -First 1
                 if ($row) {
                     $row.SizeMB=$result.MB
-                    $row.SizeText=if($result.MB -ge 1024){'{0:N2} GB' -f ($result.MB/1024)}else{'{0:N1} MB' -f $result.MB}
+                    $row.SizeText=Format-CWProgramSize $result.MB
                     $row.SizeOrigin='Estimado / Estimated'
                     $row.SizeColor=if($result.MB -lt 100){'#22C55E'}elseif($result.MB -lt 500){'#84CC16'}elseif($result.MB -lt 1000){'#EAB308'}else{'#EF4444'}
                 }
@@ -4005,7 +4014,7 @@ public static class CWNativeNvme {
         $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')
         $script:InstalledPrograms = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object {
             $sizeMB = if ($_.EstimatedSize -gt 0) { [double]$_.EstimatedSize / 1024 } else { $null }
-            $sizeText = if ($null -eq $sizeMB) { 'N/D' } elseif ($sizeMB -ge 1024) { '{0:N2} GB' -f ($sizeMB / 1024) } else { '{0:N1} MB' -f $sizeMB }
+            $sizeText = if ($null -eq $sizeMB) { 'N/D' } else { Format-CWProgramSize $sizeMB }
             $dateValue = [datetime]::MinValue
             $dateText = if ([datetime]::TryParseExact([string]$_.InstallDate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$dateValue)) { $dateValue.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture) } else { 'N/D' }
             $description = [string]$_.Comments
