@@ -1,4 +1,10 @@
 
+## v9.13.10 - Cache visual y traduccion
+- Las tarjetas SMART existentes se actualizan sin crear controles WPF nuevos; construccion solo al cambiar inventario.
+- Panel de rendimiento con traduccion inmediata ES/EN y descripcion de modulos existentes.
+- Pendiente prueba Windows y mediciones.
+- Commit: 11153a244f9294b935343bb45a4d6c9e95354ed4
+
 ## v9.13.10 - Despedida y diagnostico
 - Despedida compartida entre cierre normal y cierre de sesion; cierre tras animacion original.
 - Diagnostico PRO evita consultas duplicadas durante cinco segundos; refresco manual conserva prioridad.
