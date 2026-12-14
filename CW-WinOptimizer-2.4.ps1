@@ -1710,7 +1710,7 @@ function Build-GUI {
 
         </StackPanel>
       </StackPanel>
-                <Border Grid.Column="1" VerticalAlignment="Center" Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="6" Padding="4" Margin="6,0" HorizontalAlignment="Center">
+                <Border x:Name="CWMusicPanel" Visibility="Collapsed" Grid.Column="1" VerticalAlignment="Center" Background="#151515" BorderBrush="#80651D" BorderThickness="1" CornerRadius="6" Padding="4" Margin="6,0" HorizontalAlignment="Center">
             <Border.Resources>
               <Style x:Key="MusicControlStyle" TargetType="Button">
                 <Setter Property="Foreground" Value="#D4AF37"/>
@@ -4461,6 +4461,9 @@ public static class CWNativeNvme {
 
 
 
+    $script:CWMusicEnabled = $false # Temporary feature switch
+    $window.FindName("CWMusicPanel").Visibility = if ($script:CWMusicEnabled) {"Visible"} else {"Collapsed"}
+    if ($script:CWMusicEnabled) {
     # Native MCI waveaudio: no Windows Media Player dependency.
     $script:MusicPlaying = $false
     $script:MusicPath = $null
@@ -4596,10 +4599,11 @@ public static class CWNativeAudio {
         $menu.IsOpen = $true
     })
     & $script:SelectBuiltInMusic $trackIndex
+    }
 
     $window.Add_Closed({
         if ($script:CWAudioTimer) { $script:CWAudioTimer.Stop() }
-        Stop-CWNativeAudio
+        if ($script:CWMusicEnabled) { Stop-CWNativeAudio }
         if ($script:ActivityTimer) { $script:ActivityTimer.Stop() }
         if ($script:InventoryTimer) { $script:InventoryTimer.Stop() }
         if ($script:ClockTimer) { $script:ClockTimer.Stop() }
