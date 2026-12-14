@@ -3616,6 +3616,15 @@ public static class CWNativeNvme {
         $script:CWUpdateNotified = $null
         $script:CWUpdateJob = $null
         $script:CWUpdateBaseline = $env:CW_RUNNING_COMMIT
+        $script:CWUpdateReceiptPath = Join-Path $script:ConfigDir 'Updates\last-update.json'
+        if ($env:CW_PENDING_UPDATE_COMMIT -and $env:CW_PENDING_UPDATE_COMMIT -eq $env:CW_RUNNING_COMMIT) {
+            try {
+                $receipt = @{Commit=$env:CW_RUNNING_COMMIT; InstalledUtc=[DateTime]::UtcNow.ToString('o')}
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWUpdateReceiptPath))
+                [IO.File]::WriteAllText($script:CWUpdateReceiptPath,($receipt | ConvertTo-Json -Compress))
+            } catch { }
+            Remove-Item Env:CW_PENDING_UPDATE_COMMIT -ErrorAction SilentlyContinue
+        }
         $script:CWUpdateNextCheck = [DateTime]::MinValue
         function script:Set-CWUpdateLedState($state) {
             $colors = @{unknown='#888888';checking='#60A5FA';current='#4ADE80';available='#FACC15';error='#F87171'}
@@ -3781,6 +3790,7 @@ public static class CWNativeNvme {
       <Border Background="#202020" CornerRadius="10" Padding="16">
         <StackPanel>
           <TextBlock x:Name="InstalledLabel" Margin="0,0,0,8"/>
+          <TextBlock x:Name="LastInstalledLabel" Foreground="#D4AF37" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <Separator Background="#333333"/>
           <TextBlock Text="GitHub / main" Foreground="#D4AF37" Margin="0,8"/>
           <Separator Background="#333333"/>
@@ -3910,6 +3920,12 @@ public static class CWNativeNvme {
             $dialog.FindName('UpdateHeadline').Foreground = $accent
             $dialog.FindName('UpdateDetail').Text = $detail
             $dialog.FindName('InstalledLabel').Text = if ($en) { "Installed: $installed" } else { "Version instalada: $installed" }
+            $lastInstalled = if ($en) { 'Not recorded' } else { 'Sin registro' }
+            try {
+                $receipt = Get-Content -LiteralPath $script:CWUpdateReceiptPath -Raw -ErrorAction Stop | ConvertFrom-Json
+                $lastInstalled = [DateTimeOffset]::Parse([string]$receipt.InstalledUtc).ToLocalTime().ToString('dd/MM/yyyy HH:mm')
+            } catch { }
+            $dialog.FindName('LastInstalledLabel').Text = if ($en) { "Last installed update: $lastInstalled" } else { "Última actualización instalada: $lastInstalled" }
             $dialog.FindName('LatestLabel').Text = if ($en) { "Latest commit: $remote" } else { "Ultimo commit: $remote" }
             $open = $dialog.FindName('OpenRelease')
             $open.Content = if ($en) { 'Update and restart' } else { 'Actualizar y reiniciar' }
@@ -3996,8 +4012,9 @@ public static class CWNativeNvme {
                         [void]$worker.EndInvoke($async)
                         if ($worker.HadErrors -or -not $shared.File) { throw 'Update download or validation failed' }
                         $env:CW_RUNNING_COMMIT = $targetCommit
+                        $env:CW_PENDING_UPDATE_COMMIT = $targetCommit
                         $launchArgs = '-NoProfile -WindowStyle Hidden -File "' + $shared.File + '"'
-                        Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -ErrorAction Stop
+                        try { Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -ErrorAction Stop } finally { Remove-Item Env:CW_PENDING_UPDATE_COMMIT -ErrorAction SilentlyContinue }
                         $dialog.Close()
                         $script:MainWindow.Close()
                     } catch {
