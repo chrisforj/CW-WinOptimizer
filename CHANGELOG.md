@@ -1,4 +1,10 @@
 
+## v9.13.10 - SMART Refresh animado
+- Boton superior derecho Black & Gold junto a LIVE con LED pulsante independiente.
+- Giro durante lectura manual, confirmacion verde o error durante dos segundos; actualizacion automatica sin animacion del boton.
+- Conserva version y cuadricula de discos. Pendiente prueba en Windows.
+- Commit: e0bd727cd30e3f48db49b67395c0045aea61f9ab
+
 ## v9.13.10 - Cuadricula adaptable de discos
 - UniformGrid de dos columnas desde 720 unidades WPF disponibles, una columna por debajo; filas adicionales automaticas.
 - Tarjetas de ancho uniforme, margenes y texto adaptable; conserva LIVE y lectura existente.
