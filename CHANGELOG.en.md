@@ -1,3 +1,7 @@
+## v9.13.10 - Restart dialog fix (2026-12-14)
+- Fixes restart timer null references using explicit context; closes previous window after modal returns.
+- Commit: 008f3545d50392c868e2fa2505a77970a385d72a
+
 ## v9.13.10 - Update loop recovery (2026-12-14)
 - Uses validated update launch commit as fingerprint fallback; explicitly types bytes.
 - Commit: dee379c311c837322781d471a6d6826a40b6e2e9
