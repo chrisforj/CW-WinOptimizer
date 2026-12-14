@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Performance Engine 2.0 (2026-12-14)
+- Motor automatico de temporizadores visuales: suspende paneles no visibles y restaura su refresco al regresar; conserva actualizaciones, operaciones, historial y monitoreo de bandeja activo.
+- Comparte lecturas de sensores durante 750 ms, reutiliza graficos y filas de sensores, evita escrituras de inventario y actualizaciones visuales identicas; sondeo de actualizaciones solo mientras hay un trabajo pendiente.
+- Conserva interfaz, intervalos visibles y funciones existentes; sin limpieza forzada de RAM ni cambios de Windows. Prueba WPF y mediciones CPU/RAM pendientes.
+- Commit: 6392732db1226df401574bcdba4b96469a15807c
+
 ## v9.13.10 - Smart System Tray 2.1 / Window State Fix (2026-12-14)
 - Conserva el tamaño, la posición y el estado maximizado al seleccionar acciones de la bandeja; al restaurar desde minimizado, recupera el último estado no minimizado.
 - Mantiene acceso desde la barra de tareas, diseño Black & Gold y versión actual. Prueba WPF en Windows pendiente.
