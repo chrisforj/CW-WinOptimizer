@@ -1061,6 +1061,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:81c2883ca012da459242be8ab61736bb5d1f8328 -->
+### **Document live download progress**
+
+- `~ CHANGELOG.en.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/81c2883ca012da459242be8ab61736bb5d1f8328)
+
 <!-- commit:46aaba4d690866eb2e59d71fc4f2f0f058de4c53 -->
 ### **Publish Smart Update Restart manifest**
 
