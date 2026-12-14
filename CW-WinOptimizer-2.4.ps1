@@ -5150,6 +5150,12 @@ $window.Add_Closing({
             foreach ($timer in @($script:CWPerfTimer,$script:ActivityTimer,$script:InventoryTimer,$script:ClockTimer,$script:DiagAutoTimer)) {
                 if ($timer) { $timer.Stop() }
             }
+            # Request cancellation asynchronously while the farewell animation is visible.
+            foreach ($worker in @($script:CWDisksWorker,$script:CWDiagJob)) {
+                if ($worker -and $worker.InvocationStateInfo.State -eq 'Running') {
+                    try { [void]$worker.BeginStop($null,$null) } catch { Write-Warning ('Shutdown cancellation: ' + $_.Exception.Message) }
+                }
+            }
             Show-CWBye -Owner $script:CWExitWindow -Detail $(if ($script:Language -eq 'en') {'See you soon!'} else {'Hasta pronto!'}) -Logo $logo
             $script:CWExitWindow.Close()
         })
