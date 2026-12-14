@@ -971,6 +971,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:368d33f0aa73c8feab19f8394c8aa35e5bb06b3c -->
+### **Document Modern App Manager layout**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/368d33f0aa73c8feab19f8394c8aa35e5bb06b3c)
+
 <!-- commit:dc51c72226af0b53d3fa27be11baf786d1828528 -->
 ### **Document universal detection 1.1 and reconstruction**
 
