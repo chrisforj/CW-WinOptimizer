@@ -2800,6 +2800,13 @@ public static class CWNativeNvme {
             return
         }
         $rows = @($script:CWDisksLastRows)
+        if ($rows.Count -eq 0) {
+            $script:CWDisksCards.Children.Clear()
+            $script:CWDisksViews = @()
+            $script:CWDisksSignature = $null
+            $script:CWDisksStatus.Text = if ($en) {'No drives detected. Click Refresh to retry.'} else {'No se detectaron discos. Pulsa Actualizar para reintentar.'}
+            return
+        }
         $signature = ($rows | ForEach-Object { "$($_.Name)|$($_.Bus)|$($_.Size)" }) -join ';'
         if ($script:CWDisksSignature -ne $signature -or $script:CWDisksViews.Count -ne $rows.Count) {
             $script:CWDisksCards.Children.Clear()
@@ -2911,6 +2918,7 @@ public static class CWNativeNvme {
     }
     $script:CWDisksTab = $window.FindName('CWDisksTab')
     $script:CWDisksButton.Tag='CWDebloatDynamic'
+    $script:CWDisksStatus.Tag='CWDebloatDynamic'
     $script:CWDisksTab.Tag=[string][char]0xE7F1
     $script:CWDisksAuto = New-Object Windows.Threading.DispatcherTimer
     $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(3)
@@ -5139,6 +5147,9 @@ $window.Add_Closing({
             if ($script:CWDisksAuto) { $script:CWDisksAuto.Stop() }
             if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
             if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
+            foreach ($timer in @($script:CWPerfTimer,$script:ActivityTimer,$script:InventoryTimer,$script:ClockTimer,$script:DiagAutoTimer)) {
+                if ($timer) { $timer.Stop() }
+            }
             Show-CWBye -Owner $script:CWExitWindow -Detail $(if ($script:Language -eq 'en') {'See you soon!'} else {'Hasta pronto!'}) -Logo $logo
             $script:CWExitWindow.Close()
         })
