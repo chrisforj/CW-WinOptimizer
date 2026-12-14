@@ -935,7 +935,11 @@ function script:Get-CWWindowsLanguage {
     $candidates += @{Name=[Globalization.CultureInfo]::CurrentCulture.Name; Source='Regional format'}
     foreach ($candidate in $candidates) {
         if ($candidate.Name -match '^(es|en)(-|$)') {
-            return [pscustomobject]@{Language=$Matches[1].ToLowerInvariant(); Name=$candidate.Name; Source=$candidate.Source}
+            $lang=$Matches[1].ToLowerInvariant()
+            $region=[Globalization.CultureInfo]::CurrentCulture.Name
+            try { $region=(Get-Culture).Name } catch {}
+            $displayName=if ($region -match ('^'+$lang+'-')) {$region} else {$lang}
+            return [pscustomobject]@{Language=$lang; Name=$displayName; Source=$candidate.Source}
         }
     }
     return [pscustomobject]@{Language='en'; Name='en'; Source='Default'}
@@ -1158,6 +1162,16 @@ function Update-CWClock {
     $script:DateText.Text = $now.ToString('dddd, dd MMMM yyyy', $culture)
 }
 
+function Get-CWLogicalLanguageChildren {
+    param($Parent)
+    if ($Parent -isnot [System.Windows.DependencyObject]) { return }
+    foreach ($child in [System.Windows.LogicalTreeHelper]::GetChildren($Parent)) {
+        if ($child -is [System.Windows.DependencyObject]) {
+            $child
+            Get-CWLogicalLanguageChildren $child
+        }
+    }
+}
 function Set-CWLanguage {
     param([ValidateSet('es','en')][string]$Language)
     $script:Language = $Language
@@ -1201,7 +1215,8 @@ function Set-CWLanguage {
     }
     $reverseTranslations = @{}
     foreach ($translationKey in $translations.Keys) { $reverseTranslations[$translations[$translationKey]] = $translationKey }
-    foreach ($control in @(Get-CWVisualChildren -Parent $script:MainWindow)) {
+    $languageControls=@(Get-CWVisualChildren -Parent $script:MainWindow) + @(Get-CWLogicalLanguageChildren $script:MainWindow)
+    foreach ($control in $languageControls) {
         if ($null -eq $control) { continue }
         # El boton de idioma se gestiona aparte: nunca traducir ni sobrescribir su Content.
         if ($script:LanguageToggle -and [object]::ReferenceEquals($control, $script:LanguageToggle)) { continue }
@@ -1210,6 +1225,8 @@ function Set-CWLanguage {
         if ($control -is [Windows.FrameworkElement] -and ($control.Tag -eq 'CWDebloatDynamic' -or ($control.Tag -and $control.Tag.PSObject.Properties['Package'] -and $control.Tag.PSObject.Properties['Button']))) { continue }
         $controlId = [System.Runtime.CompilerServices.RuntimeHelpers]::GetHashCode($control)
         foreach ($property in @('Text','Content','Header','ToolTip')) {
+            if ($property -eq 'Text' -and $control -is [Windows.Controls.TextBox]) { continue }
+            if ($control.TemplatedParent) { continue }
             try {
                 $value = $control.$property
                 if ($value -isnot [string]) { continue }
@@ -1217,12 +1234,13 @@ function Set-CWLanguage {
                 if (-not $script:LanguageOriginals.ContainsKey($key)) { $script:LanguageOriginals[$key] = $value }
                 $original = [string]$script:LanguageOriginals[$key]
                 if ($Language -eq 'en') {
-                    if ($translations.ContainsKey($original)) { $control.$property = $translations[$original] }
+                    if ($translations.ContainsKey([string]$value)) { $control.$property = $translations[[string]$value] }
+                    elseif ($translations.ContainsKey($original)) { $control.$property = $translations[$original] }
                     elseif ($reverseTranslations.ContainsKey([string]$value)) { $control.$property = [string]$value }
-                    else { $control.$property = $original }
+                    else { }
                 } else {
                     if ($reverseTranslations.ContainsKey([string]$value)) { $control.$property = $reverseTranslations[[string]$value] }
-                    else { $control.$property = $original }
+                    elseif ($reverseTranslations.ContainsKey($original)) { $control.$property = $reverseTranslations[$original] }
                 }
             } catch { }
         }
