@@ -1,3 +1,10 @@
+## v9.13.19 - Smart Update Notification 2.0 (2026-12-14)
+- Solo Native Beta: marca el aviso como mostrado despues de solicitar su apertura correctamente, no antes; permite reintentar en comprobaciones posteriores si no hay ventana o bandeja disponible.
+- Aviso Black & Gold persistente con version disponible; se cierra al revisar Update, elegir mas tarde, cerrar o detectar que ya esta actualizado. Conserva LED y evita duplicados durante la sesion.
+- Si la ventana esta minimizada u oculta, solicita notificacion de Windows mediante la bandeja existente; al pulsarla restaura la ventana y abre Update. La visualizacion depende de las preferencias de notificaciones de Windows.
+- No modifica descarga, validacion, TLS ni canal estable. Compilacion y prueba interactiva pendientes.
+- Commit: ba979e71f5af13a2dc1ce4c204a68a23aa535150
+
 ## v9.13.18 - Native Beta Smart Language Menu (2026-12-14)
 - Abre el selector Black & Gold con clic izquierdo o derecho en login y ventana principal; conserva opciones Automatico, Español e English.
 - Cada opcion conserva contexto explicito de modo, ventana y control; encola la seleccion antes de cerrar el popup. Inicializa estado compartido y detiene el temporizador dentro de manejo de errores.
