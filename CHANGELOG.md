@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Update Notification 1.0
+- Popup Black & Gold inferior derecho, animacion Fade, cierre a los 15 segundos con barra de tiempo, botones Ver actualizacion y Mas tarde, ES/EN. Conserva aviso por commit y LED.
+- Sonido opcional no implementado; posicion y animacion pendientes de prueba WPF.
+- Commit: 9e4be9c9deb2b665e1702668c3d81e0aad54423d
+
 ## v9.13.10 - Smart Update LED 1.0 + Auto Detection
 - LED de cinco estados, pulso dorado, consulta asincrona al iniciar y cada 15 minutos, aviso emergente una vez por commit por sesion. Instalacion manual.
 - Sesiones sin CW_RUNNING_COMMIT quedan sin comprobar hasta actualizar manualmente. Pruebas WPF pendientes.
