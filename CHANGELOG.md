@@ -959,6 +959,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:eee2ac89c7f78a345f1f78bb491ef304a070d096 -->
+### **Document universal detection foundation**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/eee2ac89c7f78a345f1f78bb491ef304a070d096)
+
 <!-- commit:64a10ecaf326400450317da999edf34a06489000 -->
 ### **Document locator path reuse and previous date fixes**
 
