@@ -1,3 +1,9 @@
+## v9.13.11 - CPU Sensor Driver Setup (2026-12-14)
+- Agrega boton Instalar controlador CPU en el panel de temperatura cuando falta la dependencia, con confirmacion explicita y WinGet interactivo (namazso.PawnIO); sitio oficial como alternativa sin WinGet.
+- Detecta PawnIO en ambas vistas del registro, sin exigir que LibreHardwareMonitor este abierto. Reiniciar CW-WinOptimizer despues de instalar el controlador. No cambia protecciones de Windows.
+- Actualiza version visible, bandeja y Setup; prueba fisica de temperaturas, instalacion del controlador y UI pendiente.
+- Commit: f63e4e84ce0119852dd4a05e8b265c904b48db25
+
 ## v9.13.10 - CPU Sensor Compatibility / PawnIO Diagnostics (2026-12-14)
 - Prioriza temperaturas reales Package, Tctl/Tdie y nucleos AMD/Intel; excluye limites termicos y lecturas invalidas, conserva exploracion de sensores secundarios y fallback CIM de LibreHardwareMonitor/OpenHardwareMonitor.
 - Detecta disponibilidad de PawnIO mediante la biblioteca cuando expone su propiedad; muestra estado localizado, orientacion y diagnostico en el registro. Limita reintentos de inicializacion a 60 segundos.
