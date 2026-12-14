@@ -1,0 +1,37 @@
+name: Build CW Smart Installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'installer/**'
+      - '.github/workflows/build-installer.yml'
+      - 'CW-WinOptimizer-2.4.ps1'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build setup and validate engine syntax
+        shell: powershell
+        run: .\installer\build.ps1
+      - name: Smoke test installation and uninstallation (no app launch)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $PWD 'installer\output\CW-WinOptimizer-Setup.exe'
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Install failed: $($p.ExitCode)" }
+          $root = Join-Path $env:ProgramFiles 'CW-WinOptimizer'
+          foreach ($relative in @('CW-WinOptimizer.exe','engine\CW-WinOptimizer-2.4.ps1','unins000.exe')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $root $relative))) { throw "Missing installed file: $relative" }
+          }
+          $p = Start-Process -FilePath (Join-Path $root 'unins000.exe') -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path (Join-Path $root 'CW-WinOptimizer.exe'))) { throw 'Uninstall smoke test failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CW-WinOptimizer-Setup
+          path: installer/output/
+          if-no-files-found: error

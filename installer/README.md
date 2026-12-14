@@ -1,0 +1,10 @@
+# CW Smart Installer 1.0
+
+Instalador de prueba para Windows 10/11 x64. Conserva el motor PowerShell original y el modo portable.
+- Compilar desde Windows con Inno Setup 6.3+ y .NET Framework: ejecutar build.ps1 desde la carpeta installer.
+- GitHub Actions: Build CW Smart Installer genera el EXE y SHA256, y comprueba instalación/desinstalación sin iniciar la app.
+- Acceso directo, menú Inicio, UAC estándar, directorio fijo Program Files y desinstalador.
+- La app sigue utilizando sus ubicaciones existentes de ProgramData y LocalAppData. Desinstalar no borra sesión, preferencias ni historial ni revierte ajustes de Windows.
+- El actualizador de la app descarga y valida el motor como antes; en instalación local lo sustituye de forma atómica después de que la nueva ventana confirme el inicio.
+- No se activa inicio automático con Windows. Se requiere probar login, sensores, actualizaciones y reinicio en un equipo Windows real antes de distribuir el Setup como estable.
+- El instalador no está firmado digitalmente. No se deben ignorar advertencias de seguridad; verificar el origen y SHA256.

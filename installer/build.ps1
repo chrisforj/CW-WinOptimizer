@@ -1,0 +1,37 @@
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$build = Join-Path $PSScriptRoot 'build'
+[void][IO.Directory]::CreateDirectory($build)
+$sourcePath = Join-Path $root 'CW-WinOptimizer-2.4.ps1'
+$utf8 = [Text.UTF8Encoding]::new($false,$true)
+$source = $utf8.GetString([IO.File]::ReadAllBytes($sourcePath)).TrimStart([char]0xFEFF)
+$tokens = $null; $errors = $null
+[void][Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
+if ($errors.Count) { $errors | ForEach-Object { Write-Host $_.Message }; throw 'PowerShell syntax validation failed' }
+# Avoid expansion of PowerShell variable syntax in the version pattern.
+$versionMatch = [regex]::Match($source, '(?m)^\s*\$script:Version\s*=\s*''([0-9.]+)''')
+if (-not $versionMatch.Success) { throw 'Application version not found' }
+$version = $versionMatch.Groups[1].Value
+[IO.File]::WriteAllText((Join-Path $build 'CW-WinOptimizer-2.4.ps1'),$source,[Text.UTF8Encoding]::new($true))
+$icon = [regex]::Match($source, '(?m)^\s*\$iconBase64\s*=\s*@''\r?\n([A-Za-z0-9+/=\r\n]+)\r?\n''@')
+if (-not $icon.Success) { throw 'Embedded CW icon not found' }
+$iconPath = Join-Path $build 'CW-WinOptimizer.ico'
+[IO.File]::WriteAllBytes($iconPath,[Convert]::FromBase64String($icon.Groups[1].Value))
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (-not (Test-Path -LiteralPath $csc)) { throw '.NET Framework C# compiler not found' }
+$exe = Join-Path $build 'CW-WinOptimizer.exe'
+& $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$exe" "/win32icon:$iconPath" "/win32manifest:$(Join-Path $PSScriptRoot 'launcher.manifest')" /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'Launcher.cs')
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $exe)) { throw 'Launcher compilation failed' }
+$iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+if (-not $iscc) {
+    $candidates = @((Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),(Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'))
+    $iscc = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+}
+if (-not $iscc) { throw 'Inno Setup 6 compiler not found' }
+& $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot 'CW-WinOptimizer.iss')
+if ($LASTEXITCODE -ne 0) { throw 'Setup compilation failed' }
+$setup = Join-Path $PSScriptRoot 'output\CW-WinOptimizer-Setup.exe'
+if (-not (Test-Path $setup)) { throw 'Setup executable missing' }
+$hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'output\SHA256.txt'),"$hash  CW-WinOptimizer-Setup.exe")
+Write-Host "Setup built: $setup"

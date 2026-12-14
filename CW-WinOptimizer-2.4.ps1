@@ -67,6 +67,19 @@ try {
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
 $script:Version     = '9.13.10'
+# CW Smart Installer 1.0: recognize only the protected installed engine directory.
+$script:CWInstalledEngine = $null
+$script:CWInstalledMutex = $null
+try {
+    $installedRoot = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'CW-WinOptimizer'
+    $engineDir = Join-Path $installedRoot 'engine'
+    $stableEngine = Join-Path $engineDir 'CW-WinOptimizer-2.4.ps1'
+    if ($PSCommandPath -and [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($PSCommandPath)) -eq $engineDir -and [IO.File]::Exists($stableEngine) -and [IO.File]::Exists((Join-Path $installedRoot 'CW-WinOptimizer.exe'))) {
+        $script:CWInstalledEngine = $stableEngine
+        # Existence-only mutex: both old and new processes may coexist during a validated update.
+        $script:CWInstalledMutex = [Threading.Mutex]::new($false,'Global\CWWinOptimizerInstalled')
+    }
+} catch { Write-Warning ('Installed engine detection: ' + $_.Exception.Message) }
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -4355,17 +4368,19 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                 $metrics.Visibility = 'Visible'
                 $metrics.Text = ''
                 $shared = [hashtable]::Synchronized(@{Percent=0;Stage='connect';File=$null;Received=0L;Total=$targetSize;Rate=0.0})
+                $installedTarget = $script:CWInstalledEngine
+                $updateDir = if ($installedTarget) { [IO.Path]::GetDirectoryName($installedTarget) } else { Join-Path $script:ConfigDir 'Updates' }
                 $worker = [PowerShell]::Create()
                 [void]$worker.AddScript({
-                    param($targetCommit,$configDir,$shared,$targetBlob,$targetSize)
+                    param($targetCommit,$updateDir,$shared,$targetBlob,$targetSize)
                     $ErrorActionPreference = 'Stop'
                     if ($targetCommit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit' }
                     $headers = @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'}
                     $meta = @{sha=$targetBlob;size=$targetSize}
                     if ($targetBlob -notmatch '^[a-f0-9]{40}$' -or $targetSize -le 0) { throw 'Invalid update metadata' }
-                    $dir = Join-Path $configDir 'Updates'
+                    $dir = $updateDir
                     [void](New-Item -ItemType Directory -Path $dir -Force)
-                    $tempFile = Join-Path $dir ([guid]::NewGuid().ToString() + '.ps1')
+                    $tempFile = Join-Path $dir ('cw-update-' + [guid]::NewGuid().ToString('N') + '.ps1')
                     $shared.Stage = 'download'
                     $request = [Net.HttpWebRequest]::Create("https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/" + $targetCommit + "/CW-WinOptimizer-2.4.ps1")
                     $request.Timeout = 45000
@@ -4406,7 +4421,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
 
                     $shared.File = $tempFile
                     $shared.Stage = 'ready'
-                }).AddArgument($targetCommit).AddArgument($script:ConfigDir).AddArgument($shared).AddArgument($targetBlob).AddArgument($targetSize)
+                }).AddArgument($targetCommit).AddArgument($updateDir).AddArgument($shared).AddArgument($targetBlob).AddArgument($targetSize)
                 $async = $worker.BeginInvoke()
                 $timer = New-Object Windows.Threading.DispatcherTimer
                 $timer.Interval = [TimeSpan]::FromMilliseconds(100)
@@ -4441,10 +4456,12 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $previousCommit = $env:CW_RUNNING_COMMIT
                         $env:CW_RUNNING_COMMIT = $targetCommit
                         $env:CW_PENDING_UPDATE_COMMIT = $targetCommit
-                        $readyFile = Join-Path ([IO.Path]::GetTempPath()) ('CWUpdateReady-' + [guid]::NewGuid().ToString('N') + '.ready')
+                        $readyDir = if ($installedTarget) { [IO.Path]::GetDirectoryName($installedTarget) } else { [IO.Path]::GetTempPath() }
+                        $readyFile = Join-Path $readyDir ('CWUpdateReady-' + [guid]::NewGuid().ToString('N') + '.ready')
                         $env:CW_UPDATE_READY_FILE = $readyFile
                         $env:CW_UPDATE_READY_EVENT = $readyName
-                        $launchArgs = '-NoProfile -WindowStyle Hidden -File "' + $shared.File + '"'
+                        $launchArgs = '-NoProfile -STA -WindowStyle Hidden -File "' + $shared.File + '"'
+                        if ($installedTarget) { $launchArgs = '-ExecutionPolicy Bypass ' + $launchArgs }
                         try {
                             $child = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -PassThru -ErrorAction Stop
                         } catch { $readyEvent.Dispose(); throw }
@@ -4459,7 +4476,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $restartDeadline = [DateTime]::UtcNow.AddMinutes(5)
                         $oldWindow = $dialog.Owner
                         if (-not $oldWindow) { throw 'Previous window reference unavailable' }
-                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$oldWindow;Rows=$stageRows;Status=$status;Progress=$progress;English=$en}
+                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$oldWindow;Rows=$stageRows;Status=$status;Progress=$progress;English=$en;InstalledTarget=$installedTarget;StagedFile=$shared.File;ExpectedBlob=$targetBlob}
                         $restartTimer.Add_Tick({
                             param($sender,$e)
                             $ctx = $sender.Tag
@@ -4469,6 +4486,18 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                                 if (-not $ready -and -not $ctx.Child.HasExited -and [DateTime]::UtcNow -lt $ctx.Deadline) { return }
                                 $sender.Stop()
                                 if ($ready) {
+                                    if ($ctx.InstalledTarget) {
+                                        # Promote only the same validated bytes after the new window confirms readiness.
+                                        [byte[]]$candidate = [IO.File]::ReadAllBytes($ctx.StagedFile)
+                                        if ($candidate.Length -ge 3 -and $candidate[0] -eq 239 -and $candidate[1] -eq 187 -and $candidate[2] -eq 191) { $candidate = [byte[]]$candidate[3..($candidate.Length-1)] }
+                                        $header = [Text.Encoding]::ASCII.GetBytes("blob $($candidate.Length)" + [char]0)
+                                        $hasher = [Security.Cryptography.SHA1]::Create()
+                                        try { $actual = [BitConverter]::ToString($hasher.ComputeHash([byte[]]($header + $candidate))).Replace('-','').ToLowerInvariant() } finally { $hasher.Dispose() }
+                                        if ($actual -ne $ctx.ExpectedBlob) { throw 'Installed update integrity mismatch' }
+                                        # Replace atomically inside Program Files; retain one rollback copy.
+                                        $backup = $ctx.InstalledTarget + '.previous'
+                                        [IO.File]::Replace($ctx.StagedFile,$ctx.InstalledTarget,$backup)
+                                    }
                                     Set-CWUpdateStages $ctx.Rows 4
                                     $ctx.Owner.Resources['CWRestartApproved'] = $true
                                     $ctx.Dialog.Resources['CWClosePreviousAfterModal'] = $true
@@ -7038,4 +7067,5 @@ $window.Add_ContentRendered({
 })
 try { $window.ShowDialog() | Out-Null } finally {
     if ($script:CWStartupWindow) { $script:CWStartupWindow.Close(); $script:CWStartupWindow = $null }
+    if ($script:CWInstalledMutex) { $script:CWInstalledMutex.Dispose(); $script:CWInstalledMutex = $null }
 }
