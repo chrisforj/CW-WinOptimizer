@@ -2879,6 +2879,7 @@ public static class CWNativeNvme {
                 $hours = if ($null -ne $disk.Hours -and $disk.Hours -ge 0 -and $disk.Hours -lt 4294967295) {"$($disk.Hours) h"} else {'N/D'}
                 $health = switch ([string]$disk.Health) { 'Healthy' {if ($en) {'Healthy'} else {'Correcto'}} 'Warning' {if ($en) {'Warning'} else {'Advertencia'}} 'Unhealthy' {if ($en) {'Unhealthy'} else {'Deficiente'}} default {'N/D'} }
                 $fields = @(
+                    @{Label=$(if ($en) {'Capacity'} else {'Capacidad'}); Value=([string]$disk.Size + ' GB'); Size=16}
                     @{Label=$(if ($en) {'Temperature'} else {'Temperatura'}); Value=$temp; Size=26}
                     @{Label=$(if ($en) {'Health'} else {'Estado'}); Value=$health; Size=16}
                     @{Label=$(if ($en) {'Power-on hours'} else {'Horas de funcionamiento'}); Value=$hours; Size=16}
@@ -2889,7 +2890,7 @@ public static class CWNativeNvme {
                         if ($view.Labels[$j].Text -ne $fields[$j].Label) { $view.Labels[$j].Text = $fields[$j].Label }
                         if ($view.Values[$j].Text -ne $fields[$j].Value) { $view.Values[$j].Text = $fields[$j].Value }
                     }
-                    $view.Values[1].Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
+                    $view.Values[2].Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
                     $view.LiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
                     $view.LiveBadge.Text = ([string][char]0x25CF) + ' LIVE'
                     $view.LiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
@@ -2899,13 +2900,13 @@ public static class CWNativeNvme {
                     continue
                 }
                 $card = New-Object Windows.Controls.Border
-                $card.CornerRadius='12'; $card.BorderThickness='1'; $card.BorderBrush=[Windows.Media.Brushes]::Goldenrod; $card.Padding='14'; $card.Margin='0,0,0,10'
+                $card.CornerRadius=[Windows.CornerRadius]::new(12); $card.BorderThickness=[Windows.Thickness]::new(1); $card.BorderBrush=[Windows.Media.Brushes]::Goldenrod; $card.Padding=[Windows.Thickness]::new(14); $card.Margin=[Windows.Thickness]::new(0,0,0,10)
                 $stack = New-Object Windows.Controls.StackPanel
                 $title = New-Object Windows.Controls.TextBlock
                 $title.Text = "$($disk.Name) - $($disk.Media) / $($disk.Bus) - $($disk.Size) GB"
                 $title.FontWeight='Bold'; $title.Foreground=[Windows.Media.Brushes]::Goldenrod
                 $liveHeader = New-Object Windows.Controls.DockPanel
-                $liveHeader.Margin = '0,0,0,12'
+                $liveHeader.Margin = [Windows.Thickness]::new(0,0,0,12)
                 $liveBadge = New-Object Windows.Controls.TextBlock
                 $liveBadge.Text = ([string][char]0x25CF) + ' LIVE'
                 $liveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
@@ -2925,7 +2926,7 @@ public static class CWNativeNvme {
                 $title.FontSize = 16
                 $meta = New-Object Windows.Controls.TextBlock
                 $meta.Text = "$($disk.Media) / $($disk.Bus) - $($disk.Size) GB | $($disk.Source)"
-                $meta.Margin = '0,8,0,6'
+                $meta.Margin = [Windows.Thickness]::new(0,8,0,6)
                 [void]$stack.Children.Add($meta)
                 $grid = New-Object Windows.Controls.Primitives.UniformGrid
                 $grid.Columns = 2
@@ -2933,7 +2934,7 @@ public static class CWNativeNvme {
                 $values = @()
                 foreach ($field in $fields) {
                     $cell = New-Object Windows.Controls.StackPanel
-                    $cell.Margin = '0,6,12,10'
+                    $cell.Margin = [Windows.Thickness]::new(0,6,12,10)
                     $label = New-Object Windows.Controls.TextBlock
                     $label.Text = $field.Label
                     $label.FontSize = 13
@@ -2944,7 +2945,7 @@ public static class CWNativeNvme {
                     $value.FontSize = $field.Size
                     $value.FontWeight = 'SemiBold'
                     $value.Tag = 'CWDebloatDynamic'
-                    $value.Margin = '0,5,0,0'
+                    $value.Margin = [Windows.Thickness]::new(0,5,0,0)
                     if ($field.Value -eq $health -and $field.Label -in @('Health','Estado')) {
                         $value.Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
                     }
@@ -2958,11 +2959,11 @@ public static class CWNativeNvme {
                 $stamp = New-Object Windows.Controls.TextBlock
                 $stamp.Tag = 'CWDebloatDynamic'
                 $stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
-                $stamp.Margin = '0,4,0,0'
+                $stamp.Margin = [Windows.Thickness]::new(0,4,0,0)
                 [void]$stack.Children.Add($stamp)
-                $card.Width = 460
+                $card.MinWidth = 240
                 $card.MaxWidth = 460
-                $card.HorizontalAlignment = 'Left'
+                $card.HorizontalAlignment = 'Stretch'
                 $card.Child = $stack
                 [void]$script:CWDisksCards.Children.Add($card)
                 $script:CWDisksViews += @{Labels=$labels; Values=$values; Meta=$meta; Stamp=$stamp; LiveTitle=$liveTitle; LiveBadge=$liveBadge}
@@ -3004,7 +3005,7 @@ public static class CWNativeNvme {
             $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
         }
     })
-    Render-CWDisks
+    try { Render-CWDisks } catch { $script:CWDisksStatus.Text = 'SMART UI: ' + $_.Exception.Message; Write-Warning $script:CWDisksStatus.Text }
     $window.Add_Loaded({
         if (-not $script:CWDisksWorker) {
             $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
