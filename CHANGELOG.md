@@ -1,4 +1,9 @@
 
+## v9.13.10 - Inventario independiente SMART
+- Inventario CIM inicial independiente del worker SMART; conserva discos si lectura posterior vacia.
+- Consulta CIM inicial sincrona con timeout solicitado de 5 segundos; pendiente prueba Windows.
+- Commit: 20ab874f503fe151a537f56813c0a510773667df
+
 ## v9.13.10 - Idioma del panel Discos
 - Traduccion directa antes del recorrido general; idioma explicito al renderizar tarjetas y reinicio de cache visual por ventana.
 - Pendiente validacion WPF en Windows.
