@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Update LED 1.0 + Auto Detection
+- LED de cinco estados, pulso dorado, consulta asincrona al iniciar y cada 15 minutos, aviso emergente una vez por commit por sesion. Instalacion manual.
+- Sesiones sin CW_RUNNING_COMMIT quedan sin comprobar hasta actualizar manualmente. Pruebas WPF pendientes.
+- Commit: 5f0eec24fdeab47486d840732e7cb4db26214158
+
 ## v9.13.10 - Smart Update UI 2.0
 - Ventana Black & Gold sin marco nativo, esquinas redondeadas, encabezado desplazable, estados visuales, botones hover y barra de progreso indeterminada. Conserva motor y correccion UTF-8.
 - Progreso porcentual y descarga asincrona no implementados; validacion WPF pendiente.
