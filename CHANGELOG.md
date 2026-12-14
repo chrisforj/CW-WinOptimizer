@@ -1,4 +1,10 @@
 
+## v9.13.10 - Smart Performance (incremental)
+- Panel de rendimiento en Configuracion para FREE y PRO, con CPU y RAM del proceso.
+- Muestreo de metricas solo cuando el panel es visible; refresco SMART adaptativo de 3/10 segundos.
+- Permisos existentes intactos; pruebas Windows pendientes.
+- Commit: 86b8ce5d21bb2008279ae099bf27e0b856ca0d94
+
 
 ## v9.13.10 - Disk UI refinement
 - Hidden the global CWDisksLiveBadge container; per-drive LIVE indicators remain unchanged.
