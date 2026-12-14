@@ -1476,7 +1476,52 @@ function Start-CWSizeScan {
                 $parent=[IO.Directory]::GetParent($p)
                 if (-not $parent -or -not $parent.Parent) { continue }
                 if ($p -match '(?i)\\(Windows|Users|ProgramData)(\\|$)') { continue }
-                if ($p -match '(?i)\\(Program Files( \(x86\))?|Common Files)
+                if ($p -match '(?i)\\(Program Files( \(x86\))?|Common Files)$') { continue }
+                $dir=Get-Item -LiteralPath $p -ErrorAction Stop
+                if (-not $dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+                $stack=[Collections.Generic.Stack[string]]::new(); $stack.Push($p)
+                $bytes=0L; $count=0; $deadline=[datetime]::UtcNow.AddSeconds(3)
+                while($stack.Count) {
+                    $folder=$stack.Pop()
+                    foreach($item in Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop) {
+                        $count++
+                        if ([datetime]::UtcNow -gt $deadline -or $count -gt 100000) { throw 'Scan limit' }
+                        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                        if ($item.PSIsContainer) { $stack.Push($item.FullName) } else { $bytes += $item.Length }
+                    }
+                }
+                [pscustomobject]@{Key=$row.RegistryPath; MB=($bytes/1MB)}
+            } catch {}
+        }
+    }).AddArgument($pending)
+    $script:CWSizeAsync=$script:CWSizeWorker.BeginInvoke()
+    $script:CWSizeTimer=[Windows.Threading.DispatcherTimer]::new()
+    $script:CWSizeTimer.Interval=[timespan]::FromMilliseconds(500)
+    $script:CWSizeTimer.Add_Tick({
+        if (-not $script:CWSizeAsync.IsCompleted) { return }
+        $script:CWSizeTimer.Stop()
+        try {
+            foreach($result in $script:CWSizeWorker.EndInvoke($script:CWSizeAsync)) {
+                $row=$script:InstalledPrograms | Where-Object RegistryPath -eq $result.Key | Select-Object -First 1
+                if ($row) {
+                    $row.SizeMB=$result.MB
+                    $row.SizeText=if($result.MB -ge 1024){'{0:N2} GB' -f ($result.MB/1024)}else{'{0:N1} MB' -f $result.MB}
+                    $row.SizeOrigin='Estimado / Estimated'
+                    $row.SizeColor=if($result.MB -lt 100){'#22C55E'}elseif($result.MB -lt 500){'#84CC16'}elseif($result.MB -lt 1000){'#EAB308'}else{'#EF4444'}
+                }
+            }
+            $script:ProgramsGrid.Items.Refresh()
+            Update-CWSizeSummary
+        } finally {
+            $script:CWSizeWorker.Dispose(); $script:CWSizeWorker=$null
+            $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$true
+            $script:MainWindow.FindName('CWSizeStatus').Text='● LISTO / READY'
+        }
+    })
+    $script:CWSizeTimer.Start()
+}
+
+function Set-CWProgramsPalette {
     param($Window,[bool]$Dark)
     $grid = $Window.FindName('ProgramsGrid')
     if (-not $grid) { return }
