@@ -1516,7 +1516,12 @@ function Update-CWProgramsLanguage {
     $en=$script:Language -eq 'en'
     $search=$script:MainWindow.FindName('ProgramSearch')
     if (-not $search) { return }
-    $search.ToolTip=if ($en) {'Search Program...'} else {'Buscar Programa...'}
+    $search.ToolTip=if ($en) {'Search application...'} else {'Buscar aplicación...'}
+    $script:MainWindow.FindName('CWAppsHeading').Text=if ($en) {'App Manager'} else {'Gestor de Apps'}
+    $script:MainWindow.FindName('CWAppsSubtitle').Text=if ($en) {'Manage installed applications'} else {'Administración de aplicaciones instaladas'}
+    $script:MainWindow.FindName('CWAppsTotalLabel').Text=if ($en) {'Applications'} else {'Aplicaciones'}
+    $script:MainWindow.FindName('CWAppsSpaceLabel').Text=if ($en) {'Detected space'} else {'Espacio detectado'}
+    $script:MainWindow.FindName('CWAppsUnknownLabel').Text=if ($en) {'Unknown'} else {'Sin datos'}
     Update-CWPathPanel
     $sizeTitle=$script:MainWindow.FindName('CWSizeTitle')
     if ($sizeTitle) { $sizeTitle.Text=if ($en) {'SMART UNIVERSAL DETECTION ENGINE 1.1'} else {'MOTOR DE DETECCIÓN UNIVERSAL 1.1'} }
@@ -1547,6 +1552,9 @@ function Update-CWSizeSummary {
     $rows=@($script:InstalledPrograms)
     $known=@($rows | Where-Object { $null -ne $_.SizeMB })
     $sum=($known | Measure-Object -Property SizeMB -Sum).Sum
+    $script:MainWindow.FindName('CWAppsTotal').Text=[string]$rows.Count
+    $script:MainWindow.FindName('CWAppsSpace').Text=Format-CWProgramSize $sum
+    $script:MainWindow.FindName('CWAppsUnknown').Text=[string]($rows.Count-$known.Count)
     $script:MainWindow.FindName('CWSizeSummary').Text=( $(if ($script:Language -eq 'en') {'Programs: {0}   |   Detected space: {1}   |   Unknown: {2}'} else {'Programas: {0}   |   Espacio detectado: {1}   |   Sin datos: {2}'}) -f $rows.Count,(Format-CWProgramSize $sum),($rows.Count-$known.Count))
 }
 function Update-CWPathPanel {
@@ -2284,23 +2292,17 @@ function Build-GUI {
           <Grid Margin="14">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <StackPanel>
-              <TextBlock Text="Programas instalados" FontSize="24" FontWeight="Bold" Margin="0,0,0,6"/>
-              <TextBlock Text="Revisa los programas registrados en Windows." Margin="0,0,0,12"/>
-              <Border CornerRadius="8" BorderBrush="#80651D" BorderThickness="1" Padding="10" Margin="0,0,0,8"><DockPanel><TextBlock x:Name="CWSizeStatus" DockPanel.Dock="Right" Foreground="#22C55E" Text="● LISTO" VerticalAlignment="Center"/><StackPanel><TextBlock x:Name="CWSizeTitle" Text="MOTOR DE DETECCIÓN UNIVERSAL 1.1" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CWSizeSummary" Text="Programas: —   |   Espacio detectado: —   |   Sin datos: —" Margin="0,6,0,0"/></StackPanel></DockPanel></Border><WrapPanel Margin="0,0,0,12">
-                <TextBlock Foreground="#22C55E" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Muy liviano (16,9 MB)"/>
-                <TextBlock Foreground="#84CC16" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Liviano (250,3 MB)"/>
-                <TextBlock Foreground="#EAB308" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Mediano (780,5 MB)"/>
-                <TextBlock Foreground="#EF4444" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Pesado (2,45 GB)"/>
-                <TextBlock Foreground="#999999" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Sin datos (N/D)"/>
-              </WrapPanel>
+              <DockPanel Margin="0,0,0,10"><TextBlock x:Name="CWSizeStatus" DockPanel.Dock="Right" Foreground="#22C55E" Text="● LISTO" VerticalAlignment="Center"/><StackPanel><TextBlock x:Name="CWAppsHeading" Text="Gestor de Apps" FontSize="22" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CWAppsSubtitle" Text="Administración de aplicaciones instaladas" Margin="0,3,0,0"/></StackPanel></DockPanel>
+              <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Border Grid.Column="0" CornerRadius="9" BorderBrush="#555555" BorderThickness="1" Padding="12" Margin="0,0,6,0"><StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7B8;" Foreground="#D4AF37"/><TextBlock x:Name="CWAppsTotal" Text="—" FontSize="20" FontWeight="Bold" Margin="0,6,0,8"/><TextBlock x:Name="CWAppsTotalLabel" Text="Aplicaciones"/></StackPanel></Border><Border Grid.Column="1" CornerRadius="9" BorderBrush="#555555" BorderThickness="1" Padding="12" Margin="0,0,6,0"><StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37"/><TextBlock x:Name="CWAppsSpace" Text="—" FontSize="20" FontWeight="Bold" Margin="0,6,0,8"/><TextBlock x:Name="CWAppsSpaceLabel" Text="Espacio detectado"/></StackPanel></Border><Border Grid.Column="2" CornerRadius="9" BorderBrush="#555555" BorderThickness="1" Padding="12" Margin="0,0,6,0"><StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE721;" Foreground="#D4AF37"/><TextBlock x:Name="CWAppsUnknown" Text="—" FontSize="20" FontWeight="Bold" Margin="0,6,0,8"/><TextBlock x:Name="CWAppsUnknownLabel" Text="Sin datos"/></StackPanel></Border></Grid>
+              <TextBlock x:Name="CWSizeSummary" Visibility="Collapsed"/>
             </StackPanel>
             <DockPanel Grid.Row="1" Margin="0,0,0,10">
               <Button x:Name="BtnScanPrograms" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" DockPanel.Dock="Right" Content="Analizar programas" Padding="12,6" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
               <TextBox x:Name="ProgramSearch" Background="#222222" Foreground="#EEEEEE" BorderBrush="#80651D" Padding="8" ToolTip="Buscar Programa..."><TextBox.Template><ControlTemplate TargetType="TextBox"><Border CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><Grid><ScrollViewer x:Name="PART_ContentHost"/><TextBlock x:Name="SearchHint" Text="{TemplateBinding ToolTip}" Foreground="#888888" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="SearchHint" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></TextBox.Template></TextBox>
             </DockPanel>
-            <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" MinRowHeight="30" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False" RowDetailsVisibilityMode="VisibleWhenSelected" EnableRowVirtualization="False">
+            <DataGrid x:Name="ProgramsGrid" Background="#191919" RowBackground="#191919" AlternatingRowBackground="#222222" Foreground="#EEEEEE" BorderBrush="#393939" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#333333" HeadersVisibility="Column" MinRowHeight="54" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow" CanUserAddRows="False" RowDetailsVisibilityMode="VisibleWhenSelected" EnableRowVirtualization="False">
               <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#292929"/><Setter Property="Foreground" Value="#D4AF37"/><Setter Property="Padding" Value="8,6"/><Setter Property="BorderBrush" Value="#393939"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style></DataGrid.ColumnHeaderStyle>
-              <DataGrid.RowDetailsTemplate><DataTemplate>
+              <DataGrid.RowStyle><Style TargetType="DataGridRow"><Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="Transparent"/><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter Property="BorderBrush" Value="#80651D"/></Trigger></Style.Triggers></Style></DataGrid.RowStyle><DataGrid.RowDetailsTemplate><DataTemplate>
 <Border Background="#181818" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="8,4">
 <Border.Resources><Style x:Key="CWInlineActionStyle" TargetType="Button"><Setter Property="Background" Value="#181818"/><Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="BorderBrush" Value="#80651D"/><Setter Property="Padding" Value="10,8"/><Setter Property="Margin" Value="0,0,7,4"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="ActionBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ActionBorder" Property="BorderBrush" Value="#D4AF37"/><Setter TargetName="ActionBorder" Property="Background" Value="#30291B"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="ActionBorder" Property="Opacity" Value="0.75"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
 <StackPanel><StackPanel Orientation="Horizontal" Margin="0,0,0,8" TextBlock.Foreground="#D4AF37" TextBlock.FontWeight="SemiBold"><TextBlock VerticalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="Localizador de aplicaciones"/><Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="en"><Setter Property="Text" Value="Application locator"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel>
@@ -2318,13 +2320,13 @@ function Build-GUI {
                       <Button Tag="CWInline:Toggle" Width="22" Height="24" Padding="0" Margin="0,0,4,0" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="#D4AF37" ToolTip="Detalles / Details">
                     <Button.Style><Style TargetType="Button"><Setter Property="Content" Value="&#x25BE;"/><Style.Triggers><DataTrigger Binding="{Binding DetailsVisibility, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="Visible"><Setter Property="Content" Value="&#x25B4;"/></DataTrigger></Style.Triggers></Style></Button.Style>
                   </Button>
-                      <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#34465B" CornerRadius="6" Width="32" Height="32" Margin="0,0,8,0"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7B8;" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/><TextBlock Text="{Binding Version}" FontSize="11" Opacity="0.72"/></StackPanel></StackPanel>
                     </Grid>
                   </DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="*"/>
-                <DataGridTextColumn Header="Descripcion" Binding="{Binding Description}" Width="2*"/>
-                <DataGridTextColumn Header="Fabricante" Binding="{Binding Publisher}" Width="*"/>
+                <DataGridTextColumn Header="Version" Visibility="Collapsed" Binding="{Binding Version}" Width="*"/>
+                <DataGridTextColumn Header="Descripcion" Visibility="Collapsed" Binding="{Binding Description}" Width="2*"/>
+                <DataGridTextColumn Header="Fabricante" Visibility="Collapsed" Binding="{Binding Publisher}" Width="*"/>
                 <DataGridTextColumn Header="Peso" Binding="{Binding SizeText}" SortMemberPath="SizeMB" Width="100">
                   <DataGridTextColumn.ElementStyle>
                     <Style TargetType="TextBlock">
@@ -2347,7 +2349,7 @@ function Build-GUI {
               <Button x:Name="BtnOpenInstalledApps" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Desinstalar seleccionados" Padding="12,8"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
               <Button x:Name="BtnProgramHistory" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Historial de desinstalaciones" Padding="12,8" Margin="8,0,0,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
               <TextBlock x:Name="ProgramsCount" Margin="12,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel></StackPanel>
+            </StackPanel><TextBlock x:Name="CWSizeTitle" Text="MOTOR DE DETECCIÓN UNIVERSAL 1.1" Margin="0,8,0,0" FontSize="11"/></StackPanel>
           </Grid>
         </TabItem>
         <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
