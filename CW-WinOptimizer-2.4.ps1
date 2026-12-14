@@ -926,10 +926,23 @@ function New-CWFlagPolygon {
 }
 
 
+function script:Get-CWWindowsLanguage {
+    $candidates = @()
+    try { $v=Get-WinUILanguageOverride -ErrorAction Stop; if ($v) { $candidates += @{Name=$v.Name; Source='Windows display language'} } } catch {}
+    try { $v=(Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name PreferredUILanguages -ErrorAction Stop).PreferredUILanguages; foreach ($tag in @($v)) { $candidates += @{Name=[string]$tag; Source='Windows display preference'} } } catch {}
+    try { foreach ($v in @(Get-WinUserLanguageList -ErrorAction Stop)) { $candidates += @{Name=$v.LanguageTag; Source='User language preference'} } } catch {}
+    $candidates += @{Name=[Globalization.CultureInfo]::CurrentUICulture.Name; Source='Interface culture'}
+    $candidates += @{Name=[Globalization.CultureInfo]::CurrentCulture.Name; Source='Regional format'}
+    foreach ($candidate in $candidates) {
+        if ($candidate.Name -match '^(es|en)(-|$)') {
+            return [pscustomobject]@{Language=$Matches[1].ToLowerInvariant(); Name=$candidate.Name; Source=$candidate.Source}
+        }
+    }
+    return [pscustomobject]@{Language='en'; Name='en'; Source='Default'}
+}
 function script:Resolve-CWLanguage {
     if ($script:CWLanguageMode -in @('es','en')) { return $script:CWLanguageMode }
-    if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'es') { return 'es' }
-    return 'en'
+    return (Get-CWWindowsLanguage).Language
 }
 function script:Save-CWLanguageMode([string]$mode) {
     $script:CWLanguageMode = $mode
@@ -977,8 +990,24 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
         $detail.FontSize = 11
         $detail.Foreground = $brush.ConvertFromString('#AAAAAA')
         $detail.Text = switch ($mode) { 'auto' { 'Detectar idioma de Windows' } 'es' { 'Spanish' } 'en' { 'Ingles' } }
+        if ($mode -eq 'auto') {
+            $detected=Get-CWWindowsLanguage
+            $isEnglish=$script:Language -eq 'en'
+            $languageName=if ($detected.Language -eq 'es') {'Español'} else {'English'}
+            $sources=@{'Windows display language'='Idioma de visualizacion de Windows';'Windows display preference'='Preferencia de visualizacion';'User language preference'='Idioma preferido del usuario';'Interface culture'='Idioma de interfaz';'Regional format'='Formato regional';'Default'='Predeterminado'}
+            $source=if ($isEnglish) {$detected.Source} else {$sources[$detected.Source]}
+            $detail.Text=('{0}: {1} ({2})' -f $(if ($isEnglish) {'Detected'} else {'Detectado'}),$languageName,$detected.Name)
+            $detail.Foreground=$brush.ConvertFromString('#22C55E')
+            $detail.ToolTip=$source
+            $sourceLabel=New-Object Windows.Controls.TextBlock
+            $sourceLabel.FontSize=10
+            $sourceLabel.Foreground=$brush.ConvertFromString('#AAAAAA')
+            $sourceLabel.Text=$source
+            $sourceLabel.TextWrapping='Wrap'
+        }
         [void]$panel.Children.Add($heading)
         [void]$panel.Children.Add($detail)
+        if ($mode -eq 'auto') { [void]$panel.Children.Add($sourceLabel) }
         $item.Content = $panel
         $item.Add_Click({
             param($sender,$e)
