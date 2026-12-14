@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Tray Temperature 1.0 (2026-12-14)
+- Optional Show temperatures switch in the system tray, off by default with per-user persistence.
+- CPU, GPU and highest available SSD/HDD temperature; N/A when unavailable. Reuses the existing 2-second sensor timer while the menu is open, includes native fallback and preserves window state.
+- Windows WPF testing pending.
+- Commit: 7faf9861b8afa08cc29d7793ee79e0f9d314a77b
+
 ## v9.13.10 - Smart System Tray 2.1 / Window State Fix (2026-12-14)
 - Preserves window size, position and maximized state when selecting tray actions; restores the last non-minimized state when reopening.
 - Retains taskbar access, Black & Gold design and current version. Windows WPF testing pending.
