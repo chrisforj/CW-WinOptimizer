@@ -1141,7 +1141,7 @@ function Set-CWLanguage {
     }
     if (-not $script:LanguageOriginals) { $script:LanguageOriginals = @{} }
     $translations = @{
-        'Discos / Drives'='Drives'; 'MONITOREO EN TIEMPO REAL'='REAL-TIME MONITORING'; 'Temperatura'='Temperature'; 'Estado'='Health'; 'Horas de funcionamiento'='Power-on hours'; 'Desgaste informado'='Reported wear'; 'Correcto'='Healthy'; 'Analizando...'='Scanning...'
+        'Discos'='Drives'; 'MONITOREO EN TIEMPO REAL'='REAL-TIME MONITORING'; 'Temperatura'='Temperature'; 'Estado'='Health'; 'Horas de funcionamiento'='Power-on hours'; 'Desgaste informado'='Reported wear'; 'Correcto'='Healthy'; 'Analizando...'='Scanning...'
         'Historial de desinstalaciones'='Uninstall history'
 
         '● Muy liviano (16,9 MB)'='● Very light (16.9 MB)'; '● Liviano (250,3 MB)'='● Light (250.3 MB)'; '● Mediano (780,5 MB)'='● Medium (780.5 MB)'; '● Pesado (2,45 GB)'='● Heavy (2.45 GB)'; '● Sin datos (N/D)'='● Unknown (N/A)'
@@ -1967,7 +1967,7 @@ function Build-GUI {
             </StackPanel>
           </Grid>
         </TabItem>
-        <TabItem x:Name="CWDisksTab" Header="Discos / Drives" Tag="&#xE7F1;">
+        <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
             <TextBlock Text="SSD / HDD - SMART" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
             <Button x:Name="BtnCWScanDisks" Content="ACTUALIZAR / REFRESH" HorizontalAlignment="Left" Padding="12,8" Margin="0,12,0,12"/>
