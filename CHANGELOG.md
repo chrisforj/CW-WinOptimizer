@@ -1008,6 +1008,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:32055dc636c00e770124cbf07161e00f2ab7cd08 -->
+### **Document Smart Update LED and automatic detection**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/32055dc636c00e770124cbf07161e00f2ab7cd08)
+
 <!-- commit:d2f3ece6dd631bed5473dbdc0fdd6eee193a0e53 -->
 ### **Document Smart Update UI 2.0**
 
