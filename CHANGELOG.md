@@ -810,6 +810,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:631a2db28656e27083fbdb262db6f4887bbd16df -->
+### **docs: record SMART refresh fix**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/631a2db28656e27083fbdb262db6f4887bbd16df)
+
 <!-- commit:4e525b4385b9fe10427a48650cacd4a276f2a359 -->
 ### **docs: record SMART wear cards**
 
