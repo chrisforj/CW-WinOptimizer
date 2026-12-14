@@ -1,3 +1,7 @@
+## v9.13.10 - Global Gold Scrollbars (2026-12-14)
+- Reuses Apps Manager scrollbar style across the main window and Update Center: 10 px, gold glow, hover and drag states. Existing visibility and orientation retained. Independent dialogs not covered; WPF testing pending.
+- Commit: 29867e7306bcbcdfdddd17eb994825d504cc8143
+
 ## v9.13.10 - Smart System Tray 1.0 (2026-12-14)
 - Minimize to tray, double-click restore, bilingual dark/gold menu with shortcuts and normal exit. Reuses existing transparent logo with generic icon fallback.
 - Update timer retained; native WinForms menu without custom neon border. Windows tests pending.
