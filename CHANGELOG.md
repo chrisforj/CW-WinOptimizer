@@ -1,3 +1,7 @@
+## v9.13.10 - Localizador manual de aplicaciones
+- Panel contextual inferior al seleccionar una aplicacion, selector de carpeta, apertura, recalculo asincrono y guardado local de rutas por clave de registro. Traduccion ES/EN. Sin animacion; validacion Windows pendiente.
+- Commit: ea36bb36732b0c58f89048fc7ae903b6b3662893
+
 ## v9.13.10 - Traduccion Smart Size Detection
 - Localiza el titulo del modulo 2.0 en ES/EN mediante la actualizacion de idioma existente. Smart Performance ya dispone de traduccion en codigo. Validacion Windows pendiente.
 - Commit: eaf023981e24b21bc75d946d63b80aefb2101dac
