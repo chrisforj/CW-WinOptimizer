@@ -1519,18 +1519,19 @@ function Update-CWProgramsLanguage {
     $search.ToolTip=if ($en) {'Search Program...'} else {'Buscar Programa...'}
     Update-CWPathPanel
     $sizeTitle=$script:MainWindow.FindName('CWSizeTitle')
-    if ($sizeTitle) { $sizeTitle.Text=if ($en) {'SMART SIZE DETECTION 2.0'} else {'DETECCIÓN INTELIGENTE DE TAMAÑO 2.0'} }
+    if ($sizeTitle) { $sizeTitle.Text=if ($en) {'SMART UNIVERSAL DETECTION ENGINE 1.1'} else {'MOTOR DE DETECCIÓN UNIVERSAL 1.1'} }
     $grid=$script:MainWindow.FindName('ProgramsGrid')
     $headers=if ($en) {@('Program','Version','Description','Publisher','Size','Origin','Date')} else {@('Programa','Version','Descripcion','Fabricante','Peso','Origen','Fecha')}
     for ($i=0; $i -lt $grid.Columns.Count -and $i -lt $headers.Count; $i++) { $grid.Columns[$i].Header=$headers[$i] }
     foreach ($row in @($script:InstalledPrograms)) {
         if (-not $row) { continue }
         $row.SizeOrigin=switch ($row.SizeOrigin) {
+            {$_ -in @('Parcial','Partial')} { if ($en) {'Partial'} else {'Parcial'}; break }
             {$_ -in @('Registro','Registry')} { if ($en) {'Registry'} else {'Registro'}; break }
             {$_ -in @('Estimado / Estimated','Estimado','Estimated')} { if ($en) {'Estimated'} else {'Estimado'}; break }
             default { if ($en) {'N/A'} else {'N/D'} }
         }
-        if ($null -eq $row.SizeMB) { $row.SizeText=if ($en) {'N/A'} else {'N/D'} }
+        if ($null -eq $row.SizeMB) { $row.SizeText=if ($en) {'N/A'} else {'N/D'}; if ($row.Name -eq 'Microsoft Windows Application Compatibility Fix Database') { $row.SizeOrigin=if ($en) {'System component'} else {'Componente del sistema'} } }
         $row.DateOrigin=switch ($row.DateOrigin) {
             {$_ -in @('Registro','Registry')} { if ($en) {'Registry'} else {'Registro'}; break }
             {$_ -in @('Estimada','Estimated')} { if ($en) {'Estimated'} else {'Estimada'}; break }
@@ -1643,6 +1644,7 @@ function Start-CWSizeScan {
         $seen=@{}
         foreach($row in $rows) {
             try {
+                if ($row.Name -eq 'Microsoft Windows Application Compatibility Fix Database') { continue }
                 $candidates=@()
                 if ($row.InstallLocation) { $candidates += $row.InstallLocation }
                 foreach ($raw in @($row.DisplayIcon,$row.Uninstall)) {
@@ -1702,21 +1704,23 @@ function Start-CWSizeScan {
                     $created=(Get-Item -LiteralPath $p -ErrorAction Stop).CreationTime
                     if ($created.Year -ge 1995 -and $created -le [datetime]::Now) { [pscustomobject]@{Key=$row.RegistryPath; DateEstimate=$created; MB=$null} }
                 }
-                if ($null -ne $row.SizeMB -or $overlap) { continue }
+                if ($null -ne $row.SizeMB -or ($overlap -and $row.Name -ne 'Steam')) { continue }
                 $stack=[Collections.Generic.Stack[string]]::new(); $stack.Push($p)
                 $bytes=0L; $count=0; $deadline=[datetime]::UtcNow.AddSeconds(12)
+                $partial=$false
                 while($stack.Count) {
                     $folder=$stack.Pop()
-                    foreach($item in Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop) {
+                    try { $items=@(Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop) } catch { if ($row.Name -ne 'Steam') { throw }; $partial=$true; continue }
+                    foreach($item in $items) {
                         $count++
-                        if ([datetime]::UtcNow -gt $deadline -or $count -gt 500000) { throw 'Scan limit' }
+                        if ([datetime]::UtcNow -gt $deadline -or $count -gt 500000) { if ($row.Name -ne 'Steam') { throw 'Scan limit' }; $partial=$true; $stack.Clear(); break }
                         if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-                        if ($row.Name -eq 'Steam' -and $item.PSIsContainer -and $item.Name -in @('steamapps','userdata')) { continue }
+                        if ($row.Name -eq 'Steam' -and $item.PSIsContainer -and $item.Name -in @('steamapps','userdata','appcache','depotcache','htmlcache','logs','dumps')) { continue }
                         if ($item.PSIsContainer) { $stack.Push($item.FullName) } else { $bytes += $item.Length }
                     }
                 }
                 $seen[$p]=$true
-                [pscustomobject]@{Key=$row.RegistryPath; MB=($bytes/1MB)}
+                if ($bytes -gt 0) { [pscustomobject]@{Key=$row.RegistryPath; MB=($bytes/1MB); Partial=$partial; DetectedPath=$null; DateEstimate=$null} }
             } catch {}
         }
     }).AddArgument($pending)
@@ -1739,7 +1743,7 @@ function Start-CWSizeScan {
                     if ($null -eq $result.MB) { continue }
                     $row.SizeMB=$result.MB
                     $row.SizeText=Format-CWProgramSize $result.MB
-                    $row.SizeOrigin='Estimado / Estimated'
+                    $row.SizeOrigin=if ($result.Partial) {'Parcial'} else {'Estimado / Estimated'}
                     $row.SizeColor=if($result.MB -lt 100){'#22C55E'}elseif($result.MB -lt 500){'#84CC16'}elseif($result.MB -lt 1000){'#EAB308'}else{'#EF4444'}
                 }
             }
@@ -2282,7 +2286,7 @@ function Build-GUI {
             <StackPanel>
               <TextBlock Text="Programas instalados" FontSize="24" FontWeight="Bold" Margin="0,0,0,6"/>
               <TextBlock Text="Revisa los programas registrados en Windows." Margin="0,0,0,12"/>
-              <Border CornerRadius="8" BorderBrush="#80651D" BorderThickness="1" Padding="10" Margin="0,0,0,8"><DockPanel><TextBlock x:Name="CWSizeStatus" DockPanel.Dock="Right" Foreground="#22C55E" Text="● LISTO" VerticalAlignment="Center"/><StackPanel><TextBlock x:Name="CWSizeTitle" Text="DETECCIÓN INTELIGENTE DE TAMAÑO 2.0" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CWSizeSummary" Text="Programas: —   |   Espacio detectado: —   |   Sin datos: —" Margin="0,6,0,0"/></StackPanel></DockPanel></Border><WrapPanel Margin="0,0,0,12">
+              <Border CornerRadius="8" BorderBrush="#80651D" BorderThickness="1" Padding="10" Margin="0,0,0,8"><DockPanel><TextBlock x:Name="CWSizeStatus" DockPanel.Dock="Right" Foreground="#22C55E" Text="● LISTO" VerticalAlignment="Center"/><StackPanel><TextBlock x:Name="CWSizeTitle" Text="MOTOR DE DETECCIÓN UNIVERSAL 1.1" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CWSizeSummary" Text="Programas: —   |   Espacio detectado: —   |   Sin datos: —" Margin="0,6,0,0"/></StackPanel></DockPanel></Border><WrapPanel Margin="0,0,0,12">
                 <TextBlock Foreground="#22C55E" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Muy liviano (16,9 MB)"/>
                 <TextBlock Foreground="#84CC16" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Liviano (250,3 MB)"/>
                 <TextBlock Foreground="#EAB308" FontWeight="SemiBold" Margin="0,0,14,4" Text="● Mediano (780,5 MB)"/>
