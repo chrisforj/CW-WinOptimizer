@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Responsive Grid 1.0
+- Columnas proporcionales con mínimos, nombre adaptable con tooltip, barra horizontal automática Gold LED y barra vertical conservada.
+- Commit: 7882e30c469a8f88964d5fbf7dcea917c81dd2e7. Validación visual y funcional WPF pendiente.
+
 ## v9.13.10 - Gold LED Scrollbar
 - Barra vertical dorada con brillo, bordes redondeados y estados hover/arrastre; desplazamiento por píxeles y virtualización estándar de filas del Gestor de Apps.
 - Validación WPF, fluidez y localizador desplegable pendientes en Windows. No incluye carga diferida de iconos ni adaptación específica al tema claro.
