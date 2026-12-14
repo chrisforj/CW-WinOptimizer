@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Update Engine 3.0 (2026-12-14)
+- Consulta cada 30 segundos mediante manifiesto JSON en GitHub Raw; elimina consultas REST del detector, menu y descarga.
+- Descarga fijada al commit, validacion de blob y sintaxis conservadas. Publicacion automatica del manifiesto mediante GitHub Actions.
+- La propagacion CDN y ejecucion del workflow pueden demorar la deteccion. Pruebas WPF y workflow pendientes.
+- Commit: 6839a0c474af19f957833cb45a9b93b5fcc7040f
+
 ## v9.13.10 - Last Update Date (2026-12-14)
 - Fecha y hora local de ultima actualizacion instalada en Update Center, ES/EN, estilo dorado.
 - Registro persistente al alcanzar la inicializacion del actualizador tras reinicio; sin registro previo se muestra Sin registro. Pruebas WPF pendientes.
