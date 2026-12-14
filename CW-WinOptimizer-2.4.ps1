@@ -839,12 +839,13 @@ function Add-TemperatureSensorsFromHardware {
         $script:CurrentSensorRows = New-Object 'System.Collections.Generic.List[object]'
     }
     if ($null -eq $Hardware) { return }
-    try { $Hardware.Update() } catch {}
+    $hardwareUpdated = $true
+    try { $Hardware.Update() } catch { $hardwareUpdated = $false }
     $hardwareName = [string]$Hardware.Name
     if ([string]::IsNullOrWhiteSpace($hardwareName)) { $hardwareName = [string]$Hardware.HardwareType }
     if ($ParentName) { $hardwareName = "$ParentName / $hardwareName" }
     foreach ($sensor in @($Hardware.Sensors)) {
-        if ($null -eq $sensor -or $null -eq $sensor.Value) { continue }
+        if (-not $hardwareUpdated -or $null -eq $sensor -or $null -eq $sensor.Value) { continue }
         if ([double]::IsNaN([double]$sensor.Value) -or [double]::IsInfinity([double]$sensor.Value)) { continue }
         if ([string]$sensor.SensorType -notin @('Temperature','Load','Clock','Fan','Power','Voltage','Data')) { continue }
         $value = [math]::Round([double]$sensor.Value, 1)
@@ -1102,7 +1103,7 @@ function Update-SystemDashboard {
         }
         if ($script:CWLastCpuSensorState -ne $cpuSensorState) {
             $script:CWLastCpuSensorState = $cpuSensorState
-            if ($cpuSensorState -ne 'available') { Write-Log ('CPU temperature status: ' + $cpuSensorState + ' | PawnIO installed: ' + $script:CWPawnIoInstalled) 'Yellow' }
+            if ($cpuSensorState -ne 'available') { Write-Log ('Aviso leyendo sensores: CPU temperature status: ' + $cpuSensorState + ' | PawnIO installed: ' + $script:CWPawnIoInstalled) 'Yellow' }
         }
         $temperatureList = $script:DashboardControls['TemperatureList']
         if ($temperatureList) {
