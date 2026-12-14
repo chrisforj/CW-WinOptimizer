@@ -3774,6 +3774,13 @@ public static class CWNativeNvme {
           <TextBlock x:Name="UpdateState" Margin="0,8,0,0"/>
         </StackPanel>
       </Border>
+      <Border Background="#202020" BorderBrush="#453B23" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,12,0,0">
+        <StackPanel>
+          <TextBlock x:Name="CWChangesTitle" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/>
+          <TextBox x:Name="CWChangesText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="130" Background="#202020" Foreground="#EEEEEE" BorderThickness="0" Padding="4" FontSize="12"/>
+          <Button x:Name="CWChangesHistory" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D" Padding="8,5" Margin="0,8,0,0" IsEnabled="False"/>
+        </StackPanel>
+      </Border>
       <ProgressBar x:Name="UpdateProgress" Height="7" Margin="0,16,0,0" Foreground="#D4AF37" Background="#333333" Visibility="Collapsed" IsIndeterminate="True"/>
       <Button x:Name="OpenRelease" Background="#D4AF37" Foreground="#141414" BorderBrush="#D4AF37" FontWeight="SemiBold" Margin="0,20,0,0"/>
       <Button x:Name="CloseUpdate" Background="#292929" Foreground="#F4F4F4" BorderBrush="#80651D" Margin="0,8,0,0" IsCancel="True"/>
@@ -3785,6 +3792,48 @@ public static class CWNativeNvme {
             $reader = New-Object System.Xml.XmlNodeReader $updateXaml
             $dialog = [Windows.Markup.XamlReader]::Load($reader)
             $dialog.Owner = $script:MainWindow
+            $dialog.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height
+            $changesText = $dialog.FindName('CWChangesText')
+            $changesButton = $dialog.FindName('CWChangesHistory')
+            $dialog.FindName('CWChangesTitle').Text = if ($en) { "WHAT'S NEW" } else { '¿QUÉ HAY DE NUEVO?' }
+            $changesText.Text = if ($en) { 'Loading release notes...' } else { 'Cargando novedades...' }
+            $changesButton.Content = if ($en) { 'View full history' } else { 'Ver historial completo' }
+            $changesWorker = [PowerShell]::Create()
+            [void]$changesWorker.AddScript({
+                $ErrorActionPreference = 'Stop'
+                $wc = New-Object Net.WebClient
+                try {
+                    $wc.Encoding = [Text.Encoding]::UTF8
+                    $wc.Headers['User-Agent'] = 'CW-WinOptimizer'
+                    $wc.DownloadString('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CHANGELOG.md')
+                } finally { $wc.Dispose() }
+            })
+            $changesAsync = $changesWorker.BeginInvoke()
+            $changesTimer = New-Object Windows.Threading.DispatcherTimer
+            $changesTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+            $changesData = @{Full='';Latest='';Expanded=$false;Disposed=$false}
+            $changesButton.Add_Click({
+                $changesData.Expanded = -not $changesData.Expanded
+                $changesText.Text = if ($changesData.Expanded) { $changesData.Full } else { $changesData.Latest }
+                $changesButton.Content = if ($changesData.Expanded) { if ($en) {'Show latest changes'} else {'Ver últimas novedades'} } else { if ($en) {'View full history'} else {'Ver historial completo'} }
+                $changesText.ScrollToHome()
+            }.GetNewClosure())
+            $changesTimer.Add_Tick({
+                if (-not $changesAsync.IsCompleted) { return }
+                $changesTimer.Stop()
+                try {
+                    $raw = @($changesWorker.EndInvoke($changesAsync)) -join "`n"
+                    if ($changesWorker.HadErrors -or [string]::IsNullOrWhiteSpace($raw)) { throw 'Changelog unavailable' }
+                    $sections = [regex]::Matches($raw,'(?ms)^##[ \t]+[^\r\n]+\r?\n.*?(?=^##[ \t]+|\z)')
+                    $changesData.Full = $raw.Trim()
+                    $changesData.Latest = if ($sections.Count -gt 0) { $sections[0].Value.Trim() } else { $raw.Trim() }
+                    $changesText.Text = $changesData.Latest
+                    $changesButton.IsEnabled = $true
+                } catch { $changesText.Text = if ($en) {'Release notes unavailable. You can still update.'} else {'No se pudieron cargar las novedades. Podés actualizar igualmente.'} }
+                finally { $changesWorker.Dispose(); $changesData.Disposed = $true }
+            }.GetNewClosure())
+            $dialog.Add_Closed({ $changesTimer.Stop(); if (-not $changesData.Disposed) { $changesWorker.Dispose(); $changesData.Disposed = $true } }.GetNewClosure())
+            $changesTimer.Start()
             $dialog.FindName('UpdateHeader').Add_MouseLeftButtonDown({ param($sender,$e) if ($e.ChangedButton -eq 'Left') { try { [System.Windows.Window]::GetWindow($sender).DragMove() } catch {} } })
             $dialog.FindName('UpdateX').Add_Click({ param($sender,$e) [System.Windows.Window]::GetWindow($sender).Close() })
             $icon = $dialog.FindName('UpdateIcon')
