@@ -1,0 +1,71 @@
+name: Publish Native Beta update manifest
+on:
+  push:
+    branches: [native-engine-3-preview]
+    paths:
+      - CW-WinOptimizer-2.4.ps1
+      - installer/Launcher.cs
+      - .github/workflows/publish-beta-update-manifest.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: native-beta-manifest
+  cancel-in-progress: true
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/native-engine-3-preview'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: native-engine-3-preview
+          fetch-depth: 0
+      - name: Validate and publish Beta-only manifest
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = 'CW-WinOptimizer-2.4.ps1'
+          $commit = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Commit not found' }
+          $source = [IO.File]::ReadAllText((Join-Path $PWD $file))
+          $tokens = $null; $errors = $null
+          [void][Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
+          if ($errors.Count) { throw 'Beta PowerShell syntax validation failed' }
+          if ($source -notmatch '(?m)^\s*\$script:CWNativeBeta\s*=\s*\$true\s*$') { throw 'Not a Beta payload' }
+          $v = [regex]::Match($source,'(?m)^\s*\$script:Version\s*=\s*''([0-9]+\.[0-9]+\.[0-9]+)''\s*$')
+          $h = [regex]::Match([IO.File]::ReadAllText((Join-Path $PWD 'installer/Launcher.cs')),'AssemblyVersion\("([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)"\)')
+          if (-not $v.Success -or -not $h.Success) { throw 'Version metadata missing' }
+          $blob = (git rev-parse ($commit + ':' + $file)).Trim()
+          if ($LASTEXITCODE -ne 0 -or $blob -notmatch '^[a-f0-9]{40}$') { throw 'Blob not found' }
+          $size = [long](git cat-file -s $blob)
+          if ($size -le 0 -or $size -gt 16777216) { throw 'Invalid payload size' }
+          $manifest = [ordered]@{channel='native-beta';commit=$commit;blob=$blob;size=$size;version=$v.Groups[1].Value;minHost=$h.Groups[1].Value}
+          # Avoid publishing duplicates when only documentation or the workflow changes.
+          if (Test-Path 'beta-update-manifest.json') {
+            try { $previous = Get-Content 'beta-update-manifest.json' -Raw | ConvertFrom-Json } catch { $previous = $null }
+            if ($previous -and $previous.channel -eq $manifest.channel -and $previous.blob -eq $blob -and $previous.version -eq $manifest.version -and $previous.minHost -eq $manifest.minHost -and $previous.size -eq $size) { exit 0 }
+          }
+          [IO.File]::WriteAllText((Join-Path $PWD 'beta-update-manifest.json'),(($manifest | ConvertTo-Json) + [Environment]::NewLine),[Text.UTF8Encoding]::new($false))
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add beta-update-manifest.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          git commit -m 'Refresh Native Beta update manifest'
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest commit failed' }
+          # Rebase only if the validated script and native launcher remain unchanged.
+          for ($attempt=0; $attempt -lt 4; $attempt++) {
+            git fetch origin native-engine-3-preview
+            if ($LASTEXITCODE -ne 0) { throw 'Beta fetch failed' }
+            $latestBlob = (git rev-parse ('origin/native-engine-3-preview:' + $file)).Trim()
+            $latestHost = (git rev-parse 'origin/native-engine-3-preview:installer/Launcher.cs').Trim()
+            $builtHost = (git rev-parse ($commit + ':installer/Launcher.cs')).Trim()
+            if ($latestBlob -ne $blob -or $latestHost -ne $builtHost) { throw 'Beta source changed; newer workflow must publish' }
+            git rebase origin/native-engine-3-preview
+            if ($LASTEXITCODE -ne 0) { git rebase --abort; throw 'Manifest rebase failed' }
+            git push origin HEAD:native-engine-3-preview
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 2
+          }
+          throw 'Manifest publication failed'
