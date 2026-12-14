@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "9.13.14"
+  #define AppVersion "9.13.15"
 #endif
 [Setup]
 AppId={{CE7C7D4A-B04E-48A5-9AA8-31FD6D86EE40}
@@ -38,6 +38,7 @@ english.LaunchApp=Launch CW-WinOptimizer Native Beta
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 [Files]
 Source: "build\CW-WinOptimizer.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "build\CW-BetaUpdater.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\CW-WinOptimizer.ico"; DestDir: "{app}"; DestName: "CW-WinOptimizer-Taskbar.ico"; Flags: ignoreversion
 Source: "build\CW-WinOptimizer-2.4.ps1"; DestDir: "{app}\engine"; Flags: ignoreversion
 [Icons]
