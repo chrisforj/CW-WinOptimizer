@@ -1191,6 +1191,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ff6987a9771f79dfc6ddb41e3b176ed70065827d -->
+### **Refresh update manifest for v9.13.11 CPU sensor setup**
+
+- `~ update-manifest.json` (+3 / -3)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ff6987a9771f79dfc6ddb41e3b176ed70065827d)
+
 <!-- commit:c43faee78dd0c6479e3b8549d82d35c9d87f392d -->
 ### **Document v9.13.11 CPU sensor setup**
 
