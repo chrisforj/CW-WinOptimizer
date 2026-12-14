@@ -3788,7 +3788,7 @@ public static class CWNativeNvme {
       <Border x:Name="UpdateIconBorder" Width="76" Height="76" CornerRadius="38" Background="#24271F" BorderBrush="#80651D" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,14"><TextBlock x:Name="UpdateIcon" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
       <TextBlock x:Name="UpdateHeadline" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
       <TextBlock x:Name="UpdateDetail" Foreground="#C8C8C8" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,18"/>
-      <Border Background="#202020" CornerRadius="10" Padding="16">
+      <Border x:Name="UpdateInfoPanel" Background="#202020" CornerRadius="10" Padding="16">
         <StackPanel>
           <TextBlock x:Name="InstalledLabel" Margin="0,0,0,8"/>
           <TextBlock x:Name="LastInstalledLabel" Foreground="#D4AF37" TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -3800,15 +3800,21 @@ public static class CWNativeNvme {
           <TextBlock x:Name="UpdateState" Margin="0,8,0,0"/>
         </StackPanel>
       </Border>
-      <Border Background="#202020" BorderBrush="#453B23" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,12,0,0">
+      <Border x:Name="UpdateNotesPanel" Background="#202020" BorderBrush="#453B23" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,12,0,0">
         <StackPanel>
           <TextBlock x:Name="CWChangesTitle" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/>
           <ScrollViewer x:Name="CWChangesScroll" MaxHeight="190" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ScrollViewer.Resources><Style TargetType="ScrollBar"><Setter Property="Foreground" Value="#D4AF37"/><Setter Property="Background" Value="#302817"/><Setter Property="Width" Value="10"/></Style></ScrollViewer.Resources><StackPanel x:Name="CWChangesText"/></ScrollViewer>
           <Button x:Name="CWChangesHistory" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D" Padding="8,5" Margin="0,8,0,0" IsEnabled="False"/>
         </StackPanel>
       </Border>
+      <StackPanel x:Name="LiveDownloadPanel" Visibility="Collapsed">
+      <DockPanel><TextBlock Text="&#x25CF; LIVE" Foreground="#4ADE80" DockPanel.Dock="Right" FontSize="11"/><TextBlock x:Name="LiveDownloadTitle" FontWeight="SemiBold"/></DockPanel>
+      <DockPanel Margin="0,12,0,0"><TextBlock x:Name="LiveSize" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#CCCCCC"/><TextBlock x:Name="LivePercent" FontSize="26" FontWeight="Bold" Foreground="#D4AF37"/></DockPanel>
       <ProgressBar x:Name="UpdateProgress" Height="9" Margin="0,16,0,0" Foreground="#D4AF37" Background="#333333" Visibility="Collapsed" IsIndeterminate="True"><ProgressBar.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="8" ShadowDepth="0" Opacity="0.4"/></ProgressBar.Effect></ProgressBar>
       <TextBlock x:Name="UpdateMetrics" Foreground="#D4AF37" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+      <Separator Background="#453B23" Margin="0,14"/>
+      <StackPanel x:Name="LiveStages"/>
+      </StackPanel>
       <Button x:Name="OpenRelease" Background="#D4AF37" Foreground="#141414" BorderBrush="#D4AF37" FontWeight="SemiBold" Margin="0,20,0,0"/>
       <Button x:Name="CloseUpdate" Background="#292929" Foreground="#F4F4F4" BorderBrush="#80651D" Margin="0,8,0,0" IsCancel="True"/>
       <TextBlock x:Name="IntegrityLabel" Foreground="#AAAAAA" FontSize="11" HorizontalAlignment="Center" Margin="0,14,0,0"/>
@@ -3952,6 +3958,15 @@ public static class CWNativeNvme {
                 $progress.IsIndeterminate = $false
                 $progress.Maximum = 100
                 $progress.Value = 0
+                $dialog.FindName('LiveDownloadPanel').Visibility = 'Visible'
+                foreach ($name in @('UpdateIconBorder','UpdateHeadline','UpdateInfoPanel','UpdateNotesPanel','IntegrityLabel','OpenRelease','CloseUpdate')) { $dialog.FindName($name).Visibility = 'Collapsed' }
+                $dialog.FindName('LiveDownloadTitle').Text = if ($script:Language -eq 'en') { 'Downloading update...' } else { 'Descargando actualizacion...' }
+                $stagePanel = $dialog.FindName('LiveStages')
+                $stageLabels = if ($script:Language -eq 'en') { @('GitHub connection','Download update','Integrity verification','Start new version','Close previous version') } else { @('Conexion con GitHub','Descarga de actualizacion','Validacion de integridad','Inicio de nueva version','Cierre de version anterior') }
+                $stageRows = @()
+                foreach ($label in $stageLabels) { $line = [Windows.Controls.TextBlock]::new(); $line.Margin = [Windows.Thickness]::new(0,5,0,5); $line.Tag = $label; [void]$stagePanel.Children.Add($line); $stageRows += $line }
+                $paintStages = { param([int]$active) for ($i=0;$i -lt $stageRows.Count;$i++) { $line=$stageRows[$i]; $symbol=if($i -lt $active){[char]0x2713}elseif($i -eq $active){[char]0x25C9}else{[char]0x25CF}; $line.Text = "$symbol  $($line.Tag)"; $line.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($(if($i -lt $active){'#4ADE80'}elseif($i -eq $active){'#D4AF37'}else{'#888888'})) } }.GetNewClosure()
+                & $paintStages 0
                 $metrics = $dialog.FindName('UpdateMetrics')
                 $metrics.Visibility = 'Visible'
                 $metrics.Text = ''
@@ -4022,6 +4037,9 @@ public static class CWNativeNvme {
                     $rateText = if ($rateNow -ge 1MB) { '{0:N1} MB/s' -f ($rateNow / 1MB) } else { '{0:N1} KB/s' -f ($rateNow / 1KB) }
                     $eta = if ($rateNow -gt 0) { '{0:N0} s' -f [Math]::Ceiling([Math]::Max(0,$totalNow-$receivedNow)/$rateNow) } else { '--' }
                     $sizeText = '{0:N1} / {1:N1} {2}' -f ($receivedNow/$scale),($totalNow/$scale),$unit
+                    $dialog.FindName('LivePercent').Text = "$($shared.Percent)%"
+                    $dialog.FindName('LiveSize').Text = $sizeText
+                    & $paintStages $(switch ($shared.Stage) { 'connect' {0} 'download' {1} 'validate' {2} 'ready' {3} })
                     $metrics.Text = if ($shared.Stage -eq 'download') { if ($en) { "$sizeText | $rateText | ETA: $eta" } else { "$sizeText | $rateText | Restante: $eta" } } elseif ($shared.Percent -eq 100) { "100% | $sizeText" } else { $sizeText }
                     $status.Text = switch ($shared.Stage) {
                         'connect' { if ($en) {'Connecting to GitHub...'} else {'Conectando con GitHub...'} }
@@ -4048,6 +4066,7 @@ public static class CWNativeNvme {
                             $env:CW_RUNNING_COMMIT = $previousCommit
                             Remove-Item Env:CW_PENDING_UPDATE_COMMIT,Env:CW_UPDATE_READY_EVENT -ErrorAction SilentlyContinue
                         }
+                        & $paintStages 3
                         $status.Text = if ($en) { 'Waiting for the updated window...' } else { 'Esperando la nueva ventana actualizada...' }
                         $restartTimer = [Windows.Threading.DispatcherTimer]::new()
                         $restartTimer.Interval = [TimeSpan]::FromMilliseconds(250)
@@ -4060,12 +4079,14 @@ public static class CWNativeNvme {
                             $readyEvent.Dispose()
                             $child.Dispose()
                             if ($ready) {
+                                & $paintStages 4
                                 $script:CWExitApproved = $true
                                 $dialog.Close()
                                 $oldWindow.Close()
                             } else {
                                 $status.Text = if ($en) { 'New window not confirmed. Previous instance kept open.' } else { 'No se confirmó la nueva ventana. Se conserva la instancia anterior.' }
                                 $dialog.FindName('UpdateState').Text = if ($en) { 'Status: Restart not confirmed' } else { 'Estado: Reinicio no confirmado' }
+                                $dialog.FindName('CloseUpdate').Visibility = 'Visible'
                                 $dialog.FindName('CloseUpdate').IsEnabled = $true
                                 $dialog.FindName('UpdateX').IsEnabled = $true
                                 $progress.Visibility = 'Collapsed'
@@ -4078,7 +4099,8 @@ public static class CWNativeNvme {
                         $dialog.FindName('UpdateState').Text = if ($en) {'Status: Update failed'} else {'Estado: Error de actualizacion'}
                         $dialog.FindName('UpdateState').Foreground = '#F87171'
                         $dialog.FindName('UpdateIcon').Text = '!'
-                        $dialog.FindName('CloseUpdate').IsEnabled = $true
+                        $dialog.FindName('CloseUpdate').Visibility = 'Visible'
+                                $dialog.FindName('CloseUpdate').IsEnabled = $true
                         $dialog.FindName('UpdateX').IsEnabled = $true
                         $sender.IsEnabled = $true
                     } finally { $worker.Dispose() }
