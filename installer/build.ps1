@@ -46,4 +46,23 @@ if (-not (Test-Path $setup)) { throw 'Setup executable missing' }
 [CWInstallerIcon]::ValidateExecutable($setup)
 $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'output\SHA256.txt'),"$hash  CW-WinOptimizer-Native-Engine-3.0-Beta-Setup.exe")
+# Record internal build integrity for independent review; not a signature or release approval.
+$reviewFiles = @(
+    (Join-Path $build 'CW-WinOptimizer-2.4.ps1'),
+    $exe,
+    $updater,
+    $setup
+)
+$reviewHashes = foreach ($file in $reviewFiles) {
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw 'Required build file missing' }
+    $item = Get-Item -LiteralPath $file
+    [ordered]@{
+        name = $item.Name
+        bytes = $item.Length
+        sha256 = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+    }
+}
+$reviewManifest = [ordered]@{ version = $version; releaseApproved = $false; files = @($reviewHashes) }
+$reviewManifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'output\BUILD-INTEGRITY-REVIEW.json') -Encoding UTF8
+Write-Host 'Build integrity manifest generated for review; release approval remains pending.'
 Write-Host "Setup built: $setup"
