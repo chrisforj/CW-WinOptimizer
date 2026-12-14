@@ -3538,14 +3538,24 @@ public static class CWNativeNvme {
             $o.Layout.Background = $o.Text.Background = [Windows.Media.Brushes]::Transparent
         }
         if (-not $UseCache -or -not $script:CWDebloatCacheAt) {
-            $script:CWDebloatInstalledCache = @(Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object Name)
-            $script:CWDebloatLocalCache = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue)
-            $script:CWDebloatCacheAt = [datetime]::UtcNow
+            try {
+                $snapshot = @(Get-AppxPackage -ErrorAction Stop | ForEach-Object Name | Sort-Object -Unique)
+                $script:CWDebloatInstalledCache = $snapshot
+                $script:CWDebloatCacheAt = [datetime]::UtcNow
+            } catch {
+                Write-Log ('AppX inventory: ' + $_.Exception.Message) 'Yellow'
+                if (-not $script:CWDebloatCacheAt) {
+                    if ($script:CWDebloatSummary) { foreach ($v in $script:CWDebloatSummary.Values) { $v.Text = 'N/D' } }
+                    foreach ($entry in $script:CWDebloatRows) { $entry.Status.Text = 'N/D'; $entry.Button.IsEnabled = $false }
+                    return
+                }
+            }
+            try { $script:CWDebloatLocalCache = @(Get-AppxPackage -AllUsers -ErrorAction Stop) } catch { }
         }
         $installed = $script:CWDebloatInstalledCache
         $localPackages = $script:CWDebloatLocalCache
         if ($script:CWDebloatSummary) {
-            $summaryRows = @($script:CWDebloatRows | Where-Object { $_.Package })
+            $summaryRows = @($script:CWDebloatRows | Where-Object { $_.Package } | Sort-Object -Property Package -Unique)
             $totalCount = $summaryRows.Count
             $installedCount = @($summaryRows | Where-Object { $installed -contains $_.Package }).Count
             $missingCount = $totalCount - $installedCount
@@ -3712,7 +3722,7 @@ public static class CWNativeNvme {
     })
     $script:CWDebloatTimer.Start()
     $window.Add_Closed({ $script:CWDebloatTimer.Stop() })
-    $script:MainTabsControl.Add_SelectionChanged({param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 3) { Update-CWDebloatRows } })
+    $script:MainTabsControl.Add_SelectionChanged({param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 3) { Update-CWDebloatRows -UseCache } })
     Update-CWDebloatRows
     # Los controles dinamicos se crean despues de la primera aplicacion del tema.
     # Volvemos a aplicar el tema para que sus textos no queden con LightGray fijo.
