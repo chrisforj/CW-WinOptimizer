@@ -1182,8 +1182,8 @@ function Set-CWLanguage {
     }
     if (Get-Command Update-CWPerfLanguage -ErrorAction SilentlyContinue) { Update-CWPerfLanguage }
     Set-CWLanguageFlag -Language $Language
-    if ($script:MainTabsControl -and $script:MainTabsControl.SelectedIndex -eq 1 -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) {
-        Update-CWDiagnostics
+    if ($script:CWDiagCachedGroups -and (Get-Command Render-CWDiagnostics -ErrorAction SilentlyContinue)) {
+        Render-CWDiagnostics $script:CWDiagCachedGroups
     }
     Update-CWClock
 }
@@ -2556,17 +2556,18 @@ Get-CWDiagnosticData'
                 $result = @($script:CWDiagJob.EndInvoke($script:CWDiagAsync))
                 $groups = @($result | Where-Object { ([string]$_) -match ':' })
                 if ($groups.Count -ge 3) {
-                    Render-CWDiagnostics @($groups | Select-Object -Last 3)
+                    $script:CWDiagCachedGroups = @($groups | Select-Object -Last 3 | ForEach-Object { [string]$_ })
+                    Render-CWDiagnostics $script:CWDiagCachedGroups
                     $script:CWDiagLastSuccess = [datetime]::UtcNow
                     $script:DiagAutoFlashUntil = [datetime]::UtcNow.AddSeconds(1)
                 } else {
                     $details = ($script:CWDiagJob.Streams.Error | ForEach-Object { $_.ToString() }) -join '; '
                     Write-Log ("Diagnostic worker returned " + $groups.Count + " groups: " + $details) 'Yellow'
-                    if ($true) {
+                    if (-not $script:CWDiagCachedGroups) {
                         Render-CWDiagnostics @("BIOS: N/D`nBIOS Mode: N/D`nResizable BAR: N/D`nVirtualization firmware: N/D`nMonitor: N/D","Hardware-accelerated GPU scheduling: N/D`nWindows Game Mode: N/D","Secure Boot: N/D`nTest signing: N/D`nVirtualization-based security: N/D`nMemory integrity: N/D`nTPM: N/D")
                     }
                 }
-            } catch { Show-CWDiagFallback ("Diagnostic refresh failed: " + $_.Exception.Message) }
+            } catch { if (-not $script:CWDiagCachedGroups) { Show-CWDiagFallback ("Diagnostic refresh failed: " + $_.Exception.Message) } else { Write-Log ('Diagnostic refresh failed: ' + $_.Exception.Message) 'Yellow' } }
             finally { $script:CWDiagJob.Dispose(); $script:CWDiagJob = $null; Sync-CWDiagAutoTimer }
         }
     })
@@ -2642,7 +2643,7 @@ Get-CWDiagnosticData'
     Show-CWDiagFallback
     $window.FindName('BtnDiagRefresh').Add_Click({ $script:CWStaticDiag = $null; $script:CWDiagLastSuccess = $null; Invoke-CWDiagRefresh })
     $window.FindName('BtnDiagCopy').Add_Click({ [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
-    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1) { Update-CWDiagnostics } })
+    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1 -and -not $script:CWDiagCachedGroups) { Update-CWDiagnostics } })
     $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
     $script:WindowsLicenseChannel = $window.FindName('WindowsLicenseChannel')
     $script:WindowsDisplayVersion = $window.FindName('WindowsDisplayVersion')
@@ -5140,4 +5141,5 @@ $window.Add_Closing({
         if ([Windows.MessageBox]::Show('Cerrar CW-WinOptimizer?','CW TECH','YesNo','Question') -eq 'Yes') { $e.Cancel = $false }
     }
 })
+if ($script:CWVerifiedPlan -eq 'PRO' -and (Get-Command Update-CWDiagnostics -ErrorAction SilentlyContinue)) { Update-CWDiagnostics }
 $window.ShowDialog() | Out-Null
