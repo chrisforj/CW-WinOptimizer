@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.13.16 | Native Beta Self-Updater
+#  Version 9.13.17 | Native Beta Self-Updater
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -13,6 +13,8 @@
 # -----------------------------------------------------------------------------
 # 0. AUTO-ELEVACION
 # -----------------------------------------------------------------------------
+# Initialize secure HTTPS before any network operation in this process.
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 # Record entry before elevation, assembly loading or application initialization.
 if ($env:CW_UPDATE_READY_FILE) {
     try { [IO.File]::WriteAllText(($env:CW_UPDATE_READY_FILE + '.stage'),'starting') } catch {}
@@ -24,7 +26,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     } else {
         $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/CW-WinOptimizer-2.4.ps1?nocache=' + [guid]::NewGuid().ToString()
-        $elevatedCommand = '$scriptText = (Invoke-WebRequest -UseBasicParsing -Uri "' + $rawScript + '" -Headers @{"Cache-Control"="no-cache"}).Content; $scriptText = $scriptText.TrimStart([char]0xFEFF); Invoke-Expression $scriptText'
+        $elevatedCommand = '[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $scriptText = (Invoke-WebRequest -UseBasicParsing -Uri "' + $rawScript + '" -Headers @{"Cache-Control"="no-cache"}).Content; $scriptText = $scriptText.TrimStart([char]0xFEFF); Invoke-Expression $scriptText'
         $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($elevatedCommand))
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encodedCommand"
     }
@@ -70,7 +72,7 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
-$script:Version     = '9.13.16'
+$script:Version     = '9.13.17'
 # Update diagnostics contain only fixed startup phases, not account information.
 function script:Set-CWUpdateStartupPhase([string]$phase) {
     if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
@@ -7139,7 +7141,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW Native Beta v9.13.16'
+    $script:CWTray.Text = 'CW Native Beta v9.13.17'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
@@ -7214,7 +7216,7 @@ try {
 </Window.Resources>
 <Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
-<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.16" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.17" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
 <ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
