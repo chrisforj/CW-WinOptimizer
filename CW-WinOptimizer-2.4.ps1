@@ -3777,7 +3777,7 @@ public static class CWNativeNvme {
       <Border Background="#202020" BorderBrush="#453B23" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,12,0,0">
         <StackPanel>
           <TextBlock x:Name="CWChangesTitle" Foreground="#D4AF37" FontWeight="Bold" Margin="0,0,0,8"/>
-          <TextBox x:Name="CWChangesText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="130" Background="#202020" Foreground="#EEEEEE" BorderThickness="0" Padding="4" FontSize="12"/>
+          <ScrollViewer x:Name="CWChangesScroll" MaxHeight="190" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ScrollViewer.Resources><Style TargetType="ScrollBar"><Setter Property="Foreground" Value="#D4AF37"/><Setter Property="Background" Value="#302817"/><Setter Property="Width" Value="10"/></Style></ScrollViewer.Resources><StackPanel x:Name="CWChangesText"/></ScrollViewer>
           <Button x:Name="CWChangesHistory" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D" Padding="8,5" Margin="0,8,0,0" IsEnabled="False"/>
         </StackPanel>
       </Border>
@@ -3796,7 +3796,55 @@ public static class CWNativeNvme {
             $changesText = $dialog.FindName('CWChangesText')
             $changesButton = $dialog.FindName('CWChangesHistory')
             $dialog.FindName('CWChangesTitle').Text = if ($en) { "WHAT'S NEW" } else { '¿QUÉ HAY DE NUEVO?' }
-            $changesText.Text = if ($en) { 'Loading release notes...' } else { 'Cargando novedades...' }
+            $changesScroll = $dialog.FindName('CWChangesScroll')
+            $renderChanges = {
+                param([string]$content)
+                $changesText.Children.Clear()
+                $brush = [Windows.Media.BrushConverter]::new()
+                foreach ($line in ($content -split '\r?\n')) {
+                    $clean = $line.Trim()
+                    if (-not $clean -or $clean -match '^[-*_]{3,}$' -or $clean -match '^(?:[-*]\s*)?\**Commit\b') { continue }
+                    $heading = $clean -match '^#{1,6}\s+'
+                    $clean = ($clean -replace '^#{1,6}\s+','' -replace '^[-*+]\s+','' -replace '\*\*|__|`','').Trim()
+                    if (-not $clean) { continue }
+                    $row = New-Object Windows.Controls.StackPanel
+                    $row.Margin = [Windows.Thickness]::new(0,4,4,7)
+                    if ($heading) {
+                        $label = New-Object Windows.Controls.TextBlock
+                        $label.Text = $clean
+                        $label.Foreground = $brush.ConvertFromString('#D4AF37')
+                        $label.FontWeight = 'SemiBold'
+                        $label.FontSize = 14
+                        $label.TextWrapping = 'Wrap'
+                        [void]$row.Children.Add($label)
+                    } else {
+                        $category = if ($clean -match '(?i)correg|correcci|fix|error|bug') { 'fix' } elseif ($clean -match '(?i)incorpor|agreg|nuev|added|new') { 'new' } elseif ($clean -match '(?i)mejor|optimiz|improv|enhanc') { 'improve' } else { 'note' }
+                        $colors = @{fix='#60A5FA';new='#4ADE80';improve='#D4AF37';note='#AAAAAA'}
+                        $labels = if ($en) { @{fix='CORRECTIONS';new='NEW FEATURES';improve='IMPROVEMENTS';note='DETAILS'} } else { @{fix='CORRECCIONES';new='NUEVAS FUNCIONES';improve='MEJORAS';note='DETALLES'} }
+                        $symbols = @{fix=[string][char]0x2713;new='+';improve=[string][char]0x26A1;note=[string][char]0x2022}
+                        $label = New-Object Windows.Controls.TextBlock
+                        $label.Text = $symbols[$category] + '  ' + $labels[$category]
+                        $label.Foreground = $brush.ConvertFromString($colors[$category])
+                        $label.FontWeight = 'SemiBold'
+                        $label.FontSize = 11
+                        [void]$row.Children.Add($label)
+                        $body = New-Object Windows.Controls.TextBlock
+                        $body.Text = $clean
+                        $body.Foreground = $brush.ConvertFromString('#DDDDDD')
+                        $body.TextWrapping = 'Wrap'
+                        $body.FontSize = 12
+                        $body.Margin = [Windows.Thickness]::new(0,4,0,5)
+                        [void]$row.Children.Add($body)
+                        $separator = New-Object Windows.Controls.Border
+                        $separator.Height = 1
+                        $separator.Background = $brush.ConvertFromString('#333333')
+                        [void]$row.Children.Add($separator)
+                    }
+                    [void]$changesText.Children.Add($row)
+                }
+                $changesScroll.ScrollToTop()
+            }.GetNewClosure()
+            & $renderChanges $(if ($en) { 'Loading release notes...' } else { 'Cargando novedades...' })
             $changesButton.Content = if ($en) { 'View full history' } else { 'Ver historial completo' }
             $changesWorker = [PowerShell]::Create()
             [void]$changesWorker.AddScript({
@@ -3814,9 +3862,9 @@ public static class CWNativeNvme {
             $changesData = @{Full='';Latest='';Expanded=$false;Disposed=$false}
             $changesButton.Add_Click({
                 $changesData.Expanded = -not $changesData.Expanded
-                $changesText.Text = if ($changesData.Expanded) { $changesData.Full } else { $changesData.Latest }
+                & $renderChanges $(if ($changesData.Expanded) { $changesData.Full } else { $changesData.Latest })
                 $changesButton.Content = if ($changesData.Expanded) { if ($en) {'Show latest changes'} else {'Ver últimas novedades'} } else { if ($en) {'View full history'} else {'Ver historial completo'} }
-                $changesText.ScrollToHome()
+
             }.GetNewClosure())
             $changesTimer.Add_Tick({
                 if (-not $changesAsync.IsCompleted) { return }
@@ -3827,9 +3875,9 @@ public static class CWNativeNvme {
                     $sections = [regex]::Matches($raw,'(?ms)^##[ \t]+[^\r\n]+\r?\n.*?(?=^##[ \t]+|\z)')
                     $changesData.Full = $raw.Trim()
                     $changesData.Latest = if ($sections.Count -gt 0) { $sections[0].Value.Trim() } else { $raw.Trim() }
-                    $changesText.Text = $changesData.Latest
+                    & $renderChanges $changesData.Latest
                     $changesButton.IsEnabled = $true
-                } catch { $changesText.Text = if ($en) {'Release notes unavailable. You can still update.'} else {'No se pudieron cargar las novedades. Podés actualizar igualmente.'} }
+                } catch { & $renderChanges $(if ($en) {'Release notes unavailable. You can still update.'} else {'No se pudieron cargar las novedades. Podés actualizar igualmente.'}) }
                 finally { $changesWorker.Dispose(); $changesData.Disposed = $true }
             }.GetNewClosure())
             $dialog.Add_Closed({ $changesTimer.Stop(); if (-not $changesData.Disposed) { $changesWorker.Dispose(); $changesData.Disposed = $true } }.GetNewClosure())
