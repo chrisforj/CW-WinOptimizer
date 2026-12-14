@@ -1,4 +1,8 @@
 
+## v9.13.10 - LIVE fijo
+- Indicador LIVE con opacidad fija; solo pulsa el resplandor neon del indicador.
+- Commit: 462a250d2eed257519b305c5643bf6a5607a1e9e
+
 ## v9.13.10 - LIVE neon pulsante
 - Animacion de opacidad del indicador LIVE completo con resplandor verde neon, ciclo de 1.3 segundos.
 - Pendiente prueba visual Windows; no modifica lectura SMART.
