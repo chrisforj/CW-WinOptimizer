@@ -1,3 +1,8 @@
+## v9.13.10 - Windows Language / Startup Compatibility Fix (2026-12-14)
+- Corrige NullArray en Get-CWWindowsLanguage al iniciar en equipos con preferencias regionales nulas o multiples; procesa etiquetas individuales y usa una coincidencia Regex explicita sin depender de $Matches.
+- Conserva idioma manual, fallback en ingles, autenticacion, CAPTCHA y licencias. Prueba interactiva de login en otro equipo Windows pendiente; Setup requiere nueva compilacion.
+- Commit: c4cf23b07e5416d137498a3f0fdeca0c9c25baeb
+
 ## v9.13.10 - Taskbar Icon Fix (2026-12-14)
 - Recurso ICO transparente con nombre independiente, utilizado por accesos directos y ventana instalada; asignacion nativa de iconos grande y pequeno.
 - Corrige error de compilacion C# de Icon Clarity. Requiere nuevo Setup; comprobacion visual en escritorio pendiente.
