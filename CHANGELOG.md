@@ -1,4 +1,5 @@
 ## v9.13.20 - CW Security Hardening 1.0 (revision, no publicado)
+- Smart Integrity Check: manifiesto SHA-256 de los cuatro archivos de compilacion, marcado como no aprobado para distribucion. Commit fe23fbffe7f073c746608cb9879c25ac3d9a3366. Pendiente prueba en Windows.
 - Retira la ejecucion remota directa y la elevacion automatica del script.
 - Bloquea la carga de bibliotecas externas de sensores sin verificar; puede reducir lecturas disponibles.
 - Guarda la sesion cifrada con DPAPI mediante escritura temporal y reemplazo atomico; registra errores sin incluir credenciales.
