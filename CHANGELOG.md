@@ -1118,6 +1118,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:d42c43780f913755d8f29ff32c2d33dd98403472 -->
+### **Publish Smart System Tray 2.0**
+
+- `~ update-manifest.json` (+3 / -3)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/d42c43780f913755d8f29ff32c2d33dd98403472)
+
 <!-- commit:f1cb29472c35d82d6c76d9c543586e78a5171843 -->
 ### **Document Gold Live tray icon**
 
