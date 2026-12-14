@@ -2894,7 +2894,7 @@ public static class CWNativeNvme {
                     }
                     $view.Values[2].Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
                     $view.LiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
-                    $view.LiveBadge.Text = ([string][char]0x25CF) + ' LIVE'
+                    $view.LiveBadge.Text = 'LIVE'
                     $view.LiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
                     $view.Meta.Text = "$($disk.Media) / $($disk.Bus) - $($disk.Size) GB | $($disk.Source)"
                     $view.Stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
@@ -2910,7 +2910,7 @@ public static class CWNativeNvme {
                 $liveHeader = New-Object Windows.Controls.DockPanel
                 $liveHeader.Margin = [Windows.Thickness]::new(0,0,0,12)
                 $liveBadge = New-Object Windows.Controls.TextBlock
-                $liveBadge.Text = ([string][char]0x25CF) + ' LIVE'
+                $liveBadge.Text = 'LIVE'
                 $liveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
                 $liveBadge.FontWeight = 'SemiBold'
                 $glow = New-Object Windows.Media.Effects.DropShadowEffect
@@ -2921,8 +2921,24 @@ public static class CWNativeNvme {
                 $liveBadge.Effect = $glow
                 
                 $liveBadge.Tag = 'CWDebloatDynamic'
-                [Windows.Controls.DockPanel]::SetDock($liveBadge,'Right')
-                [void]$liveHeader.Children.Add($liveBadge)
+                $liveGroup = New-Object Windows.Controls.StackPanel
+                $liveGroup.Orientation = 'Horizontal'
+                $liveDot = New-Object Windows.Controls.TextBlock
+                $liveDot.Text = [string][char]0x25CF
+                $liveDot.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
+                $liveDot.Margin = [Windows.Thickness]::new(0,0,5,0)
+                $liveDot.Tag = 'CWDebloatDynamic'
+                $dotPulse = New-Object Windows.Media.Animation.DoubleAnimation
+                $dotPulse.From = 0.25
+                $dotPulse.To = 1.0
+                $dotPulse.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(650))
+                $dotPulse.AutoReverse = $true
+                $dotPulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+                $liveDot.BeginAnimation([Windows.UIElement]::OpacityProperty,$dotPulse)
+                [void]$liveGroup.Children.Add($liveDot)
+                [void]$liveGroup.Children.Add($liveBadge)
+                [Windows.Controls.DockPanel]::SetDock($liveGroup,'Right')
+                [void]$liveHeader.Children.Add($liveGroup)
                 $liveTitle = New-Object Windows.Controls.TextBlock
                 $liveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
                 $liveTitle.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
