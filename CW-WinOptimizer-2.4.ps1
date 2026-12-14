@@ -2031,6 +2031,7 @@ function Build-GUI {
 
     $reader = New-Object System.Xml.XmlNodeReader ([xml]$xaml)
     $window = [Windows.Markup.XamlReader]::Load($reader)
+    Set-CWStartupStage 50 'Ventana base preparada...' 'Base window ready...'
     if (Test-Path -LiteralPath $script:IconPath) {
         try {
             $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([Uri]$script:IconPath)
@@ -2743,6 +2744,7 @@ Get-CWDiagnosticData'
     $script:CWDisksLiveBadge.Tag = 'CWDebloatDynamic'
     $script:CWDisksLiveBadge.Text = '...'
     $script:CWDisksCards = $window.FindName('CWDisksCards')
+    Set-CWStartupStage 60 'Preparando monitoreo de discos...' 'Preparing drive monitoring...'
     $script:CWDisksStatus = $window.FindName('CWDisksStatus')
     $script:CWDisksButton = $window.FindName('BtnCWScanDisks')
     $script:CWDisksButton.Add_Click({
@@ -3026,6 +3028,7 @@ public static class CWNativeNvme {
         }
     })
     $copySystemInfo = $window.FindName('BtnCopySystemInfo')
+    Set-CWStartupStage 68 'Configurando herramientas...' 'Configuring tools...'
     $copySystemInfo.Add_Click({
         try {
             $lines = New-Object 'System.Collections.Generic.List[string]'
@@ -4580,6 +4583,7 @@ public static class CWNativeAudio {
         if ($script:SensorComputer) { try { $script:SensorComputer.Close() } catch { } }
     })
 
+    Set-CWStartupStage 82 'Finalizando controles...' 'Finalizing controls...'
     return $window
 }
 
