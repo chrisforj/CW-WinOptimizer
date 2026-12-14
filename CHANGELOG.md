@@ -675,6 +675,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:54fda40c7f77f40667a5daa2efdbf03b745fb821 -->
+### **Document transparent farewell and exit preparation**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/54fda40c7f77f40667a5daa2efdbf03b745fb821)
+
 <!-- commit:8944b2e3f9bf032e61ca84dfca95747f092dfcc6 -->
 ### **Document performance LEDs and disk timer suspension**
 
