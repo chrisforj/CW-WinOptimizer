@@ -1,3 +1,8 @@
+## v9.13.10 - Identidad visual de ventana (2026-12-14)
+- Instala y utiliza el ICO transparente multirresolucion para login, ventana principal y barra de tareas en lugar del recurso antiguo de ProgramData.
+- Simplifica titulo a CW-WinOptimizer | FREE o PRO. Requiere nuevo Setup para recibir el ICO; portable conserva el icono previo. Prueba visual de escritorio pendiente.
+- Commit: c262914c7c16c3aca1c9677c9939a1d784f27286
+
 ## v9.13.10 - CW Native Launcher 2.0 (2026-12-14)
 - Identidad de barra de tareas CWTech.CWWinOptimizer compartida por motor instalado, lanzador y accesos directos; icono CW en login.
 - Conserva PowerShell como motor interno, actualizador y datos. Reinstalar Setup para renovar accesos directos; comprobacion visual de barra de tareas pendiente.
