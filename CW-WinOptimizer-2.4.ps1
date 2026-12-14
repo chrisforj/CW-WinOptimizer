@@ -6257,8 +6257,9 @@ function script:Show-CWBye {
             } catch { Write-Warning ('Farewell: ' + $_.Exception.Message) }
 
 }
-# Smart System Tray 1.0
+# Smart System Tray 1.1 - fail-safe taskbar recovery
 function script:Restore-CWTrayWindow {
+    $script:MainWindow.ShowInTaskbar = $true
     $script:MainWindow.Show()
     $script:MainWindow.WindowState = 'Normal'
     [void]$script:MainWindow.Activate()
@@ -6269,7 +6270,7 @@ try {
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
     $script:CWTray.Text = 'CW-WinOptimizer v9.13.10'
     $script:CWTrayIcon = $null
-    if ($script:CWTransparentLogo) {
+    try { if ($script:CWTransparentLogo) {
         $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
         $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($script:CWTransparentLogo))
         $memory = [IO.MemoryStream]::new()
@@ -6291,6 +6292,7 @@ try {
             } finally { $original.Dispose() }
         } finally { $memory.Dispose() }
     }
+    } catch { Write-Warning ('Tray logo fallback: ' + $_.Exception.Message) }
     if (-not $script:CWTrayIcon) { $script:CWTrayIcon = [Drawing.SystemIcons]::Application.Clone() }
     $script:CWTray.Icon = $script:CWTrayIcon
     $script:CWTrayMenu = [System.Windows.Forms.ContextMenuStrip]::new()
@@ -6317,10 +6319,14 @@ try {
     $script:CWTrayItems[5].Add_Click({ Restore-CWTrayWindow; $script:MainWindow.Close() })
     $script:CWTray.ContextMenuStrip = $script:CWTrayMenu
     $script:CWTray.Add_DoubleClick({ Restore-CWTrayWindow })
-    $window.Add_StateChanged({
-        if ($script:MainWindow.WindowState -eq 'Minimized') {
-            $script:CWTray.Visible = $true
-            $script:MainWindow.Hide()
+    $script:CWTray.Add_MouseClick({ param($sender,$e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Restore-CWTrayWindow } })
+    $script:CWTray.Visible = $true
+    $window.ShowInTaskbar = $true
+    # Keep normal taskbar minimization as a recovery route even if Explorer hides the tray icon.
+    $window.Add_StateChanged({ param($sender,$e)
+        if ($sender.WindowState -eq 'Minimized') {
+            $sender.ShowInTaskbar = $true
+            try { if ($script:CWTray) { $script:CWTray.Visible = $true } } catch { Write-Warning $_.Exception.Message }
         }
     })
     $window.Add_Closed({
