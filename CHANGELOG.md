@@ -1152,6 +1152,17 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:4e8b80c3cdedc21264036317550611f522891b29 -->
+### **Generate transparent gold CW installer and launcher icon (v9.13.10)**
+
+- `~ installer/README.md` (+3 / -0)
+- `+ installer/TransparentIcon.cs` (+65 / -0)
+- `~ installer/build.ps1` (+5 / -1)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 3
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/4e8b80c3cdedc21264036317550611f522891b29)
+
 <!-- commit:f3b5f59a2780ae1b04ad7b908908a089cca52b78 -->
 ### **Document CW Native Launcher 2.0 (EN)**
 
