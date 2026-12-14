@@ -903,6 +903,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ef6f7e432d6289b9f8e1cb4921fa77ea35a7ac3d -->
+### **docs: record expanded size discovery**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ef6f7e432d6289b9f8e1cb4921fa77ea35a7ac3d)
+
 <!-- commit:9d309aab1a33b1be85abcb12862cd731dcf5f1a2 -->
 ### **docs: record sidebar tooltip scope fix**
 
