@@ -1,3 +1,10 @@
+## v9.13.14 - Native Beta Update Engine (2026-12-14)
+- Canal Beta independiente: beta-update-manifest.json, deteccion automatica, novedades de la rama Beta, descarga con tamano y hash Git verificados, comprobacion de sintaxis y confirmacion del reinicio antes de reemplazar el motor.
+- El host nativo comprueba por separado el manifiesto HTTPS Beta, version minima del ejecutable, commit, hash, tamano, marcador Beta y contexto del reinicio; conserva protecciones de Windows. No acepta el canal estable.
+- Requiere instalar una vez el Setup v9.13.14. Actualizaciones futuras del script compatibles con el host se ofrecen dentro de la app; cambios del host requieren Setup nuevo.
+- Flujo automatico de publicacion de manifiesto limitado a rama Beta. Prueba interactiva de actualizacion pendiente.
+- Commits: eb3839816565747097408d4ba4b5a6517e55384e, 908beb6799097da60c803658839c204a19973853, 18c8e84ec63e988c432f2689e43626483d2b9ed3
+
 ## v9.13.13 - Native Beta Language Switch Fix (2026-12-14)
 - Solo Native Engine 3.0 Beta: eventos de idioma WPF sin modulos de cierre dinamico, con contexto en el control, proteccion de reentrada, manejo de excepciones y registro local Diagnostics/language-switch.log.
 - Click alterna ES/EN; mantener pulsado y soltar, o click derecho, abre menu de idioma. Conserva modo automatico, traducciones y preferencia guardada.
