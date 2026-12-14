@@ -1,3 +1,7 @@
+## v9.13.10 - Retiro del panel Smart Language Detection
+- Se retira el panel opcional de Configuracion a pedido del usuario. Se conserva el selector de bandera y la deteccion anterior.
+- Commit: 41c93a34ca0abe7f04dc6f644205d411d30c9e11
+
 ## v9.13.10 - Panel Smart Language Detection
 - Agrega panel en Configuracion con selector ES/EN/auto, idioma detectado, formato regional, fuente y boton de redeteccion. Conserva guardado automatico. Prueba Windows pendiente.
 - Commit: 0347e0257995e4c310e664e1b373777403a3b328
