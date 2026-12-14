@@ -709,6 +709,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:d91c245dafa6c706a51db6ce2cb1156a3378a132 -->
+### **Document disk inventory fallback**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/d91c245dafa6c706a51db6ce2cb1156a3378a132)
+
 <!-- commit:85548995f2a9a2174ccfe26e9e8e9c65d8bbbeaf -->
 ### **Document Smart Shutdown worker cancellation**
 
