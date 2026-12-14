@@ -2,12 +2,8 @@
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
 #  Version 9.13.19 | Native Beta Self-Updater
 #
-#  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
-#     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
-#
-#  PARA EJECUTARLO CON UNA LINEA (estilo Chris Titus WinUtil):
-#     1) Sube este .ps1 a GitHub (raw) o a tu servidor web.
-#     2) En PowerShell:   irm https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/CW-WinOptimizer-2.4.ps1 | iex
+#  EJECUCION: usar el instalador Native Beta verificado.
+#  La ejecucion remota directa y la elevacion automatica no se admiten.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -19,19 +15,12 @@
 if ($env:CW_UPDATE_READY_FILE) {
     try { [IO.File]::WriteAllText(($env:CW_UPDATE_READY_FILE + '.stage'),'starting') } catch {}
 }
+if (-not $PSCommandPath) {
+    throw 'Remote or in-memory script execution is not supported. Use the verified installed application.'
+}
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
         ).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    # Soporta ejecucion local y tambien irm | iex desde GitHub.
-    if ($PSCommandPath) {
-        $adminArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    } else {
-        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/CW-WinOptimizer-2.4.ps1?nocache=' + [guid]::NewGuid().ToString()
-        $elevatedCommand = '[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $scriptText = (Invoke-WebRequest -UseBasicParsing -Uri "' + $rawScript + '" -Headers @{"Cache-Control"="no-cache"}).Content; $scriptText = $scriptText.TrimStart([char]0xFEFF); Invoke-Expression $scriptText'
-        $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($elevatedCommand))
-        $adminArgs = "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encodedCommand"
-    }
-    Start-Process powershell.exe -ArgumentList $adminArgs -Verb RunAs
-    exit
+    throw 'Administrative privileges are required. No automatic elevation or remote execution is performed.'
 }
 
 # -----------------------------------------------------------------------------
