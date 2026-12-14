@@ -1,4 +1,9 @@
 
+## v9.13.10 - Progreso intermedio de inicio
+- Etapas de construccion GUI al 50, 60, 68 y 82 por ciento; no son estimaciones de tiempo.
+- Build-GUI sigue sincrono; pueden existir pausas entre etapas.
+- Commit: 0cc83d78f63377ac04a852778668f6e189f749c3
+
 ## v9.13.10 - Altura de bienvenida
 - Ventana Smart Startup con altura explicita de 300 para evitar recortes.
 - Commit: 7f66af26b150968590ac1811f4601ac6bd6666e2
