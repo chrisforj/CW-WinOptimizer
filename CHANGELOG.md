@@ -1,3 +1,9 @@
+## v9.13.10 - Early Restart Diagnostics / Portable Startup (2026-12-14)
+- Distingue fallo de lanzamiento de entrada al script; el modo portable usa RemoteSigned solo para el proceso de la copia local validada. Conserva politica existente de Setup y prioridad de directivas de Windows.
+- Captura stderr local del proceso PowerShell en Updates/restart-stderr-*.log e indica su nombre en restart-status.log cuando falla. No envia los registros a servicios externos.
+- Conserva autenticacion, integridad y confirmacion de ventana. Causa exacta del exit=1 aun pendiente de confirmar con prueba en el equipo afectado.
+- Commit: acdfc2e12a7902a64d40f5778e6f10eea3389092
+
 ## v9.13.10 - Smart Update Engine / Restart Compatibility (2026-12-14)
 - Conserva la referencia a la ventana anterior durante el cierre del dialogo; captura idioma y host antes del callback y usa la ruta de Windows PowerShell del sistema.
 - Informa cuando la nueva instancia requiere iniciar sesion, registra fases y codigo de salida en Updates/restart-status.log, sin credenciales; presenta error traducido y boton Cerrar.
