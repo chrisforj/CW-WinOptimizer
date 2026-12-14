@@ -875,6 +875,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:975ba7f45b4c49561af083f18cf4e1df107bdd23 -->
+### **docs: record smart language detection**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/975ba7f45b4c49561af083f18cf4e1df107bdd23)
+
 <!-- commit:40773cf7aa86b620a5b6517ebdee0cd3d1c82f81 -->
 ### **docs: record Smart Size localization**
 
