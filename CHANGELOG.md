@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Benchmark / Black & Gold Cards (2026-12-14)
+- Rediseña Rendimiento inteligente con tarjetas CPU/RAM separadas, valores grandes, promedio, minimo y maximo, botones redondeados y progreso de 120 segundos.
+- Guarda ultima medicion y referencia local con fecha y revision; compara CPU/RAM por separado y muestra Mejoro, Empeoro, Sin cambios o Resultado mixto. Tolerancia de 0,05 puntos porcentuales de CPU y 2 MB de RAM.
+- Mantiene temas, traducciones ES/EN, temporizador existente y modulos. Prueba visual WPF pendiente.
+- Commit: c79bea9016b5e31eb02aa137e42425e11fda25e4
+
 ## v9.13.10 - Smart Performance Engine 2.0 (2026-12-14)
 - Motor automatico de temporizadores visuales: suspende paneles no visibles y restaura su refresco al regresar; conserva actualizaciones, operaciones, historial y monitoreo de bandeja activo.
 - Comparte lecturas de sensores durante 750 ms, reutiliza graficos y filas de sensores, evita escrituras de inventario y actualizaciones visuales identicas; sondeo de actualizaciones solo mientras hay un trabajo pendiente.
