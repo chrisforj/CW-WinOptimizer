@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Performance Engine 2.0 (2026-12-14)
+- Automatic visual timer scheduling suspends hidden panels and resumes refresh when visible; preserves updates, active operations, inventory and tray monitoring.
+- Shares sensor readings for 750 ms, reuses chart and sensor rows, avoids identical inventory writes and visual updates; update polling runs only while a job is pending.
+- Keeps existing UI, visible refresh intervals and features; no forced RAM cleanup or Windows changes. WPF tests and CPU/RAM measurements pending.
+- Commit: 6392732db1226df401574bcdba4b96469a15807c
+
 ## v9.13.10 - Smart Tray Temperature 1.0 (2026-12-14)
 - Optional Show temperatures switch in the system tray, off by default with per-user persistence.
 - CPU, GPU and highest available SSD/HDD temperature; N/A when unavailable. Reuses the existing 2-second sensor timer while the menu is open, includes native fallback and preserves window state.
