@@ -762,6 +762,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:4f23077f0947df0dfa8ae3c2dc72f0c0730a361d -->
+### **Document explicit welcome height**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/4f23077f0947df0dfa8ae3c2dc72f0c0730a361d)
+
 <!-- commit:dd35ea073a46d5c53e537429c5a0dc28f38dc822 -->
 ### **Document startup layout fix**
 
