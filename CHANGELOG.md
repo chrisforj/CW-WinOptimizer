@@ -887,6 +887,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:ef988c502c94522fd5d1998894e1299f31ba19b9 -->
+### **docs: record removal of language settings panel**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/ef988c502c94522fd5d1998894e1299f31ba19b9)
+
 <!-- commit:2632919adaa27584d42bfcf8cea7553f9ee57ebd -->
 ### **docs: record Smart Language settings panel**
 
