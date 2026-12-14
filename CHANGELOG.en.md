@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Restart Engine 2.0 (2026-12-14)
+- Authorizes old window closure through a window resource after new instance confirmation; isolates visual indicators and dispatches closure. Windows testing pending.
+- Commit: 71b456f87d9a400338ee592f05a1e64de8bef983
+
 ## v9.13.10 - Update Center callback fix (2026-12-14)
 - Replaces indirect rendering scriptblock calls with named functions and explicit arguments to avoid invalid call operator errors in updater events. Windows testing pending.
 - Commit: 4bbaacfc102ca81bd89f526a940cdefb72ba6fd5
