@@ -21,8 +21,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("CW Native Engine 3.0 preview")]
 [assembly: AssemblyCompany("CW TECH")]
 [assembly: AssemblyProduct("CW-WinOptimizer")]
-[assembly: AssemblyVersion("9.13.15.0")]
-[assembly: AssemblyFileVersion("9.13.15.0")]
+[assembly: AssemblyVersion("9.13.17.0")]
+[assembly: AssemblyFileVersion("9.13.17.0")]
 
 internal sealed class CWHost : PSHost {
     private readonly Guid id = Guid.NewGuid();
@@ -85,6 +85,15 @@ internal static class Program {
         return matches[0].Groups[1].Value;
     }
     private static void VerifyBetaUpdate(string path, string expectedBlob, string commit) {
+        for (int attempt=0; ; attempt++) {
+            try { VerifyBetaUpdateOnce(path,expectedBlob,commit); return; }
+            catch (WebException ex) {
+                if (attempt >= 2 || (ex.Status != WebExceptionStatus.Timeout && ex.Status != WebExceptionStatus.ConnectFailure && ex.Status != WebExceptionStatus.ConnectionClosed && ex.Status != WebExceptionStatus.ReceiveFailure)) throw;
+                Thread.Sleep(500 * (attempt+1));
+            }
+        }
+    }
+    private static void VerifyBetaUpdateOnce(string path, string expectedBlob, string commit) {
         var request = (HttpWebRequest)WebRequest.Create(BetaManifestUrl + "?t=" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
         request.AllowAutoRedirect = false;
         request.Timeout = 15000;
@@ -217,10 +226,19 @@ try {
     private static int Main(string[] args) {
         bool test=args.Length==1 && args[0]=="--self-test";
         try {
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             SetCurrentProcessExplicitAppUserModelID("CWTech.CWWinOptimizer.NativeBeta");
             return RunEngine(test?null:ResolveEngine(args),test);
         } catch(Exception ex) {
             // No modal UI during CI self-test.
+            if(!test) {
+                try {
+                    string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CW-WinOptimizer-Native-Beta","Updates");
+                    Directory.CreateDirectory(dir);
+                    var web=ex as WebException;
+                    File.AppendAllText(Path.Combine(dir,"restart-status.log"),DateTime.UtcNow.ToString("o")+" | native-host | "+ex.GetType().Name+" | "+(web==null?"startup":web.Status.ToString())+Environment.NewLine);
+                } catch {}
+            }
             if(!test) MessageBox.Show(ex.Message,"CW-WinOptimizer",MessageBoxButtons.OK,MessageBoxIcon.Error);
             return 1;
         }
