@@ -1135,7 +1135,7 @@ function Set-CWLanguage {
     # Update disk controls directly, before generic translation or other refreshes.
     if ($script:CWDisksTab) {
         $script:CWDisksTab.Header = if ($Language -eq 'en') {'Drives'} else {'Discos'}
-        $script:CWDisksButton.Content = if ($Language -eq 'en') {'REFRESH'} else {'ACTUALIZAR'}
+        if ($script:CWRefreshLabel) { Set-CWRefreshVisual $script:CWRefreshState }
         $script:CWDisksLiveTitle.Text = if ($Language -eq 'en') {'REAL-TIME MONITORING'} else {'MONITOREO EN TIEMPO REAL'}
         try { Render-CWDisks -DiskLanguage $Language } catch { Write-Warning ('SMART language: ' + $_.Exception.Message) }
     }
@@ -1969,8 +1969,11 @@ function Build-GUI {
         </TabItem>
         <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
-            <TextBlock Text="SSD / HDD - SMART" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
-            <Button x:Name="BtnCWScanDisks" Content="ACTUALIZAR / REFRESH" HorizontalAlignment="Left" Padding="12,8" Margin="0,12,0,12"/>
+            <DockPanel Margin="0,0,0,12">
+              <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><StackPanel Orientation="Horizontal"><TextBlock x:Name="CWRefreshIcon" Text="&#x27F3;" Width="20" FontSize="16" TextAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform></TextBlock><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center"><Ellipse Width="8" Height="8" Fill="#54C98B" Margin="0,0,6,0"><Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers></Ellipse><TextBlock Text="LIVE" Foreground="#54C98B"/></StackPanel>
+              <StackPanel><TextBlock Text="SSD / HDD - SMART" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/><TextBlock Text="SMART MONITORING" FontSize="10" Foreground="#999999"/></StackPanel>
+            </DockPanel>
             <Border Background="#1C1C1C" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
               <DockPanel LastChildFill="True">
                 <Border DockPanel.Dock="Right" Background="#193B2C" CornerRadius="8" Padding="8,3" VerticalAlignment="Center" Visibility="Collapsed">
@@ -2752,7 +2755,45 @@ Get-CWDiagnosticData'
     Set-CWStartupStage 60 'Preparando monitoreo de discos...' 'Preparing drive monitoring...'
     $script:CWDisksStatus = $window.FindName('CWDisksStatus')
     $script:CWDisksButton = $window.FindName('BtnCWScanDisks')
+    $script:CWRefreshIcon = $window.FindName('CWRefreshIcon')
+    $script:CWRefreshLabel = $window.FindName('CWRefreshLabel')
+    $script:CWRefreshIcon.Tag = 'CWDebloatDynamic'
+    $script:CWRefreshLabel.Tag = 'CWDebloatDynamic'
+    $script:CWRefreshState = 'idle'
+    $script:CWRefreshManual = $false
+    $script:CWRefreshReset = New-Object Windows.Threading.DispatcherTimer
+    $script:CWRefreshReset.Interval = [TimeSpan]::FromSeconds(2)
+    $script:CWRefreshReset.Add_Tick({ $script:CWRefreshReset.Stop(); Set-CWRefreshVisual 'idle' })
+    function script:Set-CWRefreshVisual {
+        param([string]$State)
+        $script:CWRefreshState = $State
+        $en = $script:Language -eq 'en'
+        $icon = $script:CWRefreshIcon
+        $label = $script:CWRefreshLabel
+        $brush = if ($State -eq 'done') { [Windows.Media.Brushes]::MediumSeaGreen } elseif ($State -eq 'error') { [Windows.Media.Brushes]::IndianRed } else { [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37') }
+        $script:CWDisksButton.BorderBrush = $brush
+        $icon.Foreground = $brush; $label.Foreground = $brush
+        $icon.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty,$null)
+        $icon.RenderTransform.Angle = 0
+        switch ($State) {
+            'busy' {
+                $icon.Text = [string][char]0x27F3
+                $label.Text = if ($en) {'REFRESHING...'} else {'ACTUALIZANDO...'}
+                $animation = [Windows.Media.Animation.DoubleAnimation]::new(0,360,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(750)))
+                $animation.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+                $icon.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty,$animation)
+            }
+            'done' { $icon.Text = [string][char]0x2713; $label.Text = if ($en) {'UPDATED'} else {'ACTUALIZADO'} }
+            'error' { $icon.Text = '!'; $label.Text = if ($en) {'FAILED'} else {'ERROR'} }
+            default { $icon.Text = [string][char]0x27F3; $label.Text = if ($en) {'REFRESH'} else {'ACTUALIZAR'} }
+        }
+    }
     $script:CWDisksButton.Add_Click({
+        if (-not $script:CWRefreshAutomatic) {
+            $script:CWRefreshReset.Stop()
+            $script:CWRefreshManual = $true
+            Set-CWRefreshVisual 'busy'
+        }
         if ($script:CWDisksWorker) { return }
         if ($null -eq $script:CWDisksLastRows) { $script:CWDisksStatus.Text = if ($script:Language -eq 'en') {'Scanning...'} else {'Analizando...'} }
         $script:CWDisksWorker = [PowerShell]::Create()
@@ -2843,20 +2884,29 @@ public static class CWNativeNvme {
     $script:CWDisksTimer.Add_Tick({
         if (-not $script:CWDisksAsync.IsCompleted) { return }
         $script:CWDisksTimer.Stop()
+        $refreshSucceeded = $false
         try {
             $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync) | Where-Object { $_.Name -and $_.PSObject.Properties['Size'] })
             if ($rows.Count -gt 0 -or $null -eq $script:CWDisksLastRows) { $script:CWDisksLastRows = $rows; $script:CWDisksReadAt = Get-Date }
             $script:CWDisksLiveBadge.Text = ([string][char]0x25CF) + " LIVE"
             $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
             Render-CWDisks
+            $refreshSucceeded = $rows.Count -gt 0 -and -not $script:CWDisksWorker.HadErrors
         } catch { foreach ($view in $script:CWDisksViews) { $view.LiveBadge.Text = "OFF"; $view.LiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed }; $script:CWDisksLiveBadge.Text = "OFF"; $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed; $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)"; Write-Log ("SMART: " + $_.Exception.Message) 'Yellow' }
-        finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
+        finally {
+            $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null
+            if ($script:CWRefreshManual) {
+                $script:CWRefreshManual = $false
+                Set-CWRefreshVisual $(if ($refreshSucceeded) {'done'} else {'error'})
+                $script:CWRefreshReset.Start()
+            }
+        }
     })
     function script:Render-CWDisks {
         param([string]$DiskLanguage = $script:Language)
         $en = $DiskLanguage -eq 'en'
         $script:CWDisksLiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
-        $script:CWDisksButton.Content = if ($en) {'REFRESH'} else {'ACTUALIZAR'}
+        Set-CWRefreshVisual $script:CWRefreshState
         $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
         if ($null -eq $script:CWDisksLastRows) {
             $script:CWDisksStatus.Text = if ($en) {'Scanning...'} else {'Analizando...'}
@@ -3034,20 +3084,20 @@ public static class CWNativeNvme {
         $active = $script:CWDisksTab.IsSelected -and $script:MainWindow.WindowState -ne 'Minimized'
         $script:CWDisksAuto.Interval = if ($active) { [TimeSpan]::FromSeconds(3) } else { [TimeSpan]::FromSeconds(10) }
         if ($active -and -not $script:CWDisksWorker) {
-            $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+            $script:CWRefreshAutomatic = $true; try { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } finally { $script:CWRefreshAutomatic = $false }
         }
     })
     $script:CWDisksAuto.Start()
     $script:MainTabsControl.Add_SelectionChanged({
         param($sender,$e)
         if ($script:CWDisksTab.IsSelected -and -not $script:CWDisksWorker) {
-            $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+            $script:CWRefreshAutomatic = $true; try { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } finally { $script:CWRefreshAutomatic = $false }
         }
     })
     try { Render-CWDisks } catch { $script:CWDisksStatus.Text = 'SMART UI: ' + $_.Exception.Message; Write-Warning $script:CWDisksStatus.Text }
     $window.Add_Loaded({
         if (-not $script:CWDisksWorker) {
-            $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+            $script:CWRefreshAutomatic = $true; try { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } finally { $script:CWRefreshAutomatic = $false }
         }
     })
     $copySystemInfo = $window.FindName('BtnCopySystemInfo')
@@ -4599,6 +4649,7 @@ public static class CWNativeAudio {
         if ($script:ClockTimer) { $script:ClockTimer.Stop() }
         if ($script:CWDisksAuto) { $script:CWDisksAuto.Stop() }
         if ($script:CWDisksTimer) { $script:CWDisksTimer.Stop() }
+        if ($script:CWRefreshReset) { $script:CWRefreshReset.Stop() }
         if ($script:CWDisksWorker) { $script:CWDisksWorker.Dispose() }
         if ($script:DashboardTimer) { $script:DashboardTimer.Stop() }
         if ($script:CpuLoadTimer) { $script:CpuLoadTimer.Stop() }
