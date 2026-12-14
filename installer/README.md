@@ -8,3 +8,8 @@ Instalador de prueba para Windows 10/11 x64. Conserva el motor PowerShell origin
 - El actualizador de la app descarga y valida el motor como antes; en instalación local lo sustituye de forma atómica después de que la nueva ventana confirme el inicio.
 - No se activa inicio automático con Windows. Se requiere probar login, sensores, actualizaciones y reinicio en un equipo Windows real antes de distribuir el Setup como estable.
 - El instalador no está firmado digitalmente. No se deben ignorar advertencias de seguridad; verificar el origen y SHA256.
+
+## CW Native Launcher 2.0
+- El motor instalado y los accesos directos comparten AppUserModelID `CWTech.CWWinOptimizer`; el icono de inicio de sesion tambien es CW.
+- Para renovar accesos directos de una instalacion anterior, cerrar CW-WinOptimizer y ejecutar el Setup nuevo. Desanclar el icono viejo de PowerShell si estaba anclado y anclar el acceso directo CW desde Inicio.
+- PowerShell sigue siendo el motor interno. La identidad de barra de tareas debe verificarse en una sesion de escritorio interactiva.

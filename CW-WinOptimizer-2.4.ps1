@@ -70,6 +70,8 @@ $script:Version     = '9.13.10'
 # CW Smart Installer 1.0: recognize only the protected installed engine directory.
 $script:CWInstalledEngine = $null
 $script:CWInstalledMutex = $null
+# CW Native Launcher 2.0: process and installed shortcuts share a stable Windows taskbar identity.
+$script:CWInstalledAppId = 'CWTech.CWWinOptimizer'
 try {
     $installedRoot = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'CW-WinOptimizer'
     $engineDir = Join-Path $installedRoot 'engine'
@@ -80,6 +82,25 @@ try {
         $script:CWInstalledMutex = [Threading.Mutex]::new($false,'Global\CWWinOptimizerInstalled')
     }
 } catch { Write-Warning ('Installed engine detection: ' + $_.Exception.Message) }
+if ($script:CWInstalledEngine) {
+    try {
+        if (-not ('CWTaskbarIdentity' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class CWTaskbarIdentity {
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+    public static void Apply(string appId) {
+        int hr = SetCurrentProcessExplicitAppUserModelID(appId);
+        if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+    }
+}
+'@ -ErrorAction Stop
+        }
+        [CWTaskbarIdentity]::Apply($script:CWInstalledAppId)
+    } catch { Write-Warning ('CW taskbar identity: ' + $_.Exception.Message) }
+}
 $script:LogBox      = $null
 $script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
@@ -6099,6 +6120,9 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 '@
 $w = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 Add-CWGoldScrollResources $w
+if (Test-Path -LiteralPath $script:IconPath) {
+    try { $w.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri]$script:IconPath) } catch { Write-Warning ('Login icon: ' + $_.Exception.Message) }
+}
 $w.FindName('CloseLogin').Add_Click({ $w.Close() })
 
 $script:CWLoginWindow = $w

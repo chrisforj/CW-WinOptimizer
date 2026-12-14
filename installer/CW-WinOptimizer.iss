@@ -40,9 +40,9 @@ Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 Source: "build\CW-WinOptimizer.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\CW-WinOptimizer-2.4.ps1"; DestDir: "{app}\engine"; Flags: ignoreversion
 [Icons]
-Name: "{group}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; WorkingDir: "{app}"
+Name: "{group}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer.exe"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
 Name: "{group}\{cm:UninstallProgram,CW-WinOptimizer}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; Tasks: desktopicon; WorkingDir: "{app}"
+Name: "{autodesktop}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; Tasks: desktopicon; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer.exe"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
 [Run]
 Filename: "{app}\CW-WinOptimizer.exe"; Description: "{cm:LaunchApp}"; Flags: postinstall nowait shellexec runasoriginaluser skipifsilent
 [UninstallDelete]

@@ -2,11 +2,16 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
+using System.Runtime.InteropServices;
 
 internal static class Program {
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
     [STAThread]
     private static void Main() {
         try {
+            // Match the AppUserModelID of the installed PowerShell engine and Start menu shortcut.
+            SetCurrentProcessExplicitAppUserModelID("CWTech.CWWinOptimizer");
             string root = AppDomain.CurrentDomain.BaseDirectory;
             string engine = Path.Combine(root, "engine", "CW-WinOptimizer-2.4.ps1");
             string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
