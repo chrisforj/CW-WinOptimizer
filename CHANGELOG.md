@@ -965,6 +965,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:dc51c72226af0b53d3fa27be11baf786d1828528 -->
+### **Document universal detection 1.1 and reconstruction**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/dc51c72226af0b53d3fa27be11baf786d1828528)
+
 <!-- commit:95a70aa6e14420ed33261b956b703beb7f470ec7 -->
 ### **Rebuild universal detection from pre-regression script without duplicated application body**
 
