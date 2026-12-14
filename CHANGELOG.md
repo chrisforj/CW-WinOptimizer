@@ -1,4 +1,8 @@
 
+## v9.13.10 - LIVE neon fijo
+- Eliminada la animacion del indicador LIVE de discos; resplandor verde fijo.
+- Commit: 4f576f661a8eca05fa253ca019f1d651ce79aca0
+
 ## v9.13.10 - Progreso intermedio de inicio
 - Etapas de construccion GUI al 50, 60, 68 y 82 por ciento; no son estimaciones de tiempo.
 - Build-GUI sigue sincrono; pueden existir pausas entre etapas.
