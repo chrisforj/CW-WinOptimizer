@@ -1,3 +1,7 @@
+## v9.13.10 - Unidades de almacenamiento automaticas
+- Formato B, KB, MB, GB y TB para total y pesos individuales; conserva orden numerico. Prueba Windows pendiente.
+- Commit: 1e3793716111672b6585d2b30a5254a31e27682c
+
 ## v9.13.10 - Reparacion de bloque duplicado
 - Elimina cola duplicada despues de ShowDialog; conserva Smart Size y controles redondeados. Validacion Windows pendiente.
 - Commit: 4f1432ad6234895eee2a7041f87c69e7b0b2a6e6
