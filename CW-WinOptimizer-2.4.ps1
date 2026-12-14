@@ -4071,7 +4071,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                     $sizeText = '{0:N1} / {1:N1} {2}' -f ($receivedNow/$scale),($totalNow/$scale),$unit
                     $dialog.FindName('LivePercent').Text = "$($shared.Percent)%"
                     $dialog.FindName('LiveSize').Text = $sizeText
-                    Set-CWUpdateStages $stageRows $(switch ($shared.Stage) { 'connect' {0} 'download' {1} 'validate' {2} 'ready' {3} default {0} })
+                    try { Set-CWUpdateStages $stageRows $(switch ($shared.Stage) { 'connect' {0} 'download' {1} 'validate' {2} 'ready' {3} default {0} }) } catch { Write-Warning $_.Exception.Message }
                     $metrics.Text = if ($shared.Stage -eq 'download') { if ($en) { "$sizeText | $rateText | ETA: $eta" } else { "$sizeText | $rateText | Restante: $eta" } } elseif ($shared.Percent -eq 100) { "100% | $sizeText" } else { $sizeText }
                     $status.Text = switch ($shared.Stage) {
                         'connect' { if ($en) {'Connecting to GitHub...'} else {'Conectando con GitHub...'} }
@@ -4098,7 +4098,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                             $env:CW_RUNNING_COMMIT = $previousCommit
                             Remove-Item Env:CW_PENDING_UPDATE_COMMIT,Env:CW_UPDATE_READY_EVENT -ErrorAction SilentlyContinue
                         }
-                        Set-CWUpdateStages $stageRows 3
+                        try { Set-CWUpdateStages $stageRows 3 } catch { Write-Warning $_.Exception.Message }
                         $status.Text = if ($en) { 'Waiting for the updated window...' } else { 'Esperando la nueva ventana actualizada...' }
                         $restartTimer = [Windows.Threading.DispatcherTimer]::new()
                         $restartTimer.Interval = [TimeSpan]::FromMilliseconds(250)
@@ -4111,10 +4111,13 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                             $readyEvent.Dispose()
                             $child.Dispose()
                             if ($ready) {
-                                Set-CWUpdateStages $stageRows 4
-                                $script:CWExitApproved = $true
-                                $dialog.Close()
-                                $oldWindow.Close()
+                                try { Set-CWUpdateStages $stageRows 4 } catch { Write-Warning $_.Exception.Message }
+                                # Mark the actual window, not the closure module's script scope.
+                                $oldWindow.Resources['CWRestartApproved'] = $true
+                                try { $dialog.Close() } finally {
+                                    $closePrevious = { $oldWindow.Close() }.GetNewClosure()
+                                    [void]$oldWindow.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Normal,[Action]$closePrevious)
+                                }
                             } else {
                                 $status.Text = if ($en) { 'New window not confirmed. Previous instance kept open.' } else { 'No se confirmó la nueva ventana. Se conserva la instancia anterior.' }
                                 $dialog.FindName('UpdateState').Text = if ($en) { 'Status: Restart not confirmed' } else { 'Estado: Reinicio no confirmado' }
@@ -6319,7 +6322,7 @@ try {
 $script:CWExitApproved = $false
 $window.Add_Closing({
     param($sender,$e)
-    if ($script:CWExitApproved) { return }
+    if ($script:CWExitApproved -or $sender.Resources['CWRestartApproved'] -eq $true) { return }
     $e.Cancel = $true
     try {
         [xml]$exitXaml = @'
