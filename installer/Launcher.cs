@@ -61,7 +61,7 @@ internal static class Program {
     [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
     private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
     private static string InstalledRoot {
-        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"CW-WinOptimizer"); }
+        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"CW-WinOptimizer-Native-Beta"); }
     }
     private static string BlobHash(byte[] bytes) {
         int skip=bytes.Length>=3 && bytes[0]==239 && bytes[1]==187 && bytes[2]==191 ? 3 : 0;
@@ -81,6 +81,7 @@ internal static class Program {
         string engineDir=Path.Combine(root,"engine");
         RejectReparse(root); RejectReparse(engineDir);
         string path=Path.Combine(engineDir,"CW-WinOptimizer-2.4.ps1");
+        if(args.Length!=0) throw new InvalidOperationException("Beta updates require a new verified Beta Setup until a separate update channel is available.");
         if(args.Length==0) {
             foreach(string key in new[]{"CW_RUNNING_COMMIT","CW_PENDING_UPDATE_COMMIT","CW_UPDATE_READY_FILE","CW_UPDATE_READY_EVENT"}) Environment.SetEnvironmentVariable(key,null);
         } else {
@@ -149,7 +150,7 @@ try {
     private static int Main(string[] args) {
         bool test=args.Length==1 && args[0]=="--self-test";
         try {
-            SetCurrentProcessExplicitAppUserModelID("CWTech.CWWinOptimizer");
+            SetCurrentProcessExplicitAppUserModelID("CWTech.CWWinOptimizer.NativeBeta");
             return RunEngine(test?null:ResolveEngine(args),test);
         } catch(Exception ex) {
             // No modal UI during CI self-test.

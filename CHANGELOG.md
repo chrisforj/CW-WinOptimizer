@@ -1,3 +1,8 @@
+## v9.13.10 - Native Engine 3.0 Beta Setup (experimental)
+- Separa identidad, instalacion, accesos directos, mutex y carpetas de datos de la Beta.
+- Bloquea temporalmente el canal de actualizacion estable en Beta; conserva el codigo para un futuro canal independiente.
+- Agrega artefacto Setup y SHA256 en CI tras pruebas de compilacion, instalacion y desinstalacion. Pruebas interactivas pendientes. No modifica main.
+
 ## v9.13.10 - Native Engine 3.0 (rama experimental)
 - Prototipo C# con PowerShell 5.1 alojado en el proceso CW-WinOptimizer.exe y runspace STA.
 - Adapta reinicio de actualizacion instalada al host nativo, con nombre de archivo restringido e integridad Git blob. Conserva ruta portable.

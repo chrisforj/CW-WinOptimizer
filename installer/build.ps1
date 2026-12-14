@@ -35,9 +35,9 @@ if (-not $iscc) {
 if (-not $iscc) { throw 'Inno Setup 6 compiler not found' }
 & $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot 'CW-WinOptimizer.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Setup compilation failed' }
-$setup = Join-Path $PSScriptRoot 'output\CW-WinOptimizer-Setup-IconFix.exe'
+$setup = Join-Path $PSScriptRoot 'output\CW-WinOptimizer-Native-Engine-3.0-Beta-Setup.exe'
 if (-not (Test-Path $setup)) { throw 'Setup executable missing' }
 [CWInstallerIcon]::ValidateExecutable($setup)
 $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
-[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'output\SHA256.txt'),"$hash  CW-WinOptimizer-Setup-IconFix.exe")
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'output\SHA256.txt'),"$hash  CW-WinOptimizer-Native-Engine-3.0-Beta-Setup.exe")
 Write-Host "Setup built: $setup"

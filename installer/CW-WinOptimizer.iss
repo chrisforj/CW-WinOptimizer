@@ -2,15 +2,15 @@
   #define AppVersion "9.13.10"
 #endif
 [Setup]
-AppId={{A1D1A20C-0402-4C4F-A82F-6C2C9F7A6B62}
-AppName=CW-WinOptimizer
+AppId={{CE7C7D4A-B04E-48A5-9AA8-31FD6D86EE40}
+AppName=CW-WinOptimizer Native Engine 3.0 Beta
 AppVersion={#AppVersion}
 AppPublisher=CW TECH
 AppPublisherURL=https://github.com/chrisforj/CW-WinOptimizer
-DefaultDirName={autopf}\CW-WinOptimizer
+DefaultDirName={autopf}\CW-WinOptimizer-Native-Beta
 DisableDirPage=yes
 UsePreviousAppDir=no
-DefaultGroupName=CW TECH
+DefaultGroupName=CW TECH Native Beta
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64os
@@ -19,11 +19,11 @@ MinVersion=10.0
 WizardStyle=modern
 SetupIconFile=build\CW-WinOptimizer.ico
 UninstallDisplayIcon={app}\CW-WinOptimizer.exe
-AppMutex=Global\CWWinOptimizerInstalled
+AppMutex=Global\CWWinOptimizerNativeBetaInstalled
 CloseApplications=no
 RestartApplications=no
 OutputDir=output
-OutputBaseFilename=CW-WinOptimizer-Setup-IconFix
+OutputBaseFilename=CW-WinOptimizer-Native-Engine-3.0-Beta-Setup
 Compression=lzma2
 SolidCompression=yes
 [Languages]
@@ -32,8 +32,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [CustomMessages]
 spanish.DesktopShortcut=Crear acceso directo en el escritorio
 english.DesktopShortcut=Create a desktop shortcut
-spanish.LaunchApp=Abrir CW-WinOptimizer
-english.LaunchApp=Launch CW-WinOptimizer
+spanish.LaunchApp=Abrir CW-WinOptimizer Native Beta
+english.LaunchApp=Launch CW-WinOptimizer Native Beta
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 [Files]
@@ -41,9 +41,9 @@ Source: "build\CW-WinOptimizer.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "build\CW-WinOptimizer.ico"; DestDir: "{app}"; DestName: "CW-WinOptimizer-Taskbar.ico"; Flags: ignoreversion
 Source: "build\CW-WinOptimizer-2.4.ps1"; DestDir: "{app}\engine"; Flags: ignoreversion
 [Icons]
-Name: "{group}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer-Taskbar.ico"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
-Name: "{group}\{cm:UninstallProgram,CW-WinOptimizer}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; Tasks: desktopicon; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer-Taskbar.ico"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
+Name: "{group}\CW-WinOptimizer Native Beta"; Filename: "{app}\CW-WinOptimizer.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer-Taskbar.ico"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer.NativeBeta"
+Name: "{group}\{cm:UninstallProgram,CW-WinOptimizer Native Beta}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\CW-WinOptimizer Native Beta"; Filename: "{app}\CW-WinOptimizer.exe"; Tasks: desktopicon; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer-Taskbar.ico"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer.NativeBeta"
 [Run]
 Filename: "{app}\CW-WinOptimizer.exe"; Description: "{cm:LaunchApp}"; Flags: postinstall nowait shellexec runasoriginaluser skipifsilent
 [UninstallDelete]

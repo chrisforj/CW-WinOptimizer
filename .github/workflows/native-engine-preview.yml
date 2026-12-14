@@ -31,11 +31,22 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $setup = Join-Path $PWD 'installer\output\CW-WinOptimizer-Setup-IconFix.exe'
+          $setup = Join-Path $PWD 'installer\output\CW-WinOptimizer-Native-Engine-3.0-Beta-Setup.exe'
+          $stableRoot = Join-Path $env:ProgramFiles 'CW-WinOptimizer'
+          if (Test-Path $stableRoot) { throw 'Unexpected stable installation on clean runner' }
           $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Install failed: $($p.ExitCode)" }
-          $root = Join-Path $env:ProgramFiles 'CW-WinOptimizer'
+          $root = Join-Path $env:ProgramFiles 'CW-WinOptimizer-Native-Beta'
           foreach ($file in @('CW-WinOptimizer.exe','CW-WinOptimizer-Taskbar.ico','engine\CW-WinOptimizer-2.4.ps1','unins000.exe')) { if (-not (Test-Path (Join-Path $root $file))) { throw "Missing $file" } }
           $p = Start-Process -FilePath (Join-Path $root 'unins000.exe') -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($p.ExitCode -ne 0 -or (Test-Path (Join-Path $root 'CW-WinOptimizer.exe'))) { throw 'Uninstall failed' }
-      # Deliberately do not publish a preview installer over the stable installation.
+          if (Test-Path $stableRoot) { throw 'Beta touched stable installation directory' }
+      - name: Upload verified experimental Beta Setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: CW-WinOptimizer-Native-Engine-3.0-Beta-Setup
+          path: |
+            installer/output/CW-WinOptimizer-Native-Engine-3.0-Beta-Setup.exe
+            installer/output/SHA256.txt
+          if-no-files-found: error
+          retention-days: 30

@@ -67,20 +67,21 @@ try {
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
 $script:Version     = '9.13.10'
+$script:CWNativeBeta = $true
 # CW Smart Installer 1.0: recognize only the protected installed engine directory.
 $script:CWInstalledEngine = $null
 $script:CWInstalledMutex = $null
 $script:CWNativeHostExe = $null
 # CW Native Launcher 2.0: process and installed shortcuts share a stable Windows taskbar identity.
-$script:CWInstalledAppId = 'CWTech.CWWinOptimizer'
+$script:CWInstalledAppId = 'CWTech.CWWinOptimizer.NativeBeta'
 try {
-    $installedRoot = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'CW-WinOptimizer'
+    $installedRoot = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'CW-WinOptimizer-Native-Beta'
     $engineDir = Join-Path $installedRoot 'engine'
     $stableEngine = Join-Path $engineDir 'CW-WinOptimizer-2.4.ps1'
     if ($PSCommandPath -and [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($PSCommandPath)) -eq $engineDir -and [IO.File]::Exists($stableEngine) -and [IO.File]::Exists((Join-Path $installedRoot 'CW-WinOptimizer.exe'))) {
         $script:CWInstalledEngine = $stableEngine
         # Existence-only mutex: both old and new processes may coexist during a validated update.
-        $script:CWInstalledMutex = [Threading.Mutex]::new($false,'Global\CWWinOptimizerInstalled')
+        $script:CWInstalledMutex = [Threading.Mutex]::new($false,'Global\CWWinOptimizerNativeBetaInstalled')
     }
 } catch { Write-Warning ('Installed engine detection: ' + $_.Exception.Message) }
 if ($script:CWInstalledEngine -and $Host.Name -eq 'CW Native Engine') {
@@ -110,7 +111,7 @@ public static class CWTaskbarIdentity {
     } catch { Write-Warning ('CW taskbar identity: ' + $_.Exception.Message) }
 }
 $script:LogBox      = $null
-$script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer"
+$script:ConfigDir   = "$env:ProgramData\CW-WinOptimizer-Native-Beta"
 $script:UndoLogPath = Join-Path $script:ConfigDir 'undo-log.json'
 $script:RestorePointCreated = $false
 $script:CheckBoxes  = @{}
@@ -1249,7 +1250,7 @@ function script:Register-CWLanguageGesture($button,[bool]$loginScreen) {
         Switch-CWLanguageQuick $state.Login
     }.GetNewClosure())
 }
-$script:CWLanguagePath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\language.txt'
+$script:CWLanguagePath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer-Native-Beta\language.txt'
 $script:CWLanguageMode = 'auto'
 try {
     if (Test-Path -LiteralPath $script:CWLanguagePath) {
@@ -3842,14 +3843,14 @@ public static class CWNativeNvme {
     $script:CWBenchResult = $null
     $script:CWBenchBaseline = $null
     $script:CWBenchMessage = 'idle'
-    $script:CWBenchBaselinePath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\performance-baseline.json'
+    $script:CWBenchBaselinePath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer-Native-Beta\performance-baseline.json'
     try {
         if ([IO.File]::Exists($script:CWBenchBaselinePath)) {
             $saved = [IO.File]::ReadAllText($script:CWBenchBaselinePath) | ConvertFrom-Json -ErrorAction Stop
             if ($saved.Schema -eq 1 -and $saved.CpuAverage -ge 0 -and $saved.RamAverage -gt 0 -and $saved.CpuCount -gt 0 -and $saved.Duration -ge 120 -and $saved.Samples -ge 2) { $script:CWBenchBaseline = $saved }
         }
     } catch { Write-Warning ('Performance baseline: ' + $_.Exception.Message) }
-    $script:CWBenchLastPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\performance-last.json'
+    $script:CWBenchLastPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer-Native-Beta\performance-last.json'
     try {
         if ([IO.File]::Exists($script:CWBenchLastPath)) {
             $savedLast = [IO.File]::ReadAllText($script:CWBenchLastPath) | ConvertFrom-Json -ErrorAction Stop
@@ -4128,6 +4129,7 @@ public static class CWNativeNvme {
             $script:CWUpdateButton.ToolTip = if ($script:Language -eq 'en') { $en[$state] } else { $es[$state] }
         }
         function script:Start-CWAutoUpdateCheck {
+            if ($script:CWNativeBeta) { return }
             if ($script:CWUpdateJob -or [DateTime]::UtcNow -lt $script:CWUpdateNextCheck) { return }
             Set-CWUpdateLedState 'checking'
             try {
@@ -4228,10 +4230,15 @@ public static class CWNativeNvme {
         $script:CWUpdateTimer = New-Object Windows.Threading.DispatcherTimer
         $script:CWUpdateTimer.Interval = [TimeSpan]::FromSeconds(30)
         $script:CWUpdateTimer.Add_Tick({ Start-CWAutoUpdateCheck })
-        $window.Add_ContentRendered({ if (-not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); Start-CWAutoUpdateCheck } })
+        $window.Add_ContentRendered({ if (-not $script:CWNativeBeta -and -not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); Start-CWAutoUpdateCheck } })
         $window.Add_Closed({ $script:CWUpdateTimer.Stop(); $script:CWUpdatePoll.Stop(); $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }; if ($script:CWUpdateJob) { $script:CWUpdateJob.PS.Dispose(); $script:CWUpdateJob = $null } })
         $btnCheckUpdates.Add_Click({
             $en = $script:Language -eq 'en'
+            if ($script:CWNativeBeta) {
+                $message = if ($en) { 'Beta updates require a new verified Beta Setup. The stable update channel is intentionally disabled.' } else { 'Las actualizaciones Beta requieren un nuevo instalador Beta verificado. El canal estable esta desactivado.' }
+                [Windows.MessageBox]::Show($message,'CW Native Engine 3.0 Beta','OK','Information') | Out-Null
+                return
+            }
             $installed = 'v' + $script:Version
             $remote = '-'
             $offer = $false
@@ -5272,7 +5279,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
 
     $script:ProgramsGrid = $window.FindName('ProgramsGrid')
     $script:CWManualPaths=@{}
-    $script:CWManualPathFile=Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-paths.json'
+    $script:CWManualPathFile=Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer-Native-Beta\program-paths.json'
     try { if (Test-Path -LiteralPath $script:CWManualPathFile) { foreach ($prop in (Get-Content -LiteralPath $script:CWManualPathFile -Raw | ConvertFrom-Json).PSObject.Properties) { $script:CWManualPaths[$prop.Name]=[string]$prop.Value } } } catch {}
     $script:ProgramsGrid.Add_SelectionChanged({ Update-CWPathPanel })
     $script:ProgramsGrid.Tag=$script:Language
@@ -5392,7 +5399,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
         $script:ProgramsGrid.ItemsSource = @($script:InstalledPrograms | Where-Object { $_.Name.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 })
         $script:ProgramsCount.Text = [string]$script:ProgramsGrid.Items.Count
     })
-    $script:ProgramHistoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\uninstall-history.json'
+    $script:ProgramHistoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer-Native-Beta\uninstall-history.json'
     try {
         New-Item -ItemType Directory -Path (Split-Path -Parent $script:ProgramHistoryPath) -Force -ErrorAction Stop | Out-Null
         if (-not (Test-Path -LiteralPath $script:ProgramHistoryPath)) {
@@ -5489,7 +5496,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                                     if ($installed) { Write-Log "WinGet ($name): installed or already present" 'Green' }
                                     else { Write-Log "WinGet ($name): exit code $exit" 'Red' }
                                     if ($installed) {
-                                        $historyPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\uninstall-history.json'
+                                        $historyPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer-Native-Beta\uninstall-history.json'
                                         if (-not (Test-Path -LiteralPath $historyPath -PathType Leaf)) {
                                             throw 'Reinstall completed, but uninstall history file was not found.'
                                         }
@@ -5723,7 +5730,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                     if ($nativeKey -match '^HKEY_(LOCAL_MACHINE|CURRENT_USER)\\SOFTWARE\\(?:WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Uninstall\\[^\\]+$' -and $entry.DisplayName -eq $app.Name -and $entry.UninstallString -eq $app.Uninstall -and $entry.SystemComponent -ne 1 -and $entry.NoRemove -ne 1 -and -not $entry.WindowsInstaller -and -not $entry.ParentKeyName) {
                         $prompt = if ($script:Language -eq 'en') { 'Possible leftover uninstall entry. Remove only if the program is fully uninstalled? A registry backup will be saved.' } else { 'Posible registro residual de desinstalacion. Eliminar solo si el programa ya no esta instalado? Se guardara una copia del registro.' }
                         if ([System.Windows.MessageBox]::Show(($prompt + [Environment]::NewLine + $nativeKey),'CW-WinOptimizer','YesNo','Warning') -eq 'Yes') {
-                            $backupDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'CW-WinOptimizer-RegistryBackups'
+                            $backupDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'CW-WinOptimizer-Native-Beta-RegistryBackups'
                             New-Item -ItemType Directory -Path $backupDir -Force -ErrorAction Stop | Out-Null
                             $backup = Join-Path $backupDir ([guid]::NewGuid().ToString() + '.reg')
                             & (Join-Path $env:SystemRoot 'System32\reg.exe') export $nativeKey $backup /y | Out-Null
@@ -5797,7 +5804,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
         if ([System.Windows.MessageBox]::Show($msg, 'Confirmar limpieza', 'YesNo', 'Warning') -eq 'Yes') { Invoke-CleanTemporaryFiles }
     })
 
-    $script:InventoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-inventory.json'
+    $script:InventoryPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer-Native-Beta\program-inventory.json'
     $script:InventoryCheck = {
         try {
             $roots = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
@@ -6080,7 +6087,7 @@ public static class CWNativeAudio {
     $script:CurrentTrack = $track
     $names = @('RKT - Cumbia')
     if ($track -eq 4) {
-        $rktPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\Rkt.mp3'
+        $rktPath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer-Native-Beta\Rkt.mp3'
         try {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($rktPath))
             if (-not (Test-Path -LiteralPath $rktPath -PathType Leaf)) {
@@ -6091,7 +6098,7 @@ public static class CWNativeAudio {
             $script:MusicPath = $rktPath
             $script:MusicName = $names[0]
             & $script:StartMusic
-            Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\music-track-v9.13.9.txt') -Value $track -ErrorAction SilentlyContinue
+            Set-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer-Native-Beta\music-track-v9.13.9.txt') -Value $track -ErrorAction SilentlyContinue
         } catch { Write-Log ("RKT audio: " + $_.Exception.Message) 'Yellow' }
         return
     }
@@ -6149,7 +6156,7 @@ $script:Base = 'https://hfjmylamcavlnqzyyudp.supabase.co'
 $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 [xml]$xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer - Login" Width="710" SizeToContent="Height" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" Foreground="#EEEEEE" FontFamily="Segoe UI">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer Native Beta - Login" Width="710" SizeToContent="Height" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" Foreground="#EEEEEE" FontFamily="Segoe UI">
 <Window.Resources>
 <Style TargetType="Button">
 <Setter Property="Background" Value="#1B1B1B"/><Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="BorderBrush" Value="#444444"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Height" Value="44"/><Setter Property="FontSize" Value="14"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5"><Grid><Ellipse x:Name="HoverLed" Width="7" Height="7" Fill="#FFE18A" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0"><Ellipse.Effect><DropShadowEffect Color="#FFD700" BlurRadius="13" ShadowDepth="0" Opacity="0.95"/></Ellipse.Effect></Ellipse><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverLed" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverLed" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
@@ -6365,7 +6372,7 @@ $remember = $w.FindName('RememberAccount')
 $auto = $w.FindName('AutoLogin')
 $remember.Add_Checked({ $auto.IsEnabled = $true })
 $remember.Add_Unchecked({ $auto.IsChecked = $false; $auto.IsEnabled = $false })
-$script:CWSessionPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\session.dat'
+$script:CWSessionPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer-Native-Beta\session.dat'
 Add-Type -AssemblyName System.Security
 function Clear-CWSession {
     Remove-Item -LiteralPath $script:CWSessionPath -Force -ErrorAction SilentlyContinue
@@ -6629,7 +6636,7 @@ try {
     if ($script:CWStartupWindow) { $script:CWStartupWindow.Close() }
     throw
 }
-$window.Title = 'CW-WinOptimizer | ' + $script:CWVerifiedPlan
+$window.Title = 'CW-WinOptimizer Native Beta | ' + $script:CWVerifiedPlan
 $badge = $window.FindName('CWLicenseBadge')
 $badgeText = $window.FindName('CWLicenseBadgeText')
 if ($badge -and $badgeText -and $script:CWVerifiedPlan -eq 'FREE') {
@@ -6761,7 +6768,7 @@ function script:Show-CWBye {
 }
 # Smart Tray Temperature 1.0 - optional, per-user, shared sensor readings
 $script:CWTrayThermalEnabled = $false
-$script:CWTrayThermalPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\tray-temperatures.txt'
+$script:CWTrayThermalPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer-Native-Beta\tray-temperatures.txt'
 try {
     if ([IO.File]::Exists($script:CWTrayThermalPath)) {
         $script:CWTrayThermalEnabled = [IO.File]::ReadAllText($script:CWTrayThermalPath).Trim() -eq '1'
@@ -6847,7 +6854,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW-WinOptimizer v9.13.10'
+    $script:CWTray.Text = 'CW Native Beta v9.13.10'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
