@@ -1,3 +1,7 @@
+## v9.13.10 - Update loop recovery (2026-12-14)
+- Uses validated update launch commit as fingerprint fallback; explicitly types bytes.
+- Commit: dee379c311c837322781d471a6d6826a40b6e2e9
+
 ## v9.13.10 - Update loop fix (2026-12-14)
 - Fixes repeated update offers by excluding local UTF-8 BOM from Git fingerprint.
 - Commit: f2bc71481667d33577460bbd1dade601665c3e57
