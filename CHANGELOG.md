@@ -1,4 +1,10 @@
 
+## v9.13.10 - Inventario Debloat
+- Cuenta identidades AppX unicas del catalogo contra paquetes del usuario actual.
+- Conserva ultima lectura valida ante errores y al navegar; N/D si no hay lectura valida.
+- No equivale al inventario completo Win32. Pendiente validacion Windows.
+- Commit: 1e3fa59dc341de47cc8409dc71db81c028c24198
+
 ## v9.13.10 - Fast Diagnostics
 - Precarga asincrona PRO antes de mostrar ventana principal; conserva ultimo resultado valido en memoria y al cambiar idioma.
 - Evita repetir consulta al navegar; actualizacion manual y automatica conservadas.
