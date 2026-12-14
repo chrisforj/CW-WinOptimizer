@@ -1,3 +1,7 @@
+## v9.13.10 - Diseño del localizador desplegable
+- Título y etiqueta de ubicación, botones con iconos y texto ES/EN, bordes dorados redondeados y efecto hover. Prueba visual WPF pendiente.
+- Commit: e681270ffacdb0afdf6e46362ed659c3cccb242d
+
 ## v9.13.10 - Alineación del Gestor de Apps
 - Integra la flecha desplegable en la columna Programa junto al nombre, elimina la columna extra y conserva ordenamiento por nombre. Validación visual en Windows pendiente.
 - Commit: 0b622b363699da336c26a3d748cd3ab248cc65a9
