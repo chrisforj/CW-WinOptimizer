@@ -1,4 +1,10 @@
 
+## v9.13.10 - Recuperacion de inventario de discos
+- Consulta inicial al cargar ventana y respaldo Win32_DiskDrive si Get-PhysicalDisk falla o no devuelve discos.
+- No inventa valores SMART; registra errores de lectura y traduccion.
+- Pendiente verificar en Windows.
+- Commit: 6d8d07aa98d595500d556295e2772e299ad14490
+
 ## v9.13.10 - Smart Shutdown
 - Solicita cancelacion asincrona de consultas SMART y diagnostico durante despedida; conserva Dispose final y no cancela instalaciones.
 - Pendiente medir tiempo de cierre en Windows.
