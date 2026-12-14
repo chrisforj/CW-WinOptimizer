@@ -954,6 +954,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:64a10ecaf326400450317da999edf34a06489000 -->
+### **Document locator path reuse and previous date fixes**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/64a10ecaf326400450317da999edf34a06489000)
+
 <!-- commit:dd5614acc9744e41c78cf776f45c630d2f0ed6db -->
 ### **Extend estimated folder dates to all detected application paths v9.13.10**
 
