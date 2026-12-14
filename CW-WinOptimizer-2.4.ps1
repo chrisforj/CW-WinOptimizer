@@ -4017,12 +4017,44 @@ public static class CWNativeNvme {
                     try {
                         [void]$worker.EndInvoke($async)
                         if ($worker.HadErrors -or -not $shared.File) { throw 'Update download or validation failed' }
+                        $readyName = 'Local\CWUpdateReady-' + [guid]::NewGuid().ToString('N')
+                        $readyEvent = [System.Threading.EventWaitHandle]::new($false,[System.Threading.EventResetMode]::ManualReset,$readyName)
+                        $previousCommit = $env:CW_RUNNING_COMMIT
                         $env:CW_RUNNING_COMMIT = $targetCommit
                         $env:CW_PENDING_UPDATE_COMMIT = $targetCommit
+                        $env:CW_UPDATE_READY_EVENT = $readyName
                         $launchArgs = '-NoProfile -WindowStyle Hidden -File "' + $shared.File + '"'
-                        try { Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -ErrorAction Stop } finally { Remove-Item Env:CW_PENDING_UPDATE_COMMIT -ErrorAction SilentlyContinue }
-                        $dialog.Close()
-                        $script:MainWindow.Close()
+                        try {
+                            $child = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -PassThru -ErrorAction Stop
+                        } catch { $readyEvent.Dispose(); throw }
+                        finally {
+                            $env:CW_RUNNING_COMMIT = $previousCommit
+                            Remove-Item Env:CW_PENDING_UPDATE_COMMIT,Env:CW_UPDATE_READY_EVENT -ErrorAction SilentlyContinue
+                        }
+                        $status.Text = if ($en) { 'Waiting for the updated window...' } else { 'Esperando la nueva ventana actualizada...' }
+                        $restartTimer = [Windows.Threading.DispatcherTimer]::new()
+                        $restartTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+                        $restartDeadline = [DateTime]::UtcNow.AddMinutes(5)
+                        $oldWindow = $dialog.Owner
+                        $restartTimer.Add_Tick({
+                            $ready = $readyEvent.WaitOne(0)
+                            if (-not $ready -and -not $child.HasExited -and [DateTime]::UtcNow -lt $restartDeadline) { return }
+                            $restartTimer.Stop()
+                            $readyEvent.Dispose()
+                            $child.Dispose()
+                            if ($ready) {
+                                $script:CWExitApproved = $true
+                                $dialog.Close()
+                                $oldWindow.Close()
+                            } else {
+                                $status.Text = if ($en) { 'New window not confirmed. Previous instance kept open.' } else { 'No se confirmó la nueva ventana. Se conserva la instancia anterior.' }
+                                $dialog.FindName('UpdateState').Text = if ($en) { 'Status: Restart not confirmed' } else { 'Estado: Reinicio no confirmado' }
+                                $dialog.FindName('CloseUpdate').IsEnabled = $true
+                                $dialog.FindName('UpdateX').IsEnabled = $true
+                                $progress.Visibility = 'Collapsed'
+                            }
+                        }.GetNewClosure())
+                        $restartTimer.Start()
                     } catch {
                         $status.Text = $_.Exception.Message
                         $progress.Visibility = 'Collapsed'
@@ -6196,6 +6228,13 @@ $window.Add_Closing({
     }
 })
 $window.Add_ContentRendered({
+    if ($env:CW_UPDATE_READY_EVENT) {
+        try {
+            $signal = [System.Threading.EventWaitHandle]::OpenExisting($env:CW_UPDATE_READY_EVENT)
+            try { [void]$signal.Set() } finally { $signal.Dispose() }
+        } catch { }
+        Remove-Item Env:CW_UPDATE_READY_EVENT -ErrorAction SilentlyContinue
+    }
     if ($script:CWStartupWindow) {
         Set-CWStartupStage 100 'Inicio completado' 'Startup complete'
         $script:CWStartupWindow.Close()
