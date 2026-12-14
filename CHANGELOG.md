@@ -855,6 +855,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:07ecb9ad5a2727915dc8421216b52f9ac87f70d8 -->
+### **docs: record Smart Size parser repair**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/07ecb9ad5a2727915dc8421216b52f9ac87f70d8)
+
 <!-- commit:e685ce4e280be12942d5497f6cea6bbd1eae67ff -->
 ### **docs: record Smart Size Detection**
 
