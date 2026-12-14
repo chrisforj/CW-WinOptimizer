@@ -1179,6 +1179,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:7ff920d44fbef27262f91399d6a9a21fdb2fc110 -->
+### **Document early restart diagnostics (v9.13.10)**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/7ff920d44fbef27262f91399d6a9a21fdb2fc110)
+
 <!-- commit:562e6c38b47a8fe379e61c0ba3aa776de1f33b8d -->
 ### **Fix portable restart policy and capture early PowerShell startup errors**
 
