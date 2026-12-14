@@ -871,6 +871,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:40773cf7aa86b620a5b6517ebdee0cd3d1c82f81 -->
+### **docs: record Smart Size localization**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/40773cf7aa86b620a5b6517ebdee0cd3d1c82f81)
+
 <!-- commit:c98d419b008fdfc1259ad2ce24494f637511e370 -->
 ### **docs: record search watermark**
 
