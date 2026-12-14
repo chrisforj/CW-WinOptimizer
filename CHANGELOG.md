@@ -1,3 +1,7 @@
+## v9.13.10 - Correccion de inicio Smart Size
+- Restaura bloque truncado de escaneo y declaracion de paleta; prueba PowerShell/Windows pendiente.
+- Commit: 72385294124e0c9da46b4251422d247a33f4bac6
+
 ## v9.13.10 - Smart Size Detection
 - Antes: controles cuadrados y peso solo del registro. Despues: plantillas redondeadas, resumen, origen y estimacion asincrona limitada de carpetas. Cache persistente y Store pendientes; prueba Windows pendiente.
 - Commit: 6b6d239f9525414b47b96c8eedc73fa7fa296bbe
