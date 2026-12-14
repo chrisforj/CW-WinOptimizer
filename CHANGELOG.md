@@ -743,6 +743,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:4207e4e7f72bceb38abf78a1e724026d254e2938 -->
+### **Document neon LIVE animation**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/4207e4e7f72bceb38abf78a1e724026d254e2938)
+
 <!-- commit:1aa17c3ad416d63c7d8bc0d1873b226304edd8fd -->
 ### **Document disk card alignment and LIVE glow**
 
