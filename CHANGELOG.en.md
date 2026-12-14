@@ -1,3 +1,7 @@
+## v9.13.10 - Smart System Tray 1.1 (2026-12-14)
+- Preserves taskbar recovery on minimize, fallback icon and click to restore.
+- Commit: 4b45fe8eb1aa7457105847bae3a030c19265f6fc
+
 ## v9.13.10 - Smart Update Detection 2.0 (2026-12-14)
 - Compares running source Git blob with manifest in manual and automatic checks; never adopts remote commit as installed.
 - Commit: 9c195ca4758363dca67a33ba57647e7871242684
