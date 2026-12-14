@@ -1870,7 +1870,7 @@ function Build-GUI {
               <TextBlock x:Name="CWPerfTitle" Text="SMART PERFORMANCE" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
               <TextBlock x:Name="CWPerfStatus" Text="FREE / PRO" Margin="0,6,0,6"/>
               <TextBlock x:Name="CWPerfMetrics" Text="CPU / RAM" Foreground="#D4AF37"/>
-              <TextBlock x:Name="CWPerfModules" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#D4AF37"/>
+              <StackPanel x:Name="CWPerfModules" Margin="0,8,0,0"/>
             </StackPanel></Border>
             <Button x:Name="BtnExportSettings" Content="EXPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left" Margin="0,0,0,10"/>
             <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
@@ -2919,8 +2919,20 @@ public static class CWNativeNvme {
             $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
         }
     })
-    $script:CWDisksAuto.Start()
-    $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedItem -eq $script:CWDisksTab -and -not $script:CWDisksWorker) { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } })
+    $script:MainTabsControl.Add_SelectionChanged({
+        param($sender,$e)
+        if ($e.Source -ne $sender) { return }
+        $script:CWDisksAuto.Stop()
+        if ($sender.SelectedItem -eq $script:CWDisksTab -and $script:MainWindow.WindowState -ne 'Minimized') {
+            $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(3)
+            $script:CWDisksAuto.Start()
+            if (-not $script:CWDisksWorker) { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
+        }
+    })
+    $window.Add_StateChanged({
+        $script:CWDisksAuto.Stop()
+        if ($script:CWDisksTab.IsSelected -and $script:MainWindow.WindowState -ne 'Minimized') { $script:CWDisksAuto.Start() }
+    })
     Render-CWDisks
     $copySystemInfo = $window.FindName('BtnCopySystemInfo')
     $copySystemInfo.Add_Click({
@@ -2978,7 +2990,29 @@ public static class CWNativeNvme {
         $en = $script:Language -eq 'en'
         $script:CWPerfTitle.Text = if ($en) {'SMART PERFORMANCE'} else {'RENDIMIENTO INTELIGENTE'}
         $script:CWPerfStatus.Text = if ($en) {'Automatic | FREE / PRO'} else {'Automatico | FREE / PRO'}
-        $script:CWPerfModules.Text = if ($en) {"Disk card cache | On-demand disk views | Adaptive monitoring`nDiagnostic query cooldown (PRO)"} else {"Cache de tarjetas SMART | Carga de discos bajo demanda | Monitoreo adaptativo`nPausa entre consultas de diagnostico (PRO)"}
+        $script:CWPerfModules.Children.Clear()
+        $names = if ($en) {@('Smart Cache','Lazy Loading','Fast Diagnostics','Smart Refresh','Adaptive Monitoring','Smart Shutdown')} else {@('Cache inteligente','Carga bajo demanda','Diagnostico rapido','Actualizacion inteligente','Monitoreo adaptativo','Cierre inteligente')}
+        for ($i=0; $i -lt $names.Count; $i++) {
+            $row = New-Object Windows.Controls.StackPanel
+            $row.Orientation = 'Horizontal'
+            $row.Margin = '0,4,0,4'
+            $led = New-Object Windows.Shapes.Ellipse
+            $led.Width = 8; $led.Height = 8; $led.Margin = '0,0,9,0'
+            $enabled = ($i -ne 2 -or $script:CWVerifiedPlan -eq 'PRO')
+            $led.Fill = if ($enabled) {[Windows.Media.Brushes]::Goldenrod} else {[Windows.Media.Brushes]::Gray}
+            if ($enabled) {
+                $glow = New-Object Windows.Media.Effects.DropShadowEffect
+                $glow.Color = [Windows.Media.Colors]::Goldenrod
+                $glow.BlurRadius = 9; $glow.ShadowDepth = 0; $glow.Opacity = 0.65
+                $led.Effect = $glow
+            }
+            $label = New-Object Windows.Controls.TextBlock
+            $label.Tag = 'CWDebloatDynamic'
+            $label.Text = $names[$i] + $(if ($i -eq 2) {' (PRO)'} else {''})
+            [void]$row.Children.Add($led)
+            [void]$row.Children.Add($label)
+            [void]$script:CWPerfModules.Children.Add($row)
+        }
     }
     Update-CWPerfLanguage
     $script:CWPerfLastCpu = $null
