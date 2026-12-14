@@ -1146,7 +1146,7 @@ function Set-CWLanguage {
 
         '● Muy liviano (16,9 MB)'='● Very light (16.9 MB)'; '● Liviano (250,3 MB)'='● Light (250.3 MB)'; '● Mediano (780,5 MB)'='● Medium (780.5 MB)'; '● Pesado (2,45 GB)'='● Heavy (2.45 GB)'; '● Sin datos (N/D)'='● Unknown (N/A)'
 
-        'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Desinstalar seleccionados'='Uninstall selected'
+        'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Buscar Programa...'='Search Program...'; 'Desinstalar seleccionados'='Uninstall selected'
         'Instalar'='Install'; 'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'ACTUALIZAR'='REFRESH'; 'COPIAR INFO'='COPY INFO'; 'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
@@ -1233,6 +1233,7 @@ function Set-CWLanguage {
     if ($script:CWDiagCachedGroups -and (Get-Command Render-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Render-CWDiagnostics $script:CWDiagCachedGroups
     }
+    Update-CWProgramsLanguage
     Update-CWClock
 }
 
@@ -1463,18 +1464,40 @@ function Format-CWProgramSize {
     if ($bytes -ge 1KB) { return ('{0:N2} KB' -f ($bytes/1KB)) }
     return ('{0:N0} B' -f $bytes)
 }
+function Update-CWProgramsLanguage {
+    if (-not $script:MainWindow) { return }
+    $en=$script:Language -eq 'en'
+    $search=$script:MainWindow.FindName('ProgramSearch')
+    if (-not $search) { return }
+    $search.ToolTip=if ($en) {'Search Program...'} else {'Buscar Programa...'}
+    $grid=$script:MainWindow.FindName('ProgramsGrid')
+    $headers=if ($en) {@('Program','Version','Description','Publisher','Size','Origin','Date')} else {@('Programa','Version','Descripcion','Fabricante','Peso','Origen','Fecha')}
+    for ($i=0; $i -lt $grid.Columns.Count -and $i -lt $headers.Count; $i++) { $grid.Columns[$i].Header=$headers[$i] }
+    foreach ($row in @($script:InstalledPrograms)) {
+        if (-not $row) { continue }
+        $row.SizeOrigin=switch ($row.SizeOrigin) {
+            {$_ -in @('Registro','Registry')} { if ($en) {'Registry'} else {'Registro'}; break }
+            {$_ -in @('Estimado / Estimated','Estimado','Estimated')} { if ($en) {'Estimated'} else {'Estimado'}; break }
+            default { if ($en) {'N/A'} else {'N/D'} }
+        }
+        if ($null -eq $row.SizeMB) { $row.SizeText=if ($en) {'N/A'} else {'N/D'} }
+    }
+    $grid.Items.Refresh()
+    $script:MainWindow.FindName('CWSizeStatus').Text=if ($script:CWSizeWorker) {if ($en) {'Scanning...'} else {'Calculando...'}} else {if ($en) {'● READY'} else {'● LISTO'}}
+    Update-CWSizeSummary
+}
 function Update-CWSizeSummary {
     $rows=@($script:InstalledPrograms)
     $known=@($rows | Where-Object { $null -ne $_.SizeMB })
     $sum=($known | Measure-Object -Property SizeMB -Sum).Sum
-    $script:MainWindow.FindName('CWSizeSummary').Text=('Programas / Apps: {0}   |   Espacio / Space: {1}   |   Sin datos / Unknown: {2}' -f $rows.Count,(Format-CWProgramSize $sum),($rows.Count-$known.Count))
+    $script:MainWindow.FindName('CWSizeSummary').Text=( $(if ($script:Language -eq 'en') {'Programs: {0}   |   Detected space: {1}   |   Unknown: {2}'} else {'Programas: {0}   |   Espacio detectado: {1}   |   Sin datos: {2}'}) -f $rows.Count,(Format-CWProgramSize $sum),($rows.Count-$known.Count))
 }
 function Start-CWSizeScan {
     if ($script:CWSizeWorker) { return }
     $pending=@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB -and $_.InstallLocation })
     if (-not $pending.Count) { return }
     $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$false
-    $script:MainWindow.FindName('CWSizeStatus').Text='Calculando / Scanning'
+    $script:MainWindow.FindName('CWSizeStatus').Text=if ($script:Language -eq 'en') {'Scanning...'} else {'Calculando...'}
     $script:CWSizeWorker=[powershell]::Create()
     [void]$script:CWSizeWorker.AddScript({
         param($rows)
@@ -1524,7 +1547,7 @@ function Start-CWSizeScan {
         } finally {
             $script:CWSizeWorker.Dispose(); $script:CWSizeWorker=$null
             $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$true
-            $script:MainWindow.FindName('CWSizeStatus').Text='● LISTO / READY'
+            Update-CWProgramsLanguage
         }
     })
     $script:CWSizeTimer.Start()
@@ -4010,6 +4033,7 @@ public static class CWNativeNvme {
     $script:ProgramSearch = $window.FindName('ProgramSearch')
     $script:ProgramsCount = $window.FindName('ProgramsCount')
     $script:InstalledPrograms = @()
+    Update-CWProgramsLanguage
     $window.FindName('BtnScanPrograms').Add_Click({
         $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')
         $script:InstalledPrograms = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object {
@@ -4024,7 +4048,7 @@ public static class CWNativeNvme {
         $script:ProgramSearch.Text = ''
         $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
         $script:ProgramsCount.Text = [string]$script:InstalledPrograms.Count
-        Update-CWSizeSummary
+        Update-CWProgramsLanguage
         Start-CWSizeScan
     })
     $script:ProgramSearch.Add_TextChanged({
