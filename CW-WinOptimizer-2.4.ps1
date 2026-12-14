@@ -2838,8 +2838,7 @@ public static class CWNativeNvme {
         $script:CWDisksTimer.Stop()
         try {
             $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync) | Where-Object { $_.Name -and $_.PSObject.Properties['Size'] })
-            $script:CWDisksLastRows = $rows
-            $script:CWDisksReadAt = Get-Date
+            if ($rows.Count -gt 0 -or $null -eq $script:CWDisksLastRows) { $script:CWDisksLastRows = $rows; $script:CWDisksReadAt = Get-Date }
             $script:CWDisksLiveBadge.Text = ([string][char]0x25CF) + " LIVE"
             $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
             Render-CWDisks
@@ -2976,6 +2975,16 @@ public static class CWNativeNvme {
     $script:CWDisksTab = $window.FindName('CWDisksTab')
     $script:CWDisksViews = @()
     $script:CWDisksSignature = $null
+    $script:CWDisksLastRows = $null
+    try {
+        $inventory = @(Get-CimInstance -ClassName Win32_DiskDrive -OperationTimeoutSec 5 -ErrorAction Stop | ForEach-Object {
+            [pscustomobject]@{Name=[string]$_.Model; Media=[string]$_.MediaType; Bus=[string]$_.InterfaceType; Size=[math]::Round($_.Size/1GB,1); Health='Unknown'; Temperature=$null; Wear=$null; Hours=$null; Source='Windows CIM'}
+        })
+        if ($inventory.Count) {
+            $script:CWDisksLastRows = $inventory
+            $script:CWDisksReadAt = Get-Date
+        }
+    } catch { Write-Warning ('Disk inventory: ' + $_.Exception.Message) }
     $script:CWDisksButton.Tag='CWDebloatDynamic'
     $script:CWDisksStatus.Tag='CWDebloatDynamic'
     $script:CWDisksTab.Tag=[string][char]0xE7F1
@@ -2997,7 +3006,7 @@ public static class CWNativeNvme {
     })
     Render-CWDisks
     $window.Add_Loaded({
-        if (-not $script:CWDisksWorker -and $null -eq $script:CWDisksLastRows) {
+        if (-not $script:CWDisksWorker) {
             $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
         }
     })
