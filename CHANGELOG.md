@@ -994,6 +994,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8983acf48e78a70267c8d68f4a261f23120043d1 -->
+### **Document integrated updater and validation limitations**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8983acf48e78a70267c8d68f4a261f23120043d1)
+
 <!-- commit:e6136b897fae0ff3be7d53fdab78c53637e74ee1 -->
 ### **Document responsive app grid**
 
