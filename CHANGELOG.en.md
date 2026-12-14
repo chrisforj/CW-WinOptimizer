@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Update Restart (2026-12-14)
+- Waits for the replacement window to render using a Windows event before closing the previous instance, without a farewell dialog.
+- Keeps the previous instance if startup fails or is not confirmed within five minutes. Both revisions must support the protocol. WPF testing pending.
+- Commit: 5937de6ac5510adfc03514ea84caa4da15d5ef88
+
 # English release notes
 
 Older entries are available in the Spanish CHANGELOG.md; the English archive starts with the update engine changes below.
