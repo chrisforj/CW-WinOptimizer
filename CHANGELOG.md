@@ -1123,6 +1123,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:7faf9861b8afa08cc29d7793ee79e0f9d314a77b -->
+### **Add optional Smart Tray Temperature 1.0 with saved preference (v9.13.10)**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+116 / -6)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/7faf9861b8afa08cc29d7793ee79e0f9d314a77b)
+
 <!-- commit:48f54763e9b23d53d1dc413c942dec5fc241719e -->
 ### **Document Smart System Tray 2.1 window state fix (EN)**
 
