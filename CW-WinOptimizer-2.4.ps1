@@ -2164,7 +2164,7 @@ function Build-GUI {
           <TextBlock x:Name="DateText" Text="sábado, 12 diciembre 2026" FontSize="10" TextAlignment="Center" Foreground="#C8C8C8"/>
         </StackPanel>
         <Button x:Name="BtnLanguageToggle" Content="🇪🇸" ToolTip="CAMBIAR IDIOMA / SWITCH LANGUAGE - Pulsa esta bandera para cambiar entre Español e English / Click this flag to switch between Spanish and English." Width="58" Height="40" FontSize="22" FontWeight="Bold" Margin="0,2,4,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
-        <Button x:Name="BtnCheckUpdates" Content="&#x21BB;" ToolTip="Buscar actualizaciones / Check for updates" AutomationProperties.Name="Buscar actualizaciones / Check for updates" Width="44" Height="40" FontSize="22" Margin="4,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
+        <Button x:Name="BtnCheckUpdates" ToolTip="Buscar actualizaciones / Check for updates" AutomationProperties.Name="Buscar actualizaciones / Check for updates" Width="52" Height="40" Margin="4,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="UpdateButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="UpdateButtonBorder" Property="BorderBrush" Value="#FFE08A"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><Grid Width="38" Height="28"><TextBlock Text="&#x21BB;" FontSize="24" Foreground="#D4AF37" HorizontalAlignment="Center" VerticalAlignment="Center"/><Ellipse x:Name="CWUpdateLed" Width="8" Height="8" Fill="#888888" HorizontalAlignment="Right" VerticalAlignment="Top"><Ellipse.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="6" ShadowDepth="0" Opacity="0.5"/></Ellipse.Effect></Ellipse></Grid></Button>
         <Button x:Name="BtnOptimized" Content="⚡" ToolTip="Modo optimizado" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Foreground="#D4AF37" BorderBrush="#80651D"/>
         <Button x:Name="BtnThemeToggle" Content="☾" ToolTip="Cambiar tema claro / oscuro" Width="44" Height="40" FontSize="22" Margin="8,2,2,2" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/>
       </StackPanel>
@@ -3611,6 +3611,80 @@ public static class CWNativeNvme {
     $script:MainWindow = $window
     $btnCheckUpdates = $window.FindName('BtnCheckUpdates')
     if ($btnCheckUpdates) {
+        $script:CWUpdateButton = $btnCheckUpdates
+        $script:CWUpdateLed = $window.FindName('CWUpdateLed')
+        $script:CWUpdateNotified = $null
+        $script:CWUpdateJob = $null
+        function script:Set-CWUpdateLedState($state) {
+            $colors = @{unknown='#888888';checking='#60A5FA';current='#4ADE80';available='#FACC15';error='#F87171'}
+            $es = @{unknown='Sin comprobar';checking='Buscando actualizaciones';current='Programa actualizado';available='Nueva actualizacion disponible';error='Error de conexion'}
+            $en = @{unknown='Not checked';checking='Checking updates';current='Up to date';available='Update available';error='Connection error'}
+            if ($script:CWUpdateLed) {
+                $script:CWUpdateLed.BeginAnimation([Windows.UIElement]::OpacityProperty,$null)
+                $script:CWUpdateLed.Opacity = 1
+                $script:CWUpdateLed.Fill = [Windows.Media.BrushConverter]::new().ConvertFromString($colors[$state])
+                if ($state -eq 'available') {
+                    $pulse = New-Object Windows.Media.Animation.DoubleAnimation
+                    $pulse.From = 1; $pulse.To = 0.35
+                    $pulse.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(700))
+                    $pulse.AutoReverse = $true
+                    $pulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+                    $script:CWUpdateLed.BeginAnimation([Windows.UIElement]::OpacityProperty,$pulse)
+                }
+            }
+            $script:CWUpdateButton.ToolTip = if ($script:Language -eq 'en') { $en[$state] } else { $es[$state] }
+        }
+        function script:Start-CWAutoUpdateCheck {
+            if ($script:CWUpdateJob) { return }
+            Set-CWUpdateLedState 'checking'
+            try {
+                $ps = [PowerShell]::Create()
+                [void]$ps.AddScript({
+                    $ErrorActionPreference = 'Stop'
+                    $h = @{'User-Agent'='CW-WinOptimizer';Accept='application/vnd.github+json'}
+                    $c = @(Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/commits?sha=main&path=CW-WinOptimizer-2.4.ps1&per_page=1' -Headers $h -TimeoutSec 15)
+                    [string]$c[0].sha
+                })
+                $script:CWUpdateJob = @{PS=$ps;Async=$ps.BeginInvoke()}
+            } catch { if ($ps) { $ps.Dispose() }; Set-CWUpdateLedState 'error' }
+        }
+        $script:CWUpdatePoll = New-Object Windows.Threading.DispatcherTimer
+        $script:CWUpdatePoll.Interval = [TimeSpan]::FromMilliseconds(500)
+        $script:CWUpdatePoll.Add_Tick({
+            $job = $script:CWUpdateJob
+            if (-not $job -or -not $job.Async.IsCompleted) { return }
+            try {
+                $result = @($job.PS.EndInvoke($job.Async))
+                $commit = [string]$result[0]
+                if ($job.PS.HadErrors -or $commit -notmatch '^[a-f0-9]{40}$') { throw 'Update check failed' }
+                if (-not $env:CW_RUNNING_COMMIT) { Set-CWUpdateLedState 'unknown' }
+                elseif ($env:CW_RUNNING_COMMIT -eq $commit) { Set-CWUpdateLedState 'current' }
+                else {
+                    Set-CWUpdateLedState 'available'
+                    if ($script:CWUpdateNotified -ne $commit) {
+                        $script:CWUpdateNotified = $commit
+                        $script:CWUpdateButton.ToolTip = if ($script:Language -eq 'en') { 'New update available - click to review' } else { 'Nueva actualizacion disponible - pulsa para revisar' }
+                        $tip = New-Object Windows.Controls.ToolTip
+                        $tip.Content = $script:CWUpdateButton.ToolTip
+                        $tip.PlacementTarget = $script:CWUpdateButton
+                        $tip.Placement = 'Bottom'
+                        $tip.IsOpen = $true
+                        $script:CWUpdateNotice = $tip
+                        $script:CWUpdateNoticeTimer.Stop()
+                        $script:CWUpdateNoticeTimer.Start()
+                    }
+                }
+            } catch { Set-CWUpdateLedState 'error' }
+            finally { $job.PS.Dispose(); $script:CWUpdateJob = $null }
+        })
+        $script:CWUpdateNoticeTimer = New-Object Windows.Threading.DispatcherTimer
+        $script:CWUpdateNoticeTimer.Interval = [TimeSpan]::FromSeconds(6)
+        $script:CWUpdateNoticeTimer.Add_Tick({ $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false } })
+        $script:CWUpdateTimer = New-Object Windows.Threading.DispatcherTimer
+        $script:CWUpdateTimer.Interval = [TimeSpan]::FromMinutes(15)
+        $script:CWUpdateTimer.Add_Tick({ Start-CWAutoUpdateCheck })
+        $window.Add_ContentRendered({ if (-not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); $script:CWUpdatePoll.Start(); Start-CWAutoUpdateCheck } })
+        $window.Add_Closed({ $script:CWUpdateTimer.Stop(); $script:CWUpdatePoll.Stop(); $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }; if ($script:CWUpdateJob) { $script:CWUpdateJob.PS.Dispose(); $script:CWUpdateJob = $null } })
         $btnCheckUpdates.Add_Click({
             $en = $script:Language -eq 'en'
             $installed = 'v' + $script:Version
@@ -3639,6 +3713,7 @@ public static class CWNativeNvme {
                 $detail = $_.Exception.Message
                 $offer = $false
             }
+            if ($offer) { Set-CWUpdateLedState 'available' } elseif ($commit) { Set-CWUpdateLedState 'current' } else { Set-CWUpdateLedState 'error' }
             [xml]$updateXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CW-WinOptimizer Update" Width="480" SizeToContent="Height" ResizeMode="NoResize" WindowStyle="None" AllowsTransparency="True" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="Transparent" Foreground="#F4F4F4" FontFamily="Segoe UI">
   <Window.Resources>
