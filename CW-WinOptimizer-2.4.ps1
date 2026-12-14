@@ -6270,12 +6270,17 @@ function script:Show-CWBye {
             } catch { Write-Warning ('Farewell: ' + $_.Exception.Message) }
 
 }
-# Smart System Tray 1.1 - fail-safe taskbar recovery
+# Smart System Tray 2.1 - preserve the last non-minimized window state
+$script:CWTrayLastWindowState = if ($window.WindowState -eq [Windows.WindowState]::Maximized) { [Windows.WindowState]::Maximized } else { [Windows.WindowState]::Normal }
 function script:Restore-CWTrayWindow {
-    $script:MainWindow.ShowInTaskbar = $true
-    $script:MainWindow.Show()
-    $script:MainWindow.WindowState = 'Normal'
-    [void]$script:MainWindow.Activate()
+    $main = $script:MainWindow
+    if (-not $main) { return }
+    $main.ShowInTaskbar = $true
+    if (-not $main.IsVisible) { $main.Show() }
+    if ($main.WindowState -eq [Windows.WindowState]::Minimized) {
+        $main.WindowState = $script:CWTrayLastWindowState
+    }
+    [void]$main.Activate()
 }
 try {
     Add-Type -AssemblyName System.Windows.Forms
@@ -6407,9 +6412,11 @@ try {
     $window.ShowInTaskbar = $true
     # Keep normal taskbar minimization as a recovery route even if Explorer hides the tray icon.
     $window.Add_StateChanged({ param($sender,$e)
-        if ($sender.WindowState -eq 'Minimized') {
+        if ($sender.WindowState -eq [Windows.WindowState]::Minimized) {
             $sender.ShowInTaskbar = $true
             try { if ($script:CWTray) { $script:CWTray.Visible = $true } } catch { Write-Warning $_.Exception.Message }
+        } else {
+            $script:CWTrayLastWindowState = $sender.WindowState
         }
     })
     $window.Add_Closed({
