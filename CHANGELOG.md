@@ -1,3 +1,9 @@
+## v9.13.20 - Native Beta Changelog Sync (2026-12-14)
+- El panel ¿Que hay de nuevo? obtiene CHANGELOG.md del commit publicado por el manifiesto Native Beta, evita respuestas en cache y selecciona todas las secciones de la version correspondiente.
+- Conserva acceso al historial completo de Native Beta; informa explicitamente si no existen notas para la version o falla la consulta. No utiliza notas de la rama estable.
+- Compilacion y prueba visual pendientes. Main intacto.
+- Commit: f3e4203acb879f314872c61bb20c6e300f299e59
+
 ## v9.13.19 - Smart Update Notification 2.0 (2026-12-14)
 - Solo Native Beta: marca el aviso como mostrado despues de solicitar su apertura correctamente, no antes; permite reintentar en comprobaciones posteriores si no hay ventana o bandeja disponible.
 - Aviso Black & Gold persistente con version disponible; se cierra al revisar Update, elegir mas tarde, cerrar o detectar que ya esta actualizado. Conserva LED y evita duplicados durante la sesion.
