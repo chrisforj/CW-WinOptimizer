@@ -4565,7 +4565,11 @@ function global:Render-CWUpdateChanges {
             Render-CWUpdateChanges $changesText $changesScroll $en $(if ($en) { 'Loading release notes...' } else { 'Cargando novedades...' })
             $changesButton.Content = if ($en) { 'View full history' } else { 'Ver historial completo' }
             $notesVersion = if ($commit -and $manifest.version) { [string]$manifest.version } else { [string]$script:Version }
-            $notesCommit = if ($commit -match '^[a-f0-9]{40}
+            $notesCommit = if ($commit -match '^[a-f0-9]{40}$') { $commit } else { 'native-engine-3-preview' }
+            $changesButton.IsEnabled = $false
+            $changesWorker = [PowerShell]::Create()
+            [void]$changesWorker.AddScript({
+                param([string]$notesRef)
                 $ErrorActionPreference = 'Stop'
                 $wc = New-Object Net.WebClient
                 try {
