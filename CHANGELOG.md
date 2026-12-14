@@ -1,3 +1,8 @@
+## v9.13.16 - Native Beta Language Event Isolation (2026-12-14)
+- Solo Native Beta: difiere el cambio ES/EN al Dispatcher de WPF fuera del evento Click, evita solicitudes simultaneas y comprueba que el control siga cargado. Menu de idioma disponible con clic derecho.
+- Login: actualiza etiquetas de controles compatibles y texto CAPTCHA en reposo sin reiniciar la verificacion; conserva datos y sesion. Causa exacta del cierre y prueba interactiva en Windows pendientes.
+- Commit: 10387a2e6d9c1852717e0a38b9c57e2360a95e14
+
 ## v9.13.15 - CW Native Self-Updater 1.0 (2026-12-14)
 - Solo Native Beta: incorpora CW-BetaUpdater.exe y paquetes ZIP independientes publicados como prereleases tras compilar y ejecutar las pruebas del host y actualizador.
 - El boton Update puede actualizar el ejecutable, motor y logo de Native Beta sin ejecutar Setup manualmente. Descarga HTTPS limitada a GitHub, SHA-256, lista de archivos exacta, identidad y version Beta; conserva la aplicacion actual mientras prepara el paquete.
