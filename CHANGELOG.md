@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Universal Detection Engine 1.0
+- Amplía búsqueda por nombre exacto en carpetas de aplicaciones de unidades detectadas y variables de entorno del usuario; agrega registro HKCU WOW6432Node.
+- Conserva análisis en segundo plano y traducción del título. Microsoft Store y complementos no registrados pendientes; pruebas Windows 10/11 pendientes.
+- Commit: 3154d36cfdec26082e29e0103ccfeb646f6f72d3
+
 ## v9.13.10 - Localizador y fechas
 - Reutiliza rutas detectadas por el analizador en el localizador, analiza rutas faltantes aunque existan peso y fecha, conserva rutas válidas y avisa si no se puede abrir una carpeta.
 - Correcciones anteriores de fechas estimadas y Steam: 81e49c13a1b4d01f49e7ea20056b53f1ec3c6779 y dd5614acc9744e41c78cf776f45c630d2f0ed6db.
