@@ -57,10 +57,10 @@ $ErrorActionPreference = 'Continue'
 # Fingerprint the executing source using Git's blob format, including UTF-8 byte length.
 $script:CWRunningBlob = $null
 try {
-    $sourceBytes = if ($PSCommandPath) { [IO.File]::ReadAllBytes($PSCommandPath) } else { [Text.Encoding]::UTF8.GetBytes($MyInvocation.MyCommand.ScriptBlock.ToString()) }
+    [byte[]]$sourceBytes = if ($PSCommandPath) { [IO.File]::ReadAllBytes($PSCommandPath) } else { [Text.Encoding]::UTF8.GetBytes($MyInvocation.MyCommand.ScriptBlock.ToString()) }
     # The updater adds a UTF-8 BOM for Windows PowerShell 5.1; Git source is BOM-free.
     if ($sourceBytes.Length -ge 3 -and $sourceBytes[0] -eq 239 -and $sourceBytes[1] -eq 187 -and $sourceBytes[2] -eq 191) {
-        $sourceBytes = [byte[]]($sourceBytes | Select-Object -Skip 3)
+        $sourceBytes = [byte[]]$sourceBytes[3..($sourceBytes.Length - 1)]
     }
     $prefix = [Text.Encoding]::ASCII.GetBytes("blob $($sourceBytes.Length)" + [char]0)
     $sha = [Security.Cryptography.SHA1]::Create()
@@ -3653,7 +3653,7 @@ public static class CWNativeNvme {
         $script:CWUpdateLed = $window.FindName('CWUpdateLed')
         $script:CWUpdateNotified = $null
         $script:CWUpdateJob = $null
-        $script:CWUpdateBaseline = $env:CW_RUNNING_COMMIT
+        $script:CWUpdateBaseline = if ($PSCommandPath -and $env:CW_PENDING_UPDATE_COMMIT -eq $env:CW_RUNNING_COMMIT) { $env:CW_RUNNING_COMMIT } else { $null }
         $script:CWUpdateReceiptPath = Join-Path $script:ConfigDir 'Updates\last-update.json'
         if ($env:CW_PENDING_UPDATE_COMMIT -and $env:CW_PENDING_UPDATE_COMMIT -eq $env:CW_RUNNING_COMMIT) {
             try {
@@ -3721,7 +3721,7 @@ public static class CWNativeNvme {
                 if ($commit -match '^BACKOFF:(\d+)$') { $script:CWUpdateNextCheck = [DateTime]::UtcNow.AddSeconds([Math]::Min(86400,[double]$Matches[1])); Set-CWUpdateLedState 'error'; return }
                 if ($job.PS.HadErrors -or $commit -notmatch '^[a-f0-9]{40}:[a-f0-9]{40}$') { throw 'Update check failed' }
                 $commit,$remoteBlob = $commit.Split(':')
-                if ($script:CWRunningBlob -eq $remoteBlob) { Set-CWUpdateLedState 'current' }
+                if ($script:CWRunningBlob -eq $remoteBlob -or ($script:CWUpdateBaseline -match '^[a-f0-9]{40}$' -and $script:CWUpdateBaseline -eq $commit)) { Set-CWUpdateLedState 'current' }
                 else {
                     Set-CWUpdateLedState 'available'
                     if ($script:CWUpdateNotified -ne $commit) {
@@ -3801,7 +3801,7 @@ public static class CWNativeNvme {
                 $headline = if ($en) { 'Update available' } else { 'Actualizacion disponible' }
                 $detail = if ($en) { 'Download and validate the latest script, then restart.' } else { 'Descarga y valida el ultimo archivo y reinicia el programa.' }
                 $offer = $true
-                if ($script:CWRunningBlob -eq [string]$manifest.blob) {
+                if ($script:CWRunningBlob -eq [string]$manifest.blob -or ($script:CWUpdateBaseline -match '^[a-f0-9]{40}$' -and $script:CWUpdateBaseline -eq $commit)) {
                     $headline = if ($en) { 'You are up to date!' } else { 'Tu programa esta actualizado!' }
                     $detail = if ($en) { 'Latest script commit is running.' } else { 'Estas ejecutando el ultimo commit del programa.' }
                     $accent = '#65C99A'
