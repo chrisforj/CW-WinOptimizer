@@ -6200,6 +6200,81 @@ function script:Show-CWBye {
             } catch { Write-Warning ('Farewell: ' + $_.Exception.Message) }
 
 }
+# Smart System Tray 1.0
+function script:Restore-CWTrayWindow {
+    $script:MainWindow.Show()
+    $script:MainWindow.WindowState = 'Normal'
+    [void]$script:MainWindow.Activate()
+}
+try {
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
+    $script:CWTray.Text = 'CW-WinOptimizer v9.13.10'
+    $script:CWTrayIcon = $null
+    if ($script:CWTransparentLogo) {
+        $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
+        $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($script:CWTransparentLogo))
+        $memory = [IO.MemoryStream]::new()
+        try {
+            $encoder.Save($memory); $memory.Position = 0
+            $original = [Drawing.Bitmap]::new($memory)
+            try {
+                $small = [Drawing.Bitmap]::new($original,32,32)
+                try {
+                    $handle = $small.GetHicon()
+                    try {
+                        $borrowed = [Drawing.Icon]::FromHandle($handle)
+                        try { $script:CWTrayIcon = $borrowed.Clone() } finally { $borrowed.Dispose() }
+                    } finally {
+                        if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
+                        [void][CWTrayNative]::DestroyIcon($handle)
+                    }
+                } finally { $small.Dispose() }
+            } finally { $original.Dispose() }
+        } finally { $memory.Dispose() }
+    }
+    if (-not $script:CWTrayIcon) { $script:CWTrayIcon = [Drawing.SystemIcons]::Application.Clone() }
+    $script:CWTray.Icon = $script:CWTrayIcon
+    $script:CWTrayMenu = [System.Windows.Forms.ContextMenuStrip]::new()
+    $script:CWTrayMenu.BackColor = [Drawing.Color]::FromArgb(21,21,21)
+    $script:CWTrayMenu.ForeColor = [Drawing.Color]::FromArgb(212,175,55)
+    $script:CWTrayMenu.ShowImageMargin = $false
+    $script:CWTrayItems = @()
+    foreach ($label in @('CW TECH','Open','Monitoring','Updates','Settings','Exit')) {
+        $item = [System.Windows.Forms.ToolStripMenuItem]::new($label)
+        $item.ForeColor = [Drawing.Color]::FromArgb(212,175,55)
+        [void]$script:CWTrayMenu.Items.Add($item)
+        $script:CWTrayItems += $item
+    }
+    $script:CWTrayItems[0].Enabled = $false
+    $script:CWTrayItems[5].ForeColor = [Drawing.Color]::Salmon
+    $script:CWTrayMenu.Add_Opening({
+        $labels = if ($script:Language -eq 'en') { @('CW TECH | Running','Open CW-WinOptimizer','Live monitoring','Check for updates','Settings','Exit completely') } else { @('CW TECH | Ejecutandose','Abrir CW-WinOptimizer','Monitoreo en tiempo real','Buscar actualizaciones','Configuracion','Cerrar completamente') }
+        for ($i=0;$i -lt $labels.Count;$i++) { $script:CWTrayItems[$i].Text = $labels[$i] }
+    })
+    $script:CWTrayItems[1].Add_Click({ Restore-CWTrayWindow })
+    $script:CWTrayItems[2].Add_Click({ Restore-CWTrayWindow; $script:MainTabsControl.SelectedIndex = 0 })
+    $script:CWTrayItems[3].Add_Click({ Restore-CWTrayWindow; $script:CWUpdateButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) })
+    $script:CWTrayItems[4].Add_Click({ Restore-CWTrayWindow; $script:MainTabsControl.SelectedIndex = 7 })
+    $script:CWTrayItems[5].Add_Click({ Restore-CWTrayWindow; $script:MainWindow.Close() })
+    $script:CWTray.ContextMenuStrip = $script:CWTrayMenu
+    $script:CWTray.Add_DoubleClick({ Restore-CWTrayWindow })
+    $window.Add_StateChanged({
+        if ($script:MainWindow.WindowState -eq 'Minimized') {
+            $script:CWTray.Visible = $true
+            $script:MainWindow.Hide()
+        }
+    })
+    $window.Add_Closed({
+        if ($script:CWTray) { $script:CWTray.Visible = $false; $script:CWTray.Dispose() }
+        if ($script:CWTrayMenu) { $script:CWTrayMenu.Dispose() }
+        if ($script:CWTrayIcon) { $script:CWTrayIcon.Dispose() }
+    })
+} catch {
+    if ($script:CWTray) { $script:CWTray.Dispose() }
+    Write-Warning ('System tray unavailable: ' + $_.Exception.Message)
+}
 $script:CWExitApproved = $false
 $window.Add_Closing({
     param($sender,$e)
