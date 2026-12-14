@@ -1,4 +1,10 @@
 
+## v9.13.10 - Correccion de actualizacion SMART
+- Lecturas parciales con filas nuevas no se marcan como fallo total; errores de proveedores quedan en log.
+- Icono de dimensiones fijas; evita reiniciar animacion al renderizar tarjetas.
+- Manejo de fallo al iniciar lectura. Pendiente prueba Windows.
+- Commit: a45d5d8c3d7c9a0af70acdfc8bc3530446d27cb3
+
 ## v9.13.10 - Tarjetas SMART compactas y vida util
 - Tarjetas oscuras, Segoe UI, boton redondeado y estados de salud por color.
 - Vida restante estimada a partir del desgaste disponible de Windows o NVMe SMART; N/D si no disponible. Smartmontools opcional; fallo SMART reportado prevalece.
