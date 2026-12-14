@@ -1,4 +1,9 @@
 
+## v9.13.10 - LIVE nitido
+- Texto LIVE sin sombra ni fondo; LED independiente con mayor contraste y ciclo de un segundo.
+- Pendiente prueba visual Windows.
+- Commit: 94ff93a48d58c17d6c3c6af1650aa1d11d13257a
+
 ## v9.13.10 - LED LIVE independiente
 - Punto LED pulsante independiente; texto LIVE y su resplandor permanecen fijos.
 - Commit: 8da374b29468e8930f72812044702d45ec80e846
