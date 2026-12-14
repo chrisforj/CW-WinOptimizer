@@ -1191,6 +1191,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:7d21f0b10326af9a206e88ae75775a0e69af4267 -->
+### **v9.13.12 – Add driver-optional native thermal providers and separate ACPI zones**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+95 / -68)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/7d21f0b10326af9a206e88ae75775a0e69af4267)
+
 <!-- commit:ff6987a9771f79dfc6ddb41e3b176ed70065827d -->
 ### **Refresh update manifest for v9.13.11 CPU sensor setup**
 
