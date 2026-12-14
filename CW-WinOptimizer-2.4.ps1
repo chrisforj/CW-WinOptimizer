@@ -1548,10 +1548,22 @@ function Update-CWPathPanel {
     $panel=$w.FindName('CWPathPanel')
     if (-not $panel) { return }
     $row=$script:ProgramsGrid.SelectedItem
-    $panel.Visibility=if ($row -and $script:ProgramsGrid.SelectedItems.Count -eq 1) {'Visible'} else {'Collapsed'}
-    if ($panel.Visibility -ne 'Visible') { return }
+    $panel.Visibility='Visible'
     $en=$script:Language -eq 'en'
-    $w.FindName('CWPathTitle').Text=($(if ($en) {'INSTALLATION LOCATION'} else {'UBICACION DE INSTALACION'})+' - '+$row.Name)
+    $w.FindName('CWPathPick').Content=if ($en) {'Locate folder'} else {'Localizar carpeta'}
+    $w.FindName('CWPathOpen').Content=if ($en) {'Open location'} else {'Abrir carpeta'}
+    $w.FindName('CWPathCalc').Content=if ($en) {'Calculate size'} else {'Calcular tamaño'}
+    $w.FindName('CWPathSave').Content=if ($en) {'Save location'} else {'Guardar ubicación'}
+    $w.FindName('CWPathCopy').Content=if ($en) {'Copy path'} else {'Copiar ubicación'}
+    if (-not $row -or $script:ProgramsGrid.SelectedItems.Count -ne 1) {
+        $w.FindName('CWPathTitle').Text=if ($en) {'APPLICATION LOCATOR'} else {'LOCALIZADOR DE APLICACIONES'}
+        $w.FindName('CWPathValue').Text=if ($en) {'Select one application to view its location.'} else {'Selecciona un programa para ver su ubicación.'}
+        foreach ($name in @('CWPathPick','CWPathOpen','CWPathCalc','CWPathSave','CWPathCopy')) { $w.FindName($name).IsEnabled=$false }
+        return
+    }
+    $w.FindName('CWPathPick').IsEnabled=$true
+    $w.FindName('CWPathCopy').IsEnabled=[bool]$row.InstallLocation
+    $w.FindName('CWPathTitle').Text=($(if ($en) {'APPLICATION LOCATOR'} else {'LOCALIZADOR DE APLICACIONES'})+' - '+$row.Name)
     $w.FindName('CWPathValue').Text=if ($row.InstallLocation) {$row.InstallLocation} elseif ($en) {'Unknown location'} else {'Ubicacion sin confirmar'}
     $w.FindName('CWPathPick').Content=if ($en) {'Locate folder'} else {'Localizar carpeta'}
     $w.FindName('CWPathOpen').Content=if ($en) {'Open location'} else {'Abrir ubicacion'}
@@ -2212,10 +2224,10 @@ function Build-GUI {
               </DataGrid.Columns>
             </DataGrid>
             <StackPanel Grid.Row="3" Margin="0,8,0,0">
-              <Border x:Name="CWPathPanel" Visibility="Collapsed" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8"><StackPanel>
-                <TextBlock x:Name="CWPathTitle" Foreground="#D4AF37" FontWeight="Bold"/>
-                <TextBlock x:Name="CWPathValue" TextWrapping="Wrap" Margin="0,4,0,6"/>
-                <WrapPanel><Button x:Name="CWPathPick" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathOpen" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathCalc" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathSave" Padding="8,4"/></WrapPanel>
+              <Border x:Name="CWPathPanel" Visibility="Visible" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,0,0,8"><StackPanel>
+                <TextBlock x:Name="CWPathTitle" Text="LOCALIZADOR DE APLICACIONES" Foreground="#D4AF37" FontWeight="Bold"/>
+                <TextBlock x:Name="CWPathValue" Text="Selecciona un programa para ver su ubicacion." TextWrapping="Wrap" Margin="0,4,0,6"/>
+                <WrapPanel><Button x:Name="CWPathPick" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathOpen" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathCalc" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathSave" Padding="8,4" Margin="0,0,6,0"/><Button x:Name="CWPathCopy" Padding="8,4"/></WrapPanel>
               </StackPanel></Border>
               <StackPanel Orientation="Horizontal">
               <Button x:Name="BtnOpenInstalledApps" Background="#222222" Foreground="#D4AF37" BorderBrush="#80651D" Content="Desinstalar seleccionados" Padding="12,8"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#D4AF37"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
@@ -4138,6 +4150,11 @@ public static class CWNativeNvme {
     $script:CWManualPathFile=Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer\program-paths.json'
     try { if (Test-Path -LiteralPath $script:CWManualPathFile) { foreach ($prop in (Get-Content -LiteralPath $script:CWManualPathFile -Raw | ConvertFrom-Json).PSObject.Properties) { $script:CWManualPaths[$prop.Name]=[string]$prop.Value } } } catch {}
     $script:ProgramsGrid.Add_SelectionChanged({ Update-CWPathPanel })
+    $window.FindName('CWPathCopy').Add_Click({
+        $row=$script:ProgramsGrid.SelectedItem
+        if ($row -and $script:ProgramsGrid.SelectedItems.Count -eq 1 -and $row.InstallLocation) { try { [System.Windows.Clipboard]::SetText([string]$row.InstallLocation) } catch { [void][System.Windows.MessageBox]::Show($_.Exception.Message) } }
+    })
+    Update-CWPathPanel
     $window.FindName('CWPathPick').Add_Click({
         $row=$script:ProgramsGrid.SelectedItem
         if (-not $row) { return }
