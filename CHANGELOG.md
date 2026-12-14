@@ -1,5 +1,11 @@
 
 
+## v9.13.10 - Disk UI refinement
+- Hidden the global CWDisksLiveBadge container; per-drive LIVE indicators remain unchanged.
+- Language changes reuse existing disk cards instead of forcing a full rebuild.
+- Source commit: 5a3b7c996f930d60d96168fd525983f6b09f6928
+- Windows runtime and performance measurements pending.
+
 ## v9.13.9 — RKT Music Edition
 - RKT - Cumbia como pista predeterminada, descarga inicial y cache local MP3.
 - Cinco pistas, controles existentes, bucle y volumen inicial del 20%.
