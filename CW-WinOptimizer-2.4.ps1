@@ -1172,29 +1172,6 @@ function Get-CWLogicalLanguageChildren {
         }
     }
 }
-function Update-CWLanguagePanel {
-    if (-not $script:MainWindow) { return }
-    $w=$script:MainWindow
-    $combo=$w.FindName('CWLangModeSelect')
-    if (-not $combo) { return }
-    $en=$script:Language -eq 'en'
-    $d=Get-CWWindowsLanguage
-    $region=[Globalization.CultureInfo]::CurrentCulture.Name
-    try { $region=(Get-Culture).Name } catch {}
-    $script:CWLangPanelSync=$true
-    try {
-        $combo.Items[0].Content=if ($en) {'Automatic'} else {'Automatico'}
-        $combo.SelectedIndex=switch ($script:CWLanguageMode) {'es' {1} 'en' {2} default {0}}
-        $w.FindName('CWLangModeLabel').Text=if ($en) {'Language mode'} else {'Modo de idioma'}
-        $w.FindName('CWLangDetected').Text=('{0}: {1}' -f $(if ($en) {'Detected language'} else {'Idioma detectado'}),$(if ($d.Language -eq 'es') {'Español'} else {'English'}))
-        $w.FindName('CWLangRegion').Text=('{0}: {1}' -f $(if ($en) {'Windows regional format'} else {'Formato regional de Windows'}),$region)
-        $sources=@{'Windows display language'='Idioma de visualizacion de Windows';'Windows display preference'='Preferencia de visualizacion';'User language preference'='Idioma preferido del usuario';'Interface culture'='Idioma de interfaz';'Regional format'='Formato regional';'Default'='Predeterminado'}
-        $source=if ($en) {$d.Source} else {$sources[$d.Source]}
-        $w.FindName('CWLangSource').Text=('{0}: {1}' -f $(if ($en) {'Source'} else {'Fuente'}),$source)
-        $w.FindName('CWLangSaved').Text=if ($en) {'Automatic saving'} else {'Guardado automatico'}
-        $w.FindName('CWLangRedetect').Content=if ($en) {'Detect language again'} else {'Volver a detectar idioma'}
-    } finally { $script:CWLangPanelSync=$false }
-}
 function Set-CWLanguage {
     param([ValidateSet('es','en')][string]$Language)
     $script:Language = $Language
@@ -1304,7 +1281,6 @@ function Set-CWLanguage {
         Render-CWDiagnostics $script:CWDiagCachedGroups
     }
     Update-CWProgramsLanguage
-    Update-CWLanguagePanel
     Update-CWClock
 }
 
@@ -2140,16 +2116,6 @@ function Build-GUI {
               <TextBlock x:Name="CWPerfStatus" Text="FREE / PRO" Margin="0,6,0,6"/>
               <TextBlock x:Name="CWPerfMetrics" Text="CPU / RAM" Foreground="#D4AF37"/>
               <StackPanel x:Name="CWPerfModules" Margin="0,8,0,0"/>
-            </StackPanel></Border>
-            <Border BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14"><StackPanel>
-              <TextBlock Text="SMART LANGUAGE DETECTION" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
-              <TextBlock x:Name="CWLangModeLabel" Text="Modo de idioma" Margin="0,10,0,4"/>
-              <ComboBox x:Name="CWLangModeSelect" Width="260" HorizontalAlignment="Left"><ComboBoxItem Tag="auto" Content="Automatico"/><ComboBoxItem Tag="es" Content="Español"/><ComboBoxItem Tag="en" Content="English"/></ComboBox>
-              <TextBlock x:Name="CWLangDetected" Foreground="#22C55E" Margin="0,10,0,4" TextWrapping="Wrap"/>
-              <TextBlock x:Name="CWLangRegion" Margin="0,2,0,4" TextWrapping="Wrap"/>
-              <TextBlock x:Name="CWLangSource" Margin="0,2,0,4" TextWrapping="Wrap"/>
-              <TextBlock x:Name="CWLangSaved" Margin="0,2,0,8"/>
-              <Button x:Name="CWLangRedetect" Content="Volver a detectar idioma" HorizontalAlignment="Left" Padding="12,8"><Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="8" BorderBrush="#D4AF37" BorderThickness="1" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center"/></Border></ControlTemplate></Button.Template></Button>
             </StackPanel></Border>
             <Button x:Name="BtnExportSettings" Content="EXPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left" Margin="0,0,0,10"/>
             <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
@@ -4516,16 +4482,6 @@ public static class CWNativeNvme {
     $btnApply.Add_Click({ Invoke-Apply })
     # Registrar el boton antes de inicializar el idioma para que Set-CWLanguage lo actualice.
     $script:LanguageToggle = $languageToggle
-    $window.FindName('CWLangModeSelect').Add_SelectionChanged({
-        param($sender,$e)
-        if ($script:CWLangPanelSync -or -not $sender.SelectedItem) { return }
-        Save-CWLanguageMode ([string]$sender.SelectedItem.Tag)
-        Set-CWLanguage -Language (Resolve-CWLanguage)
-    })
-    $window.FindName('CWLangRedetect').Add_Click({
-        Save-CWLanguageMode 'auto'
-        Set-CWLanguage -Language (Resolve-CWLanguage)
-    })
     Set-CWLanguage -Language (Resolve-CWLanguage)
     $btnUndo.Add_Click({ Invoke-UndoSelected })
     $btnUndoAll.Add_Click({ Invoke-UndoAllFromLog })
