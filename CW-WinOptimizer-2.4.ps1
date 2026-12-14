@@ -13,6 +13,10 @@
 # -----------------------------------------------------------------------------
 # 0. AUTO-ELEVACION
 # -----------------------------------------------------------------------------
+# Record entry before elevation, assembly loading or application initialization.
+if ($env:CW_UPDATE_READY_FILE) {
+    try { [IO.File]::WriteAllText(($env:CW_UPDATE_READY_FILE + '.stage'),'starting') } catch {}
+}
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
         ).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     # Soporta ejecucion local y tambien irm | iex desde GitHub.
@@ -4580,15 +4584,21 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $readyFile = Join-Path $readyDir ('CWUpdateReady-' + [guid]::NewGuid().ToString('N') + '.ready')
                         $env:CW_UPDATE_READY_FILE = $readyFile
                         $env:CW_UPDATE_READY_EVENT = $readyName
-                        $launchArgs = '-NoProfile -STA -WindowStyle Hidden -File "' + $shared.File + '"'
-                        if ($installedTarget) { $launchArgs = '-ExecutionPolicy Bypass ' + $launchArgs }
+                        # Portable restart uses a process-local policy for the locally staged and validated script.
+                        # Existing installed launch policy is unchanged; domain policy still takes precedence.
+                        $launchPolicy = if ($installedTarget) { 'Bypass' } else { 'RemoteSigned' }
+                        $launchArgs = '-NoLogo -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy ' + $launchPolicy + ' -File "' + $shared.File + '"'
+                        $restartErrorLog = Join-Path ([IO.Path]::GetDirectoryName($restartLog)) ('restart-stderr-' + [guid]::NewGuid().ToString('N') + '.log')
+                        $childErrorLog = $null
                         try {
+                            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($restartLog))
                             if ($nativeHostExe -and $installedTarget) {
                                 $stagedName = [IO.Path]::GetFileName([string]$shared.File)
                                 if ($stagedName -notmatch '^cw-update-[a-f0-9]{32}\.ps1$' -or $targetBlob -notmatch '^[a-f0-9]{40}$') { throw 'Invalid native update metadata' }
                                 $child = Start-Process -FilePath $nativeHostExe -ArgumentList @('--update',$stagedName,$targetBlob) -PassThru -ErrorAction Stop
                             } else {
-                                $child = Start-Process -FilePath (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -PassThru -ErrorAction Stop
+                                $childErrorLog = $restartErrorLog
+                            $child = Start-Process -FilePath (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -RedirectStandardError $childErrorLog -PassThru -ErrorAction Stop
                             }
                         } catch { $readyEvent.Dispose(); throw }
                         finally {
@@ -4601,7 +4611,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $restartTimer.Interval = [TimeSpan]::FromMilliseconds(250)
                         $restartDeadline = [DateTime]::UtcNow.AddMinutes(5)
                         $dialog.FindName('LiveDownloadTitle').Text = if ($en) { 'Starting updated version...' } else { 'Iniciando nueva version...' }
-                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$restartOwner;Rows=$stageRows;Status=$status;Progress=$progress;English=$en;InstalledTarget=$installedTarget;StagedFile=$shared.File;ExpectedBlob=$targetBlob;Log=$restartLog;Phase='starting'}
+                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$restartOwner;Rows=$stageRows;Status=$status;Progress=$progress;English=$en;InstalledTarget=$installedTarget;StagedFile=$shared.File;ExpectedBlob=$targetBlob;Log=$restartLog;ErrorLog=$childErrorLog;Phase='launching'}
                         try { [IO.File]::WriteAllText($restartLog,([DateTime]::UtcNow.ToString('o') + ' | launched' + [Environment]::NewLine)) } catch {}
                         $restartTimer.Add_Tick({
                             param($sender,$e)
@@ -4654,7 +4664,12 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                                 $sender.Stop()
                                 $failure = $_
                                 $detail = if ($failure.Exception.Message -like 'restart-not-confirmed:*') { $failure.Exception.Message } else { $failure.Exception.GetType().Name }
-                                try { [IO.File]::AppendAllText($ctx.Log,([DateTime]::UtcNow.ToString('o') + ' | ' + $detail + [Environment]::NewLine)) } catch {}
+                                try {
+                                    [IO.File]::AppendAllText($ctx.Log,([DateTime]::UtcNow.ToString('o') + ' | ' + $detail + [Environment]::NewLine))
+                                    if ($ctx.ErrorLog -and [IO.File]::Exists($ctx.ErrorLog)) {
+                                        [IO.File]::AppendAllText($ctx.Log,('PowerShell stderr file: ' + [IO.Path]::GetFileName($ctx.ErrorLog) + [Environment]::NewLine))
+                                    }
+                                } catch {}
                                 $ctx.Status.Text = if ($ctx.English) { 'Restart not confirmed. Previous version kept open. See Updates\\restart-status.log.' } else { 'Reinicio no confirmado. Se conserva la version anterior. Consulta Updates\\restart-status.log.' }
                                 $ctx.Dialog.FindName('LiveDownloadTitle').Text = if ($ctx.English) { 'Restart incomplete' } else { 'Reinicio incompleto' }
                                 $ctx.Dialog.FindName('CloseUpdate').Content = if ($ctx.English) { 'Close' } else { 'Cerrar' }
