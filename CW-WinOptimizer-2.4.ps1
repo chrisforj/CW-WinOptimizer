@@ -1865,6 +1865,11 @@ function Build-GUI {
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="14">
             <TextBlock Text="CONFIGURACION DE LA APLICACION" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
             <TextBlock Text="Guarda o recupera tus preferencias de la aplicacion en un archivo JSON. La importacion no ejecuta ni aplica cambios de Windows." TextWrapping="Wrap" Margin="0,0,0,14"/>
+            <Border BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14"><StackPanel>
+              <TextBlock Text="SMART PERFORMANCE" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/>
+              <TextBlock x:Name="CWPerfStatus" Text="FREE / PRO" Margin="0,6,0,6"/>
+              <TextBlock x:Name="CWPerfMetrics" Text="CPU / RAM" Foreground="#D4AF37"/>
+            </StackPanel></Border>
             <Button x:Name="BtnExportSettings" Content="EXPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left" Margin="0,0,0,10"/>
             <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
           </StackPanel></ScrollViewer>
@@ -2903,8 +2908,9 @@ public static class CWNativeNvme {
     $script:CWDisksButton.Tag='CWDebloatDynamic'
     $script:CWDisksTab.Tag=[string][char]0xE7F1
     $script:CWDisksAuto = New-Object Windows.Threading.DispatcherTimer
-    $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(1)
+    $script:CWDisksAuto.Interval = [TimeSpan]::FromSeconds(3)
     $script:CWDisksAuto.Add_Tick({
+        $script:CWDisksAuto.Interval = if ($script:CWDisksTab.IsSelected -and $script:MainWindow.WindowState -ne 'Minimized') { [TimeSpan]::FromSeconds(3) } else { [TimeSpan]::FromSeconds(10) }
         if ($script:CWDisksTab.IsSelected -and -not $script:CWDisksWorker -and $script:MainWindow.WindowState -ne 'Minimized') {
             $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
         }
@@ -2960,6 +2966,34 @@ public static class CWNativeNvme {
         } catch { Write-Log "System info: $($_.Exception.Message)" 'Yellow' }
     })
     $btnExportReport = $window.FindName('BtnExportReport')
+    $script:CWPerfMetrics = $window.FindName('CWPerfMetrics')
+    $script:CWPerfStatus = $window.FindName('CWPerfStatus')
+    $script:CWPerfLastCpu = $null
+    $script:CWPerfLastAt = [datetime]::UtcNow
+    $script:CWPerfTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:CWPerfTimer.Interval = [TimeSpan]::FromSeconds(3)
+    $script:CWPerfTimer.Add_Tick({
+        if ($script:MainWindow.WindowState -eq 'Minimized' -or -not $script:CWPerfMetrics.IsVisible) { $script:CWPerfLastCpu = $null; return }
+        try {
+            $p = [Diagnostics.Process]::GetCurrentProcess()
+            try {
+                $now = [datetime]::UtcNow
+                $cpu = $p.TotalProcessorTime.TotalSeconds
+                $ram = [math]::Round($p.WorkingSet64 / 1MB,1)
+                $usage = '--'
+                if ($null -ne $script:CWPerfLastCpu) {
+                    $elapsed = ($now - $script:CWPerfLastAt).TotalSeconds
+                    if ($elapsed -gt 0) { $usage = [math]::Round(100 * ($cpu - $script:CWPerfLastCpu) / ($elapsed * [Environment]::ProcessorCount),1) }
+                }
+                $script:CWPerfLastCpu = $cpu
+                $script:CWPerfLastAt = $now
+                $script:CWPerfMetrics.Text = "CPU: $usage% | RAM: $ram MB"
+                $script:CWPerfStatus.Text = if ($script:Language -eq 'en') {'Automatic | FREE / PRO | Adaptive refresh'} else {'Automatico | FREE / PRO | Actualizacion adaptativa'}
+            } finally { $p.Dispose() }
+        } catch {}
+    })
+    $script:CWPerfTimer.Start()
+    $window.Add_Closed({ $script:CWPerfTimer.Stop() })
     $btnExportSettings = $window.FindName('BtnExportSettings')
     $btnImportSettings = $window.FindName('BtnImportSettings')
     $script:ClockText = $window.FindName('ClockText')
