@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Live Download Progress 2.0 (2026-12-14)
+- Progreso por bytes reales, velocidad media, tiempo restante estimado y tamaño descargado; refresco visual de 100 ms y brillo dorado.
+- 100% solo al finalizar la descarga con tamaño esperado; conserva validacion y reinicio. Descargas rapidas pueden saltar porcentajes. Prueba WPF pendiente.
+- Commit: 565cbfdee4df606ec4831026059401aa69b0ccae
+
 ## v9.13.10 - Smart Update Restart (2026-12-14)
 - Espera confirmacion de ventana nueva renderizada mediante evento de Windows antes de cerrar la anterior, sin dialogo de despedida.
 - Si falla o no confirma en cinco minutos, conserva la anterior. Requiere que ambas revisiones admitan el protocolo. Pruebas WPF pendientes.
