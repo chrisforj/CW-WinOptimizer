@@ -4104,6 +4104,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $restartTimer.Interval = [TimeSpan]::FromMilliseconds(250)
                         $restartDeadline = [DateTime]::UtcNow.AddMinutes(5)
                         $oldWindow = $dialog.Owner
+                        if (-not $oldWindow) { throw 'Previous window reference unavailable' }
                         $restartTimer.Add_Tick({
                             $ready = $readyEvent.WaitOne(0)
                             if (-not $ready -and -not $child.HasExited -and [DateTime]::UtcNow -lt $restartDeadline) { return }
@@ -4115,8 +4116,8 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                                 # Mark the actual window, not the closure module's script scope.
                                 $oldWindow.Resources['CWRestartApproved'] = $true
                                 try { $dialog.Close() } finally {
-                                    $closePrevious = { $oldWindow.Close() }.GetNewClosure()
-                                    [void]$oldWindow.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Normal,[Action]$closePrevious)
+                                    # Bind the delegate directly to the actual window; no nested closure.
+                                    [void]$oldWindow.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Normal,[Action]$oldWindow.Close)
                                 }
                             } else {
                                 $status.Text = if ($en) { 'New window not confirmed. Previous instance kept open.' } else { 'No se confirmó la nueva ventana. Se conserva la instancia anterior.' }
