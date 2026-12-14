@@ -2456,6 +2456,7 @@ Get-CWDiagnosticData'
     function script:Update-CWDiagnostics {
     if ($script:CWVerifiedPlan -ne 'PRO') { return }
         if ($script:CWDiagJob) { return }
+        if ($script:CWDiagLastSuccess -and ([datetime]::UtcNow - $script:CWDiagLastSuccess).TotalSeconds -lt 5) { return }
         try {
             $script:CWDiagJob = [PowerShell]::Create()
             [void]$script:CWDiagJob.AddScript($script:CWDiagWorkerCode)
@@ -2554,6 +2555,7 @@ Get-CWDiagnosticData'
                 $groups = @($result | Where-Object { ([string]$_) -match ':' })
                 if ($groups.Count -ge 3) {
                     Render-CWDiagnostics @($groups | Select-Object -Last 3)
+                    $script:CWDiagLastSuccess = [datetime]::UtcNow
                     $script:DiagAutoFlashUntil = [datetime]::UtcNow.AddSeconds(1)
                 } else {
                     $details = ($script:CWDiagJob.Streams.Error | ForEach-Object { $_.ToString() }) -join '; '
@@ -2636,7 +2638,7 @@ Get-CWDiagnosticData'
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender) { $script:DiagAutoFlashUntil = [datetime]::MinValue; Sync-CWDiagAutoTimer } })
     $window.Add_Closed({ $script:DiagAutoTimer.Stop() })
     Show-CWDiagFallback
-    $window.FindName('BtnDiagRefresh').Add_Click({ $script:CWStaticDiag = $null; Invoke-CWDiagRefresh })
+    $window.FindName('BtnDiagRefresh').Add_Click({ $script:CWStaticDiag = $null; $script:CWDiagLastSuccess = $null; Invoke-CWDiagRefresh })
     $window.FindName('BtnDiagCopy').Add_Click({ [System.Windows.Clipboard]::SetText(($script:DiagControls | ForEach-Object Text) -join [Environment]::NewLine) })
     $script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender -and $sender.SelectedIndex -eq 1) { Update-CWDiagnostics } })
     $script:WindowsActivationStatus = $window.FindName('WindowsActivationStatus')
@@ -4992,6 +4994,15 @@ if ($cwAccountButton) {
             $cwRemoteEnded = $false
             try { Invoke-RestMethod -Uri ($script:Base+'/auth/v1/logout?scope=local') -Method Post -Headers @{apikey=$script:PublicKey;Authorization=('Bearer '+$script:Token)} -TimeoutSec 10 -ErrorAction Stop | Out-Null; $cwRemoteEnded = $true } catch { Write-Warning 'Remote logout unavailable; local session removed.' }
             $script:Token = $null
+            Show-CWBye -Owner $window -Detail $(if ($cwRemoteEnded) {'Hasta pronto!'} else {'No se pudo confirmar el cierre remoto.'}) -Logo $cwDialog.FindName('AccountLogo').Source
+            $script:CWExitApproved = $true
+            $window.Close()
+        }
+    })
+}
+
+function script:Show-CWBye {
+    param($Owner,[string]$Detail,$Logo)
             try {
                 [xml]$cwByeXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="440" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
@@ -5008,10 +5019,10 @@ if ($cwAccountButton) {
 </StackPanel></Border></Window>
 '@
                 $cwBye = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwByeXaml))
-                $cwBye.Owner = $window
-                $cwBye.FindName('ByeStatus').Text = 'Sesion local cerrada correctamente'
-                $cwBye.FindName('ByeDetail').Text = if ($cwRemoteEnded) { 'Hasta pronto!' } else { 'No se pudo confirmar el cierre remoto.' }
-                try { $cwBye.FindName('ByeLogo').Source = $cwDialog.FindName('AccountLogo').Source } catch {}
+                $cwBye.Owner = $Owner
+                $cwBye.FindName('ByeStatus').Text = $(if ($script:Language -eq 'en') {'Thank you for using CW TECH'} else {'Gracias por utilizar CW TECH'})
+                $cwBye.FindName('ByeDetail').Text = $Detail
+                try { $cwBye.FindName('ByeLogo').Source = $Logo } catch {}
                 $cwByeProgress = $cwBye.FindName('ByeProgress')
                 $cwByeAnimation = [Windows.Media.Animation.DoubleAnimation]::new()
                 $cwByeAnimation.From = 0
@@ -5027,13 +5038,9 @@ if ($cwAccountButton) {
                 }.GetNewClosure())
                 if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
                 [void]$cwBye.ShowDialog()
-            } catch { Write-Warning 'Farewell animation unavailable.' }
-            $script:CWExitApproved = $true
-            $window.Close()
-        }
-    })
-}
+            } catch { Write-Warning ('Farewell: ' + $_.Exception.Message) }
 
+}
 $script:CWExitApproved = $false
 $window.Add_Closing({
     param($sender,$e)
@@ -5072,27 +5079,14 @@ $window.Add_Closing({
         if ($exitDialog.ShowDialog() -ne $true) { return }
         $script:CWExitApproved = $true
         if ($script:CWLoginSoundToggle -and $script:CWLoginSoundToggle.IsChecked) { [System.Media.SystemSounds]::Asterisk.Play() }
-        $sender.IsEnabled = $false
         $script:CWExitWindow = $sender
-        $script:CWExitStep = 0
-        $script:CWExitTimer = [Windows.Threading.DispatcherTimer]::new()
-        $script:CWExitTimer.Interval = [TimeSpan]::FromMilliseconds(35)
-        $script:CWExitTimer.Add_Tick({
-            $script:CWExitStep++
-            $fraction = [Math]::Max(0,1 - $script:CWExitStep / 20.0)
-            try {
-                if ($script:CWAudioOpen -and -not $script:CWAudioMuted) {
-                    $level = [int]($script:CWAudioVolume * 10 * $fraction)
-                    [void](Invoke-CWAudioCommand "setaudio cwmusic volume to $level")
-                }
-                $script:CWExitWindow.Opacity = $fraction
-            } catch {}
-            if ($script:CWExitStep -ge 20) {
-                $script:CWExitTimer.Stop()
-                $script:CWExitWindow.Close()
-            }
+        [void]$sender.Dispatcher.BeginInvoke([Action]{
+            $logo = $null
+            try { if (Test-Path -LiteralPath $script:LogoPath) { $logo = [Windows.Media.Imaging.BitmapImage]::new([Uri]$script:LogoPath) } } catch {}
+            Show-CWBye -Owner $script:CWExitWindow -Detail $(if ($script:Language -eq 'en') {'See you soon!'} else {'Hasta pronto!'}) -Logo $logo
+            $script:CWExitWindow.Close()
         })
-        $script:CWExitTimer.Start()
+
     } catch {
         $script:CWExitApproved = $false
         $sender.IsEnabled = $true
