@@ -733,6 +733,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:06b70c0f98982deee2f14cab978f9fc289d32f73 -->
+### **Document disk card rendering fix**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/06b70c0f98982deee2f14cab978f9fc289d32f73)
+
 <!-- commit:489a1d8671d61c0c478221662f45b01bccc155c6 -->
 ### **Document disk tab label**
 
