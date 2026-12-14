@@ -3861,8 +3861,8 @@ public static class CWNativeNvme {
             $changesButton = $dialog.FindName('CWChangesHistory')
             $dialog.FindName('CWChangesTitle').Text = if ($en) { "WHAT'S NEW" } else { '¿QUÉ HAY DE NUEVO?' }
             $changesScroll = $dialog.FindName('CWChangesScroll')
-            $renderChanges = {
-                param([string]$content)
+function global:Render-CWUpdateChanges {
+                param($changesText,$changesScroll,[bool]$en,[string]$content)
                 $changesText.Children.Clear()
                 $brush = [Windows.Media.BrushConverter]::new()
                 foreach ($line in ($content -split '\r?\n')) {
@@ -3907,8 +3907,9 @@ public static class CWNativeNvme {
                     [void]$changesText.Children.Add($row)
                 }
                 $changesScroll.ScrollToTop()
-            }.GetNewClosure()
-            & $renderChanges $(if ($en) { 'Loading release notes...' } else { 'Cargando novedades...' })
+            }
+
+            Render-CWUpdateChanges $changesText $changesScroll $en $(if ($en) { 'Loading release notes...' } else { 'Cargando novedades...' })
             $changesButton.Content = if ($en) { 'View full history' } else { 'Ver historial completo' }
             $changesWorker = [PowerShell]::Create()
             [void]$changesWorker.AddScript({
@@ -3928,7 +3929,7 @@ public static class CWNativeNvme {
             $changesData = @{Full='';Latest='';Expanded=$false;Disposed=$false}
             $changesButton.Add_Click({
                 $changesData.Expanded = -not $changesData.Expanded
-                & $renderChanges $(if ($changesData.Expanded) { $changesData.Full } else { $changesData.Latest })
+                Render-CWUpdateChanges $changesText $changesScroll $en $(if ($changesData.Expanded) { $changesData.Full } else { $changesData.Latest })
                 $changesButton.Content = if ($changesData.Expanded) { if ($en) {'Show latest changes'} else {'Ver últimas novedades'} } else { if ($en) {'View full history'} else {'Ver historial completo'} }
 
             }.GetNewClosure())
@@ -3941,9 +3942,9 @@ public static class CWNativeNvme {
                     $sections = [regex]::Matches($raw,'(?ms)^##[ \t]+[^\r\n]+\r?\n.*?(?=^##[ \t]+|\z)')
                     $changesData.Full = $raw.Trim()
                     $changesData.Latest = if ($sections.Count -gt 0) { $sections[0].Value.Trim() } else { $raw.Trim() }
-                    & $renderChanges $changesData.Latest
+                    Render-CWUpdateChanges $changesText $changesScroll $en $changesData.Latest
                     $changesButton.IsEnabled = $true
-                } catch { & $renderChanges $(if ($en) {'Release notes unavailable. You can still update.'} else {'No se pudieron cargar las novedades. Podés actualizar igualmente.'}) }
+                } catch { Render-CWUpdateChanges $changesText $changesScroll $en $(if ($en) {'Release notes unavailable. You can still update.'} else {'No se pudieron cargar las novedades. Podés actualizar igualmente.'}) }
                 finally { $changesWorker.Dispose(); $changesData.Disposed = $true }
             }.GetNewClosure())
             $dialog.Add_Closed({ $changesTimer.Stop(); if (-not $changesData.Disposed) { $changesWorker.Dispose(); $changesData.Disposed = $true } }.GetNewClosure())
@@ -3996,8 +3997,8 @@ public static class CWNativeNvme {
                 $stageLabels = if ($script:Language -eq 'en') { @('GitHub connection','Download update','Integrity verification','Start new version','Close previous version') } else { @('Conexion con GitHub','Descarga de actualizacion','Validacion de integridad','Inicio de nueva version','Cierre de version anterior') }
                 $stageRows = @()
                 foreach ($label in $stageLabels) { $line = [Windows.Controls.TextBlock]::new(); $line.Margin = [Windows.Thickness]::new(0,5,0,5); $line.Tag = $label; [void]$stagePanel.Children.Add($line); $stageRows += $line }
-                $paintStages = { param([int]$active) for ($i=0;$i -lt $stageRows.Count;$i++) { $line=$stageRows[$i]; $symbol=if($i -lt $active){[char]0x2713}elseif($i -eq $active){[char]0x25C9}else{[char]0x25CF}; $line.Text = "$symbol  $($line.Tag)"; $line.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($(if($i -lt $active){'#4ADE80'}elseif($i -eq $active){'#D4AF37'}else{'#888888'})) } }.GetNewClosure()
-                & $paintStages 0
+function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i -lt $stageRows.Count;$i++) { $line=$stageRows[$i]; $symbol=if($i -lt $active){[char]0x2713}elseif($i -eq $active){[char]0x25C9}else{[char]0x25CF}; $line.Text = "$symbol  $($line.Tag)"; $line.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($(if($i -lt $active){'#4ADE80'}elseif($i -eq $active){'#D4AF37'}else{'#888888'})) } }
+                Set-CWUpdateStages $stageRows 0
                 $metrics = $dialog.FindName('UpdateMetrics')
                 $metrics.Visibility = 'Visible'
                 $metrics.Text = ''
@@ -4070,7 +4071,7 @@ public static class CWNativeNvme {
                     $sizeText = '{0:N1} / {1:N1} {2}' -f ($receivedNow/$scale),($totalNow/$scale),$unit
                     $dialog.FindName('LivePercent').Text = "$($shared.Percent)%"
                     $dialog.FindName('LiveSize').Text = $sizeText
-                    & $paintStages $(switch ($shared.Stage) { 'connect' {0} 'download' {1} 'validate' {2} 'ready' {3} })
+                    Set-CWUpdateStages $stageRows $(switch ($shared.Stage) { 'connect' {0} 'download' {1} 'validate' {2} 'ready' {3} default {0} })
                     $metrics.Text = if ($shared.Stage -eq 'download') { if ($en) { "$sizeText | $rateText | ETA: $eta" } else { "$sizeText | $rateText | Restante: $eta" } } elseif ($shared.Percent -eq 100) { "100% | $sizeText" } else { $sizeText }
                     $status.Text = switch ($shared.Stage) {
                         'connect' { if ($en) {'Connecting to GitHub...'} else {'Conectando con GitHub...'} }
@@ -4097,7 +4098,7 @@ public static class CWNativeNvme {
                             $env:CW_RUNNING_COMMIT = $previousCommit
                             Remove-Item Env:CW_PENDING_UPDATE_COMMIT,Env:CW_UPDATE_READY_EVENT -ErrorAction SilentlyContinue
                         }
-                        & $paintStages 3
+                        Set-CWUpdateStages $stageRows 3
                         $status.Text = if ($en) { 'Waiting for the updated window...' } else { 'Esperando la nueva ventana actualizada...' }
                         $restartTimer = [Windows.Threading.DispatcherTimer]::new()
                         $restartTimer.Interval = [TimeSpan]::FromMilliseconds(250)
@@ -4110,7 +4111,7 @@ public static class CWNativeNvme {
                             $readyEvent.Dispose()
                             $child.Dispose()
                             if ($ready) {
-                                & $paintStages 4
+                                Set-CWUpdateStages $stageRows 4
                                 $script:CWExitApproved = $true
                                 $dialog.Close()
                                 $oldWindow.Close()
