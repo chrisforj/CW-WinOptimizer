@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Performance Monitor / Smart Benchmark (2026-12-14)
+- Extends Smart Performance in Settings with process CPU/RAM and average, minimum and maximum across up to 40 recent samples.
+- Optional 120-second benchmark, persistent local baseline, revision ID, CPU percentage-point and RAM MB differences. Cancels when leaving the panel or minimizing; reuses the existing 3-second timer.
+- Compare measurements under matching conditions; excludes total Windows usage and child processes. Windows WPF testing pending.
+- Commit: f39dbece1776219e3e250ae9f4327e2a787b4838
+
 ## v9.13.10 - Smart Performance Engine 2.0 (2026-12-14)
 - Automatic visual timer scheduling suspends hidden panels and resumes refresh when visible; preserves updates, active operations, inventory and tray monitoring.
 - Shares sensor readings for 750 ms, reuses chart and sensor rows, avoids identical inventory writes and visual updates; update polling runs only while a job is pending.
