@@ -1,4 +1,10 @@
 
+## v9.13.10 - Indicadores y carga bajo demanda
+- Seis indicadores dorados de modulos de rendimiento, bilingues; diagnostico gris para FREE.
+- Temporizador SMART detenido fuera de Discos o con ventana minimizada; reactivacion al volver.
+- Indicadores representan disponibilidad, no mediciones de rendimiento. Pendiente prueba Windows.
+- Commit: e8158fae7c036840ab18f29330681ab12a7ed703
+
 ## v9.13.10 - Cache visual y traduccion
 - Las tarjetas SMART existentes se actualizan sin crear controles WPF nuevos; construccion solo al cambiar inventario.
 - Panel de rendimiento con traduccion inmediata ES/EN y descripcion de modulos existentes.
