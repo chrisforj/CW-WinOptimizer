@@ -1,3 +1,9 @@
+## v9.13.10 - CPU Sensor Compatibility / PawnIO Diagnostics (2026-12-14)
+- Prioriza temperaturas reales Package, Tctl/Tdie y nucleos AMD/Intel; excluye limites termicos y lecturas invalidas, conserva exploracion de sensores secundarios y fallback CIM de LibreHardwareMonitor/OpenHardwareMonitor.
+- Detecta disponibilidad de PawnIO mediante la biblioteca cuando expone su propiedad; muestra estado localizado, orientacion y diagnostico en el registro. Limita reintentos de inicializacion a 60 segundos.
+- No instala controladores automaticamente ni altera protecciones de Windows; no inventa temperaturas. Verificacion fisica en los equipos afectados pendiente.
+- Commits: 88f3882b0ddf3daa7b374f8dc75c9f5c57022a4b, 15907d0e4786e224b8de4ac11b240a67a60da6cb
+
 ## v9.13.10 - Early Restart Diagnostics / Portable Startup (2026-12-14)
 - Distingue fallo de lanzamiento de entrada al script; el modo portable usa RemoteSigned solo para el proceso de la copia local validada. Conserva politica existente de Setup y prioridad de directivas de Windows.
 - Captura stderr local del proceso PowerShell en Updates/restart-stderr-*.log e indica su nombre en restart-status.log cuando falla. No envia los registros a servicios externos.
