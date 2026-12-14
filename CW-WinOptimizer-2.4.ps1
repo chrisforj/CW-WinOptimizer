@@ -1664,13 +1664,23 @@ function Start-CWSizeScan {
                 }
                 if ($row.Name -match '^Spotify') { $candidates += (Join-Path $env:APPDATA 'Spotify') }
                 if ($row.Name -match '^CapCut') { $candidates += (Join-Path $env:LOCALAPPDATA 'CapCut\Apps') }
-                # Universal exact-name fallback; no recursive drive-wide search.
+                # Universal exact-name fallback.
                 $safeName=([string]$row.Name).Trim()
-                if ($safeName -and $safeName -notmatch '[\\/:*?"<>|]' -and $safeName -notin @('.','..')) {
-                    $roots=@($env:ProgramFiles,${env:ProgramFiles(x86)},$env:ProgramW6432,$env:LOCALAPPDATA,$env:APPDATA)
+                if ($safeName -and $safeName.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -lt 0 -and $safeName -notin @('.','..')) {
+                    $roots=@($env:ProgramFiles,[Environment]::GetEnvironmentVariable('ProgramFiles(x86)'),$env:ProgramW6432,$env:LOCALAPPDATA,$env:APPDATA)
                     if ($env:LOCALAPPDATA) { $roots += (Join-Path $env:LOCALAPPDATA 'Programs') }
                     foreach ($drive in @(Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
-                        if ($drive.Root -match '^[A-Za-z]:\\ {
+                        if ($drive.Root.Length -eq 3 -and $drive.Root[1] -eq ':') {
+                            foreach ($folder in @('Program Files','Program Files (x86)','Programs','Apps')) { $roots += (Join-Path $drive.Root $folder) }
+                        }
+                    }
+                    foreach ($root in @($roots | Where-Object { $_ } | Select-Object -Unique)) {
+                        $candidate=Join-Path $root $safeName
+                        if (Test-Path -LiteralPath $candidate -PathType Container -ErrorAction SilentlyContinue) { $candidates += $candidate }
+                    }
+                }
+                $p=$null
+                foreach ($candidate in $candidates) {
                     try {
                         $q=[IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($candidate.Trim('"'))).TrimEnd('\')
                         if ($q -notmatch '^[A-Za-z]:\\.+') { continue }
