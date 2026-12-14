@@ -1,13 +1,13 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.13.13 | Native Beta Language Fix
+#  Version 9.13.14 | Native Beta Update Channel
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
 #
 #  PARA EJECUTARLO CON UNA LINEA (estilo Chris Titus WinUtil):
 #     1) Sube este .ps1 a GitHub (raw) o a tu servidor web.
-#     2) En PowerShell:   irm https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1 | iex
+#     2) En PowerShell:   irm https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/CW-WinOptimizer-2.4.ps1 | iex
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -23,7 +23,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     if ($PSCommandPath) {
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     } else {
-        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/CW-WinOptimizer-2.4.ps1?nocache=' + [guid]::NewGuid().ToString()
+        $rawScript = 'https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/CW-WinOptimizer-2.4.ps1?nocache=' + [guid]::NewGuid().ToString()
         $elevatedCommand = '$scriptText = (Invoke-WebRequest -UseBasicParsing -Uri "' + $rawScript + '" -Headers @{"Cache-Control"="no-cache"}).Content; $scriptText = $scriptText.TrimStart([char]0xFEFF); Invoke-Expression $scriptText'
         $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($elevatedCommand))
         $adminArgs = "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $encodedCommand"
@@ -70,7 +70,7 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
-$script:Version     = '9.13.13'
+$script:Version     = '9.13.14'
 # Update diagnostics contain only fixed startup phases, not account information.
 function script:Set-CWUpdateStartupPhase([string]$phase) {
     if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
@@ -4253,16 +4253,8 @@ public static class CWNativeNvme {
         $script:CWUpdateLed = $window.FindName('CWUpdateLed')
         $script:CWUpdateNotified = $null
         $script:CWUpdateJob = $null
-        $script:CWUpdateBaseline = if ($PSCommandPath -and $env:CW_PENDING_UPDATE_COMMIT -eq $env:CW_RUNNING_COMMIT) { $env:CW_RUNNING_COMMIT } else { $null }
         $script:CWUpdateReceiptPath = Join-Path $script:ConfigDir 'Updates\last-update.json'
-        if ($env:CW_PENDING_UPDATE_COMMIT -and $env:CW_PENDING_UPDATE_COMMIT -eq $env:CW_RUNNING_COMMIT) {
-            try {
-                $receipt = @{Commit=$env:CW_RUNNING_COMMIT; InstalledUtc=[DateTime]::UtcNow.ToString('o')}
-                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWUpdateReceiptPath))
-                [IO.File]::WriteAllText($script:CWUpdateReceiptPath,($receipt | ConvertTo-Json -Compress))
-            } catch { }
-            Remove-Item Env:CW_PENDING_UPDATE_COMMIT -ErrorAction SilentlyContinue
-        }
+        $script:CWBetaHostVersion = if ($script:CWNativeHostExe) { [version]([Diagnostics.FileVersionInfo]::GetVersionInfo($script:CWNativeHostExe).FileVersion) } else { [version]'0.0.0.0' }
         $script:CWUpdateNextCheck = [DateTime]::MinValue
         function script:Set-CWUpdateLedState($state) {
             $colors = @{unknown='#888888';checking='#60A5FA';current='#4ADE80';available='#FACC15';error='#F87171'}
@@ -4284,7 +4276,7 @@ public static class CWNativeNvme {
             $script:CWUpdateButton.ToolTip = if ($script:Language -eq 'en') { $en[$state] } else { $es[$state] }
         }
         function script:Start-CWAutoUpdateCheck {
-            if ($script:CWNativeBeta) { return }
+            if (-not $script:CWNativeHostExe -or -not $script:CWInstalledEngine) { return }
             if ($script:CWUpdateJob -or [DateTime]::UtcNow -lt $script:CWUpdateNextCheck) { return }
             Set-CWUpdateLedState 'checking'
             try {
@@ -4293,9 +4285,9 @@ public static class CWNativeNvme {
                     $ErrorActionPreference = 'Stop'
                     $h = @{'User-Agent'='CW-WinOptimizer';Accept='application/vnd.github+json'}
                     try {
-                        $m = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/update-manifest.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Headers @{'Cache-Control'='no-cache'} -TimeoutSec 15
-                        if ([string]$m.blob -notmatch '^[a-f0-9]{40}$') { throw 'Invalid manifest blob' }
-                        ([string]$m.commit + ':' + [string]$m.blob)
+                        $m = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/beta-update-manifest.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Headers @{'Cache-Control'='no-cache'} -TimeoutSec 15
+                        if ($m.channel -ne 'native-beta' -or [string]$m.blob -notmatch '^[a-f0-9]{40}$' -or [string]$m.commit -notmatch '^[a-f0-9]{40}$' -or [string]$m.version -notmatch '^\d+\.\d+\.\d+$' -or [string]$m.minHost -notmatch '^\d+\.\d+\.\d+\.\d+$' -or [long]$m.size -le 0 -or [long]$m.size -gt 16777216) { throw 'Invalid Beta manifest' }
+                        ([string]$m.commit + ':' + [string]$m.blob + ':' + [string]$m.version + ':' + [string]$m.minHost)
                     } catch {
                         $response = $_.Exception.Response
                         if ($response -and [int]$response.StatusCode -in @(403,429)) {
@@ -4323,9 +4315,10 @@ public static class CWNativeNvme {
                 $result = @($job.PS.EndInvoke($job.Async))
                 $commit = [string]$result[0]
                 if ($commit -match '^BACKOFF:(\d+)$') { $script:CWUpdateNextCheck = [DateTime]::UtcNow.AddSeconds([Math]::Min(86400,[double]$Matches[1])); Set-CWUpdateLedState 'error'; return }
-                if ($job.PS.HadErrors -or $commit -notmatch '^[a-f0-9]{40}:[a-f0-9]{40}$') { throw 'Update check failed' }
-                $commit,$remoteBlob = $commit.Split(':')
-                if ($script:CWRunningBlob -eq $remoteBlob -or ($script:CWUpdateBaseline -match '^[a-f0-9]{40}$' -and $script:CWUpdateBaseline -eq $commit)) { Set-CWUpdateLedState 'current' }
+                if ($job.PS.HadErrors -or $commit -notmatch '^[a-f0-9]{40}:[a-f0-9]{40}:\d+\.\d+\.\d+:\d+\.\d+\.\d+\.\d+$') { throw 'Beta update check failed' }
+                $commit,$remoteBlob,$remoteVersion,$minHost = $commit.Split(':')
+                $script:CWUpdateNextCheck = [DateTime]::UtcNow.AddMinutes(2)
+                if ($script:CWRunningBlob -eq $remoteBlob -or [version]$remoteVersion -lt [version]$script:Version) { Set-CWUpdateLedState 'current' }
                 else {
                     Set-CWUpdateLedState 'available'
                     if ($script:CWUpdateNotified -ne $commit) {
@@ -4385,38 +4378,43 @@ public static class CWNativeNvme {
         $script:CWUpdateTimer = New-Object Windows.Threading.DispatcherTimer
         $script:CWUpdateTimer.Interval = [TimeSpan]::FromSeconds(30)
         $script:CWUpdateTimer.Add_Tick({ Start-CWAutoUpdateCheck })
-        $window.Add_ContentRendered({ if (-not $script:CWNativeBeta -and -not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); Start-CWAutoUpdateCheck } })
+        $window.Add_ContentRendered({ if ($script:CWNativeHostExe -and -not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); Start-CWAutoUpdateCheck } })
         $window.Add_Closed({ $script:CWUpdateTimer.Stop(); $script:CWUpdatePoll.Stop(); $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }; if ($script:CWUpdateJob) { $script:CWUpdateJob.PS.Dispose(); $script:CWUpdateJob = $null } })
         $btnCheckUpdates.Add_Click({
             $en = $script:Language -eq 'en'
-            if ($script:CWNativeBeta) {
-                $message = if ($en) { 'Beta updates require a new verified Beta Setup. The stable update channel is intentionally disabled.' } else { 'Las actualizaciones Beta requieren un nuevo instalador Beta verificado. El canal estable esta desactivado.' }
-                [Windows.MessageBox]::Show($message,'CW Native Engine 3.0 Beta','OK','Information') | Out-Null
+            if (-not $script:CWNativeHostExe -or -not $script:CWInstalledEngine) {
+                [void][Windows.MessageBox]::Show($(if ($en) {'Install the verified Native Beta Setup first.'} else {'Instala primero el Setup Native Beta verificado.'}),'CW Native Engine 3.0 Beta','OK','Information')
                 return
             }
             $installed = 'v' + $script:Version
             $remote = '-'
             $offer = $false
-            $url = 'https://github.com/chrisforj/CW-WinOptimizer/releases'
+            $url = 'https://github.com/chrisforj/CW-WinOptimizer/actions?query=branch%3Anative-engine-3-preview'
+            $setupRequired = $false
             $accent = '#D4AF37'
             $commit = $null
             try {
                 $headers = @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'}
-                $manifest = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/update-manifest.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Headers @{'Cache-Control'='no-cache'} -TimeoutSec 15 -ErrorAction Stop
+                $manifest = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/beta-update-manifest.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Headers @{'Cache-Control'='no-cache'} -TimeoutSec 15 -ErrorAction Stop
                 $commit = [string]$manifest.commit
-                if ([string]$manifest.blob -notmatch '^[a-f0-9]{40}$' -or [long]$manifest.size -le 0) { throw 'Invalid update manifest' }
+                if ($manifest.channel -ne 'native-beta' -or [string]$manifest.blob -notmatch '^[a-f0-9]{40}$' -or [long]$manifest.size -le 0 -or [long]$manifest.size -gt 16777216 -or [string]$manifest.version -notmatch '^\d+\.\d+\.\d+$' -or [string]$manifest.minHost -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid Beta update manifest' }
                 if ($commit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit' }
-                $remote = $commit.Substring(0,12)
+                $remote = 'v' + [string]$manifest.version + ' / ' + $commit.Substring(0,12)
                 $headline = if ($en) { 'Update available' } else { 'Actualizacion disponible' }
                 $detail = if ($en) { 'Download and validate the latest script, then restart.' } else { 'Descarga y valida el ultimo archivo y reinicia el programa.' }
                 $offer = $true
-                if ($script:CWRunningBlob -eq [string]$manifest.blob -or ($script:CWUpdateBaseline -match '^[a-f0-9]{40}$' -and $script:CWUpdateBaseline -eq $commit)) {
+                if ([version]$manifest.minHost -gt $script:CWBetaHostVersion) {
+                    $setupRequired = $true
+                    $headline = if ($en) { 'New Beta Setup required' } else { 'Nuevo Setup Beta requerido' }
+                    $detail = if ($en) { 'This update changes the native executable. Open the verified Beta build page.' } else { 'Esta actualizacion modifica el ejecutable nativo. Abre la pagina de compilaciones Beta verificadas.' }
+                } elseif ($script:CWRunningBlob -eq [string]$manifest.blob -or [version]$manifest.version -lt [version]$script:Version) {
                     $headline = if ($en) { 'You are up to date!' } else { 'Tu programa esta actualizado!' }
                     $detail = if ($en) { 'Latest script commit is running.' } else { 'Estas ejecutando el ultimo commit del programa.' }
                     $accent = '#65C99A'
                     $offer = $false
                 }
             } catch {
+                $commit = $null; $setupRequired = $false
                 $headline = if ($en) { 'Unable to check updates' } else { 'No se pudo consultar GitHub' }
                 $detail = if ($en) { 'Update service temporarily unavailable. Please retry later.' } else { 'Servicio de actualizaciones temporalmente no disponible. Intenta más tarde.' }
                 $offer = $false
@@ -4434,7 +4432,7 @@ public static class CWNativeNvme {
     <StackPanel>
       <DockPanel x:Name="UpdateHeader" LastChildFill="True">
         <Button x:Name="UpdateX" DockPanel.Dock="Right" Content="&#x2715;" Background="#151515" Foreground="#AAAAAA" BorderBrush="Transparent" Padding="8,4"/>
-        <StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="19"/><TextBlock Text="SMART UPDATE ENGINE 3.0" Foreground="#AAAAAA" FontSize="11"/></StackPanel>
+        <StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="19"/><TextBlock Text="NATIVE BETA UPDATE ENGINE" Foreground="#AAAAAA" FontSize="11"/></StackPanel>
       </DockPanel>
       <Separator Background="#453B23" Margin="0,14,0,18"/>
       <Border x:Name="UpdateIconBorder" Width="76" Height="76" CornerRadius="38" Background="#24271F" BorderBrush="#80651D" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,14"><TextBlock x:Name="UpdateIcon" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
@@ -4445,7 +4443,7 @@ public static class CWNativeNvme {
           <TextBlock x:Name="InstalledLabel" Margin="0,0,0,8"/>
           <TextBlock x:Name="LastInstalledLabel" Foreground="#D4AF37" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <Separator Background="#333333"/>
-          <TextBlock Text="GitHub / main" Foreground="#D4AF37" Margin="0,8"/>
+          <TextBlock Text="GitHub / native-engine-3-preview" Foreground="#D4AF37" Margin="0,8"/>
           <Separator Background="#333333"/>
           <TextBlock x:Name="LatestLabel" Margin="0,8"/>
           <Separator Background="#333333"/>
@@ -4541,8 +4539,7 @@ function global:Render-CWUpdateChanges {
                 try {
                     $wc.Encoding = [Text.Encoding]::UTF8
                     $wc.Headers['User-Agent'] = 'CW-WinOptimizer'
-                    $name = if ($english) { 'CHANGELOG.en.md' } else { 'CHANGELOG.md' }
-                    $wc.DownloadString('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/' + $name)
+                    $wc.DownloadString('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/CHANGELOG.md')
                 } finally { $wc.Dispose() }
             }).AddArgument([bool]$en)
             $changesAsync = $changesWorker.BeginInvoke()
@@ -4593,9 +4590,12 @@ function global:Render-CWUpdateChanges {
             $dialog.FindName('LatestLabel').Text = if ($en) { "Latest commit: $remote" } else { "Ultimo commit: $remote" }
             $open = $dialog.FindName('OpenRelease')
             $open.Content = if ($en) { 'Update and restart' } else { 'Actualizar y reiniciar' }
-            $open.Tag = @{Commit=$commit;Blob=[string]$manifest.blob;Size=[long]$manifest.size}
+            $open.Tag = @{Commit=$commit;Blob=[string]$manifest.blob;Size=[long]$manifest.size;Version=[string]$manifest.version;SetupRequired=$setupRequired;Url=$url}
+            if ($setupRequired) { $open.Content = if ($en) {'Open Beta Setup builds'} else {'Abrir compilaciones Setup Beta'} }
             $open.Add_Click({
                 param($sender,$e)
+                if ($sender.Tag.SetupRequired) { Start-Process $sender.Tag.Url; return }
+                if (-not $script:CWNativeHostExe -or -not $script:CWInstalledEngine) { return }
                 $sender.IsEnabled = $false
                 $dialog = [System.Windows.Window]::GetWindow($sender)
                 $status = $dialog.FindName('UpdateDetail')
@@ -4633,7 +4633,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                 $updateDir = if ($installedTarget) { [IO.Path]::GetDirectoryName($installedTarget) } else { Join-Path $script:ConfigDir 'Updates' }
                 $worker = [PowerShell]::Create()
                 [void]$worker.AddScript({
-                    param($targetCommit,$updateDir,$shared,$targetBlob,$targetSize)
+                    param($targetCommit,$updateDir,$shared,$targetBlob,$targetSize,$targetVersion)
                     $ErrorActionPreference = 'Stop'
                     if ($targetCommit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit' }
                     $headers = @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'}
@@ -4642,20 +4642,23 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                     $dir = $updateDir
                     [void](New-Item -ItemType Directory -Path $dir -Force)
                     $tempFile = Join-Path $dir ('cw-update-' + [guid]::NewGuid().ToString('N') + '.ps1')
+                    $shared.TempFile = $tempFile
                     $shared.Stage = 'download'
                     $request = [Net.HttpWebRequest]::Create("https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/" + $targetCommit + "/CW-WinOptimizer-2.4.ps1")
+                    $request.AllowAutoRedirect = $false
                     $request.Timeout = 45000
                     $request.ReadWriteTimeout = 45000
                     $response = $request.GetResponse()
                     try {
                         $stream = $response.GetResponseStream()
-                        $file = [IO.File]::Create($tempFile)
+                        $file = [IO.File]::Open($tempFile,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
                         try {
                             $buffer = New-Object byte[] 4096
                             $downloadClock = [Diagnostics.Stopwatch]::StartNew()
                             $received = 0L
                             $total = [long]$meta.size
                             while (($count = $stream.Read($buffer,0,$buffer.Length)) -gt 0) {
+                                if ($received + $count -gt $targetSize) { throw 'Beta payload exceeds expected size' }
                                 $file.Write($buffer,0,$count)
                                 $received += $count
                                 $shared.Received = $received
@@ -4675,6 +4678,9 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                     # Validate original UTF-8 bytes, then add BOM only to the local execution copy for Windows PowerShell 5.1.
                     $utf8 = New-Object System.Text.UTF8Encoding($false,$true)
                     $sourceText = $utf8.GetString($bytes).TrimStart([char]0xFEFF)
+                    if ($sourceText -notmatch '(?m)^\s*\$script:CWNativeBeta\s*=\s*\$true\s*$') { throw 'Non-Beta payload rejected' }
+                    $versionMatch = [regex]::Match($sourceText, '(?m)^\s*\$script:Version\s*=\s*''([0-9.]+)''\s*$')
+                    if (-not $versionMatch.Success -or $versionMatch.Groups[1].Value -ne $targetVersion) { throw 'Beta version mismatch' }
                     $tokens = $null; $parseErrors = $null
                     [void][System.Management.Automation.Language.Parser]::ParseInput($sourceText,[ref]$tokens,[ref]$parseErrors)
                     if ($parseErrors.Count -gt 0) { throw ('PowerShell syntax error: ' + $parseErrors[0].Message) }
@@ -4682,12 +4688,19 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
 
                     $shared.File = $tempFile
                     $shared.Stage = 'ready'
-                }).AddArgument($targetCommit).AddArgument($updateDir).AddArgument($shared).AddArgument($targetBlob).AddArgument($targetSize)
+                }).AddArgument($targetCommit).AddArgument($updateDir).AddArgument($shared).AddArgument($targetBlob).AddArgument($targetSize).AddArgument([string]$sender.Tag.Version)
                 $async = $worker.BeginInvoke()
                 $timer = New-Object Windows.Threading.DispatcherTimer
                 $timer.Interval = [TimeSpan]::FromMilliseconds(100)
+                $timer.Tag = @{Shared=$shared;Worker=$worker;Async=$async;Dialog=$dialog;Progress=$progress;Metrics=$metrics;Status=$status;Rows=$stageRows;English=$updateEnglish;InstalledTarget=$installedTarget;Owner=$restartOwner;Log=$restartLog;HostExe=$nativeHostExe;Commit=$targetCommit;Blob=$targetBlob}
                 $timer.Add_Tick({
-                    $en = $updateEnglish
+                    param($tickSender,$tickEvent)
+                    $download = $tickSender.Tag
+                    if (-not $download) { $tickSender.Stop(); return }
+                    $timer=$tickSender; $shared=$download.Shared; $worker=$download.Worker; $async=$download.Async
+                    $dialog=$download.Dialog; $progress=$download.Progress; $metrics=$download.Metrics; $status=$download.Status; $stageRows=$download.Rows
+                    $installedTarget=$download.InstalledTarget; $restartOwner=$download.Owner; $restartLog=$download.Log; $nativeHostExe=$download.HostExe; $targetCommit=$download.Commit; $targetBlob=$download.Blob
+                    $en = $download.English
                     $progress.Value = $shared.Percent
                     $receivedNow = [long]$shared.Received
                     $totalNow = [long]$shared.Total
@@ -4722,22 +4735,13 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $readyFile = Join-Path $readyDir ('CWUpdateReady-' + [guid]::NewGuid().ToString('N') + '.ready')
                         $env:CW_UPDATE_READY_FILE = $readyFile
                         $env:CW_UPDATE_READY_EVENT = $readyName
-                        # Portable restart uses a process-local policy for the locally staged and validated script.
-                        # Existing installed launch policy is unchanged; domain policy still takes precedence.
-                        $launchPolicy = if ($installedTarget) { 'Bypass' } else { 'RemoteSigned' }
-                        $launchArgs = '-NoLogo -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy ' + $launchPolicy + ' -File "' + $shared.File + '"'
-                        $restartErrorLog = Join-Path ([IO.Path]::GetDirectoryName($restartLog)) ('restart-stderr-' + [guid]::NewGuid().ToString('N') + '.log')
                         $childErrorLog = $null
                         try {
                             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($restartLog))
-                            if ($nativeHostExe -and $installedTarget) {
-                                $stagedName = [IO.Path]::GetFileName([string]$shared.File)
-                                if ($stagedName -notmatch '^cw-update-[a-f0-9]{32}\.ps1$' -or $targetBlob -notmatch '^[a-f0-9]{40}$') { throw 'Invalid native update metadata' }
-                                $child = Start-Process -FilePath $nativeHostExe -ArgumentList @('--update',$stagedName,$targetBlob) -PassThru -ErrorAction Stop
-                            } else {
-                                $childErrorLog = $restartErrorLog
-                            $child = Start-Process -FilePath (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -RedirectStandardError $childErrorLog -PassThru -ErrorAction Stop
-                            }
+                            if (-not $nativeHostExe -or -not $installedTarget) { throw 'Native Beta host unavailable' }
+                            $stagedName = [IO.Path]::GetFileName([string]$shared.File)
+                            if ($stagedName -notmatch '^cw-update-[a-f0-9]{32}\.ps1$' -or $targetBlob -notmatch '^[a-f0-9]{40}$') { throw 'Invalid native update metadata' }
+                            $child = Start-Process -FilePath $nativeHostExe -ArgumentList @('--update',$stagedName,$targetBlob,$targetCommit) -PassThru -ErrorAction Stop
                         } catch { $readyEvent.Dispose(); throw }
                         finally {
                             $env:CW_RUNNING_COMMIT = $previousCommit
@@ -4749,7 +4753,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $restartTimer.Interval = [TimeSpan]::FromMilliseconds(250)
                         $restartDeadline = [DateTime]::UtcNow.AddMinutes(5)
                         $dialog.FindName('LiveDownloadTitle').Text = if ($en) { 'Starting updated version...' } else { 'Iniciando nueva version...' }
-                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$restartOwner;Rows=$stageRows;Status=$status;Progress=$progress;English=$en;InstalledTarget=$installedTarget;StagedFile=$shared.File;ExpectedBlob=$targetBlob;Log=$restartLog;ErrorLog=$childErrorLog;Phase='launching'}
+                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$restartOwner;Rows=$stageRows;Status=$status;Progress=$progress;English=$en;InstalledTarget=$installedTarget;StagedFile=$shared.File;ExpectedBlob=$targetBlob;Commit=$targetCommit;Receipt=(Join-Path ([IO.Path]::GetDirectoryName($restartLog)) 'last-update.json');Log=$restartLog;ErrorLog=$childErrorLog;Phase='launching'}
                         try { [IO.File]::WriteAllText($restartLog,([DateTime]::UtcNow.ToString('o') + ' | launched' + [Environment]::NewLine)) } catch {}
                         $restartTimer.Add_Tick({
                             param($sender,$e)
@@ -4788,6 +4792,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                                         # Replace atomically inside Program Files; retain one rollback copy.
                                         $backup = $ctx.InstalledTarget + '.previous'
                                         [IO.File]::Replace($ctx.StagedFile,$ctx.InstalledTarget,$backup)
+                                        try { [IO.File]::WriteAllText($ctx.Receipt,(@{Commit=$ctx.Commit;InstalledUtc=[datetime]::UtcNow.ToString('o')} | ConvertTo-Json -Compress)) } catch {}
                                     }
                                     Set-CWUpdateStages $ctx.Rows $ctx.Rows.Count
                                     try { [IO.File]::AppendAllText($ctx.Log,([DateTime]::UtcNow.ToString('o') + ' | confirmed' + [Environment]::NewLine)) } catch {}
@@ -4835,9 +4840,9 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $dialog.FindName('CloseUpdate').Visibility = 'Visible'
                                 $dialog.FindName('CloseUpdate').IsEnabled = $true
                         $dialog.FindName('UpdateX').IsEnabled = $true
-                        $sender.IsEnabled = $true
-                    } finally { $worker.Dispose() }
-                }.GetNewClosure())
+                        if ($shared.TempFile) { Remove-Item -LiteralPath $shared.TempFile -Force -ErrorAction SilentlyContinue }
+                    } finally { $worker.Dispose(); $timer.Tag = $null }
+                })
                 $timer.Start()
             })
             if (-not $offer) { $open.Visibility = 'Collapsed' }
@@ -7058,7 +7063,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW Native Beta v9.13.13'
+    $script:CWTray.Text = 'CW Native Beta v9.13.14'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
@@ -7133,7 +7138,7 @@ try {
 </Window.Resources>
 <Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
-<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.13" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.14" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
 <ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
