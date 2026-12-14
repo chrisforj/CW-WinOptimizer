@@ -4089,6 +4089,8 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $previousCommit = $env:CW_RUNNING_COMMIT
                         $env:CW_RUNNING_COMMIT = $targetCommit
                         $env:CW_PENDING_UPDATE_COMMIT = $targetCommit
+                        $readyFile = Join-Path ([IO.Path]::GetTempPath()) ('CWUpdateReady-' + [guid]::NewGuid().ToString('N') + '.ready')
+                        $env:CW_UPDATE_READY_FILE = $readyFile
                         $env:CW_UPDATE_READY_EVENT = $readyName
                         $launchArgs = '-NoProfile -WindowStyle Hidden -File "' + $shared.File + '"'
                         try {
@@ -4096,7 +4098,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         } catch { $readyEvent.Dispose(); throw }
                         finally {
                             $env:CW_RUNNING_COMMIT = $previousCommit
-                            Remove-Item Env:CW_PENDING_UPDATE_COMMIT,Env:CW_UPDATE_READY_EVENT -ErrorAction SilentlyContinue
+                            Remove-Item Env:CW_PENDING_UPDATE_COMMIT,Env:CW_UPDATE_READY_EVENT,Env:CW_UPDATE_READY_FILE -ErrorAction SilentlyContinue
                         }
                         try { Set-CWUpdateStages $stageRows 3 } catch { Write-Warning $_.Exception.Message }
                         $status.Text = if ($en) { 'Waiting for the updated window...' } else { 'Esperando la nueva ventana actualizada...' }
@@ -4106,10 +4108,11 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $oldWindow = $dialog.Owner
                         if (-not $oldWindow) { throw 'Previous window reference unavailable' }
                         $restartTimer.Add_Tick({
-                            $ready = $readyEvent.WaitOne(0)
+                            $ready = $readyEvent.WaitOne(0) -or [IO.File]::Exists($readyFile)
                             if (-not $ready -and -not $child.HasExited -and [DateTime]::UtcNow -lt $restartDeadline) { return }
                             $restartTimer.Stop()
                             $readyEvent.Dispose()
+                            Remove-Item -LiteralPath $readyFile -Force -ErrorAction SilentlyContinue
                             $child.Dispose()
                             if ($ready) {
                                 try { Set-CWUpdateStages $stageRows 4 } catch { Write-Warning $_.Exception.Message }
@@ -4117,7 +4120,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                                 $oldWindow.Resources['CWRestartApproved'] = $true
                                 try { $dialog.Close() } finally {
                                     # Bind the delegate directly to the actual window; no nested closure.
-                                    [void]$oldWindow.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Normal,[Action]$oldWindow.Close)
+                                    $oldWindow.Close()
                                 }
                             } else {
                                 $status.Text = if ($en) { 'New window not confirmed. Previous instance kept open.' } else { 'No se confirmó la nueva ventana. Se conserva la instancia anterior.' }
@@ -6388,6 +6391,10 @@ $window.Add_Closing({
     }
 })
 $window.Add_ContentRendered({
+    if ($env:CW_UPDATE_READY_FILE) {
+        try { [IO.File]::WriteAllText($env:CW_UPDATE_READY_FILE, 'ready') } catch { Write-Warning $_.Exception.Message }
+        Remove-Item Env:CW_UPDATE_READY_FILE -ErrorAction SilentlyContinue
+    }
     if ($env:CW_UPDATE_READY_EVENT) {
         try {
             $signal = [System.Threading.EventWaitHandle]::OpenExisting($env:CW_UPDATE_READY_EVENT)
