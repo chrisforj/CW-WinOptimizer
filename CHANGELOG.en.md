@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Benchmark / Black & Gold Cards (2026-12-14)
+- Redesigns Smart Performance with separate CPU/RAM cards, large readings, average/min/max, rounded buttons and 120-second progress.
+- Persists last result and baseline with date and revision; compares CPU/RAM independently and displays Improved, Worsened, Unchanged or Mixed result. Tolerance: 0.05 CPU percentage points and 2 MB RAM.
+- Preserves themes, ES/EN translations, existing timer and modules. Windows WPF visual testing pending.
+- Commit: c79bea9016b5e31eb02aa137e42425e11fda25e4
+
 ## v9.13.10 - Smart Performance Monitor / Smart Benchmark (2026-12-14)
 - Extends Smart Performance in Settings with process CPU/RAM and average, minimum and maximum across up to 40 recent samples.
 - Optional 120-second benchmark, persistent local baseline, revision ID, CPU percentage-point and RAM MB differences. Cancels when leaving the panel or minimizing; reuses the existing 3-second timer.
