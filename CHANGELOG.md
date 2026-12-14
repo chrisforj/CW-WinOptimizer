@@ -1,4 +1,10 @@
 
+## v9.13.10 - Despedida y diagnostico
+- Despedida compartida entre cierre normal y cierre de sesion; cierre tras animacion original.
+- Diagnostico PRO evita consultas duplicadas durante cinco segundos; refresco manual conserva prioridad.
+- Pendiente validacion WPF en Windows.
+- Commit: a9721bc7b54389b6bf7c1382f8dbc6959cf1502f
+
 ## v9.13.10 - Smart Performance (incremental)
 - Panel de rendimiento en Configuracion para FREE y PRO, con CPU y RAM del proceso.
 - Muestreo de metricas solo cuando el panel es visible; refresco SMART adaptativo de 3/10 segundos.
