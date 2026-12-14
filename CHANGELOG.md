@@ -1,3 +1,8 @@
+## v9.13.10 - Gold LED Scrollbar
+- Barra vertical dorada con brillo, bordes redondeados y estados hover/arrastre; desplazamiento por píxeles y virtualización estándar de filas del Gestor de Apps.
+- Validación WPF, fluidez y localizador desplegable pendientes en Windows. No incluye carga diferida de iconos ni adaptación específica al tema claro.
+- Commit: 4de31e07e280b8ecbe1be0473c286bc13a94cb9e
+
 ## v9.13.10 - Smart Icon Detection 2.0
 - Añade búsqueda de iconos EXE/ICO mediante accesos directos del menú Inicio de usuario y comunes, coincidencia de nombre en carpeta de instalación y reintento al detectar ruta.
 - Índice de accesos directos por análisis. DLL con índices y carga en segundo plano pendientes; validación Windows pendiente.
