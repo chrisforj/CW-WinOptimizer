@@ -1,3 +1,7 @@
+## v9.13.10 - Global Gold Scrollbars (2026-12-14)
+- Reutiliza el estilo del Gestor de Apps en ventana principal y centro de actualizaciones: barras de 10 px, brillo dorado y estados hover/arrastre. Conserva visibilidad y orientacion existentes. Dialogos independientes no cubiertos; prueba WPF pendiente.
+- Commit: 29867e7306bcbcdfdddd17eb994825d504cc8143
+
 ## v9.13.10 - Smart System Tray 1.0 (2026-12-14)
 - Minimiza a bandeja, restaura con doble clic y ofrece menu oscuro/dorado ES/EN con accesos y cierre normal. Reutiliza logo transparente existente con respaldo de icono generico.
 - Conserva temporizador de actualizaciones; menu nativo WinForms, sin borde neon personalizado. Pruebas Windows pendientes.
