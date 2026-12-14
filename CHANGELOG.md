@@ -780,6 +780,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:421a5bb54bd6698ae98e77af8790749d6943dcc9 -->
+### **Document clean LIVE text and LED contrast**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/421a5bb54bd6698ae98e77af8790749d6943dcc9)
+
 <!-- commit:839fcdc4fd93984c629e780ba060c99ecf809416 -->
 ### **Document independent LIVE dot**
 
