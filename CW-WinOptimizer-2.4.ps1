@@ -1970,7 +1970,7 @@ function Build-GUI {
         <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><Border Margin="16" Padding="14" Background="#111111" BorderBrush="#393939" BorderThickness="1" CornerRadius="10"><StackPanel>
             <DockPanel Margin="0,0,0,12">
-              <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="RefreshBorder" CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RefreshBorder" Property="Background" Value="#292315"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal"><TextBlock x:Name="CWRefreshIcon" Text="&#x27F3;" Width="20" FontSize="16" TextAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform></TextBlock><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+              <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="RefreshBorder" CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RefreshBorder" Property="Background" Value="#292315"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal"><TextBlock x:Name="CWRefreshIcon" Text="&#x27F3;" Width="20" Height="20" FontSize="16" TextAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform></TextBlock><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center"><Ellipse Width="8" Height="8" Fill="#54C98B" Margin="0,0,6,0"><Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers></Ellipse><TextBlock Text="LIVE" Foreground="#54C98B"/></StackPanel>
               <StackPanel><TextBlock x:Name="CWDisksHeading" Text="DISCOS" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/><TextBlock Text="SMART MONITORING" FontSize="10" Foreground="#999999"/></StackPanel>
             </DockPanel>
@@ -2880,8 +2880,18 @@ public static class CWNativeNvme {
                 [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$healthStatus; Temperature=$temperature; Wear=$wear; Hours=$hours; Source=$source}
             }
         })
-        $script:CWDisksAsync = $script:CWDisksWorker.BeginInvoke()
-        $script:CWDisksTimer.Start()
+        try {
+            $script:CWDisksAsync = $script:CWDisksWorker.BeginInvoke()
+            $script:CWDisksTimer.Start()
+        } catch {
+            $script:CWDisksWorker.Dispose(); $script:CWDisksWorker = $null
+            $script:CWDisksStatus.Text = "SMART: $($_.Exception.Message)"
+            if ($script:CWRefreshManual) {
+                $script:CWRefreshManual = $false
+                Set-CWRefreshVisual 'error'
+                $script:CWRefreshReset.Start()
+            }
+        }
     })
     $script:CWDisksTimer = New-Object Windows.Threading.DispatcherTimer
     $script:CWDisksTimer.Interval = [TimeSpan]::FromMilliseconds(200)
@@ -2895,7 +2905,11 @@ public static class CWNativeNvme {
             $script:CWDisksLiveBadge.Text = ([string][char]0x25CF) + " LIVE"
             $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
             Render-CWDisks
-            $refreshSucceeded = $rows.Count -gt 0 -and -not $script:CWDisksWorker.HadErrors
+            $refreshSucceeded = $rows.Count -gt 0
+            if ($script:CWDisksWorker.HadErrors) {
+                foreach ($readError in $script:CWDisksWorker.Streams.Error) { Write-Log ("SMART provider: " + $readError.ToString()) 'Yellow' }
+            }
+            if (-not $refreshSucceeded) { $script:CWDisksStatus.Text = if ($script:Language -eq 'en') {'No fresh drive data'} else {'Sin datos nuevos de discos'} }
         } catch { foreach ($view in $script:CWDisksViews) { $view.LiveBadge.Text = "OFF"; $view.LiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed }; $script:CWDisksLiveBadge.Text = "OFF"; $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed; $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)"; Write-Log ("SMART: " + $_.Exception.Message) 'Yellow' }
         finally {
             $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null
@@ -2910,7 +2924,6 @@ public static class CWNativeNvme {
         param([string]$DiskLanguage = $script:Language)
         $en = $DiskLanguage -eq 'en'
         $script:CWDisksLiveTitle.Text = $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
-        Set-CWRefreshVisual $script:CWRefreshState
         $script:CWDisksTab.Header = if ($en) {'Drives'} else {'Discos'}
         $script:CWDisksHeading.Text = if ($en) {'DRIVES'} else {'DISCOS'}
         if ($null -eq $script:CWDisksLastRows) {
