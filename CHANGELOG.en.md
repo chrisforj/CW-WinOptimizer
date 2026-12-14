@@ -1,3 +1,7 @@
+## v9.13.10 - Global Gold Scrollbars 2.0 (2026-12-14)
+- Extends Gold LED resources to 17 custom window and popup creation sites; native Windows dialogs retain their style. WPF testing pending.
+- Commit: f41094117822311d729a64dc282a9f3222b78d2f
+
 ## v9.13.10 - Global Gold Scrollbars (2026-12-14)
 - Reuses Apps Manager scrollbar style across the main window and Update Center: 10 px, gold glow, hover and drag states. Existing visibility and orientation retained. Independent dialogs not covered; WPF testing pending.
 - Commit: 29867e7306bcbcdfdddd17eb994825d504cc8143
