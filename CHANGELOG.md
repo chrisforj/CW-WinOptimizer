@@ -1,4 +1,11 @@
 
+## v9.13.10 - Smart Startup Engine
+- Elimina espera artificial de 1700 ms y animacion de progreso fija.
+- Bienvenida Black & Gold con etapas reales de autenticacion, catalogo, interfaz y primer render.
+- Diagnostico PRO diferido hasta render de ventana principal; permisos intactos.
+- Pendiente prueba Windows y medicion de tiempos; Build-GUI sigue siendo sincrono.
+- Commit: a24cab5b7ba0a2f36d438b386bf4641a4e859912
+
 ## v9.13.10 - LIVE fijo
 - Indicador LIVE con opacidad fija; solo pulsa el resplandor neon del indicador.
 - Commit: 462a250d2eed257519b305c5643bf6a5607a1e9e
