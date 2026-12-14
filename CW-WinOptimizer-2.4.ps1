@@ -3813,17 +3813,43 @@ public static class CWNativeNvme {
                 $dialog.FindName('UpdateIcon').Text = [string][char]0x21BB
                 $dialog.FindName('CloseUpdate').IsEnabled = $false
                 $dialog.FindName('UpdateX').IsEnabled = $false
-                $dialog.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::Render)
                 $targetCommit = [string]$sender.Tag
-                $tempFile = $null
-                try {
+                $progress = $dialog.FindName('UpdateProgress')
+                $progress.IsIndeterminate = $false
+                $progress.Maximum = 100
+                $progress.Value = 0
+                $shared = [hashtable]::Synchronized(@{Percent=0;Stage='connect';File=$null})
+                $worker = [PowerShell]::Create()
+                [void]$worker.AddScript({
+                    param($targetCommit,$configDir,$shared)
+                    $ErrorActionPreference = 'Stop'
                     if ($targetCommit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit' }
                     $headers = @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'}
-                    $meta = Invoke-RestMethod -Uri ("https://api.github.com/repos/chrisforj/CW-WinOptimizer/contents/CW-WinOptimizer-2.4.ps1?ref=" + $targetCommit) -Headers $headers -TimeoutSec 20 -ErrorAction Stop
-                    $dir = Join-Path $script:ConfigDir 'Updates'
-                    [void](New-Item -ItemType Directory -Path $dir -Force -ErrorAction Stop)
+                    $meta = Invoke-RestMethod -Uri ("https://api.github.com/repos/chrisforj/CW-WinOptimizer/contents/CW-WinOptimizer-2.4.ps1?ref=" + $targetCommit) -Headers $headers -TimeoutSec 20
+                    $dir = Join-Path $configDir 'Updates'
+                    [void](New-Item -ItemType Directory -Path $dir -Force)
                     $tempFile = Join-Path $dir ([guid]::NewGuid().ToString() + '.ps1')
-                    Invoke-WebRequest -UseBasicParsing -Uri ("https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/" + $targetCommit + "/CW-WinOptimizer-2.4.ps1") -OutFile $tempFile -TimeoutSec 45 -ErrorAction Stop
+                    $shared.Stage = 'download'
+                    $request = [Net.HttpWebRequest]::Create("https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/" + $targetCommit + "/CW-WinOptimizer-2.4.ps1")
+                    $request.Timeout = 45000
+                    $request.ReadWriteTimeout = 45000
+                    $response = $request.GetResponse()
+                    try {
+                        $stream = $response.GetResponseStream()
+                        $file = [IO.File]::Create($tempFile)
+                        try {
+                            $buffer = New-Object byte[] 16384
+                            $received = 0L
+                            $total = [long]$meta.size
+                            while (($count = $stream.Read($buffer,0,$buffer.Length)) -gt 0) {
+                                $file.Write($buffer,0,$count)
+                                $received += $count
+                                if ($total -gt 0) { $shared.Percent = [Math]::Min(100,[int][Math]::Floor(100.0*$received/$total)) }
+                            }
+                        } finally { $file.Dispose(); $stream.Dispose() }
+                    } finally { $response.Dispose() }
+                    $shared.Percent = 100
+                    $shared.Stage = 'validate'
                     $bytes = [IO.File]::ReadAllBytes($tempFile)
                     $prefix = [Text.Encoding]::ASCII.GetBytes("blob $($bytes.Length)" + [char]0)
                     $sha = [Security.Cryptography.SHA1]::Create()
@@ -3836,21 +3862,44 @@ public static class CWNativeNvme {
                     [void][System.Management.Automation.Language.Parser]::ParseInput($sourceText,[ref]$tokens,[ref]$parseErrors)
                     if ($parseErrors.Count -gt 0) { throw ('PowerShell syntax error: ' + $parseErrors[0].Message) }
                     [IO.File]::WriteAllText($tempFile,$sourceText,(New-Object System.Text.UTF8Encoding($true)))
-                    $env:CW_RUNNING_COMMIT = $targetCommit
-                    $args = '-NoProfile -WindowStyle Hidden -File "' + $tempFile + '"'
-                    Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $args -WindowStyle Hidden -ErrorAction Stop
-                    $dialog.Close()
-                    $script:MainWindow.Close()
-                } catch {
-                    $status.Text = $_.Exception.Message
-                    $dialog.FindName('UpdateProgress').Visibility = 'Collapsed'
-                    $dialog.FindName('UpdateState').Text = if ($script:Language -eq 'en') { 'Status: Update failed' } else { 'Estado: Error de actualizacion' }
-                    $dialog.FindName('UpdateState').Foreground = '#F87171'
-                    $dialog.FindName('UpdateIcon').Text = '!'
-                    $dialog.FindName('CloseUpdate').IsEnabled = $true
-                    $dialog.FindName('UpdateX').IsEnabled = $true
-                    $sender.IsEnabled = $true
-                }
+
+                    $shared.File = $tempFile
+                    $shared.Stage = 'ready'
+                }).AddArgument($targetCommit).AddArgument($script:ConfigDir).AddArgument($shared)
+                $async = $worker.BeginInvoke()
+                $timer = New-Object Windows.Threading.DispatcherTimer
+                $timer.Interval = [TimeSpan]::FromMilliseconds(100)
+                $timer.Add_Tick({
+                    $en = $script:Language -eq 'en'
+                    $progress.Value = $shared.Percent
+                    $status.Text = switch ($shared.Stage) {
+                        'connect' { if ($en) {'Connecting to GitHub...'} else {'Conectando con GitHub...'} }
+                        'download' { if ($en) {"Downloading... $($shared.Percent)%"} else {"Descargando... $($shared.Percent)%"} }
+                        'validate' { if ($en) {'Verifying integrity and encoding...'} else {'Verificando integridad y codificacion...'} }
+                        'ready' { if ($en) {'Preparing restart...'} else {'Preparando reinicio...'} }
+                    }
+                    if (-not $async.IsCompleted) { return }
+                    $timer.Stop()
+                    try {
+                        [void]$worker.EndInvoke($async)
+                        if ($worker.HadErrors -or -not $shared.File) { throw 'Update download or validation failed' }
+                        $env:CW_RUNNING_COMMIT = $targetCommit
+                        $launchArgs = '-NoProfile -WindowStyle Hidden -File "' + $shared.File + '"'
+                        Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $launchArgs -WindowStyle Hidden -ErrorAction Stop
+                        $dialog.Close()
+                        $script:MainWindow.Close()
+                    } catch {
+                        $status.Text = $_.Exception.Message
+                        $progress.Visibility = 'Collapsed'
+                        $dialog.FindName('UpdateState').Text = if ($en) {'Status: Update failed'} else {'Estado: Error de actualizacion'}
+                        $dialog.FindName('UpdateState').Foreground = '#F87171'
+                        $dialog.FindName('UpdateIcon').Text = '!'
+                        $dialog.FindName('CloseUpdate').IsEnabled = $true
+                        $dialog.FindName('UpdateX').IsEnabled = $true
+                        $sender.IsEnabled = $true
+                    } finally { $worker.Dispose() }
+                }.GetNewClosure())
+                $timer.Start()
             })
             if (-not $offer) { $open.Visibility = 'Collapsed' }
             $close = $dialog.FindName('CloseUpdate')
