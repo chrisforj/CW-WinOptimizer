@@ -1,4 +1,8 @@
 
+## v9.13.10 - Etiqueta Discos
+- Nombre del menu: Discos en ES, Drives en EN, sin etiqueta combinada.
+- Commit: 46035a4b03fcfb98de1e745b074a9a5a0ba49eb2
+
 ## v9.13.10 - Inventario independiente SMART
 - Inventario CIM inicial independiente del worker SMART; conserva discos si lectura posterior vacia.
 - Consulta CIM inicial sincrona con timeout solicitado de 5 segundos; pendiente prueba Windows.
