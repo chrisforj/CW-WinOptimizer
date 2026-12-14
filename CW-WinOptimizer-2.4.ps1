@@ -734,40 +734,15 @@ public static class CWWindowIconNative {
 # -----------------------------------------------------------------------------
 # MONITOREO DE HARDWARE (sensores opcionales LibreHardwareMonitor)
 # -----------------------------------------------------------------------------
+# Security review: no automatic download or loading of external executable libraries.
+# Native read-only thermal providers remain available.
 function Install-CWHardwareSensorLibrary {
-    # Descarga automatica desde el release oficial y valida SHA-256 antes de extraer.
-    $sensorDir = Join-Path $script:ConfigDir 'HardwareMonitor'
-    $dllPath = Join-Path $sensorDir 'LibreHardwareMonitorLib.dll'
-    if (Test-Path -LiteralPath $dllPath) { return $dllPath }
-    if (Test-Path -LiteralPath $sensorDir) {
-        $cached = Get-ChildItem -LiteralPath $sensorDir -Filter 'LibreHardwareMonitorLib.dll' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($cached) { return $cached.FullName }
+    if (-not $script:CWSensorSecurityNotice) {
+        $script:CWSensorSecurityNotice = $true
+        Write-Warning 'External sensor library loading is disabled pending dependency provenance review.'
+        try { Write-Log 'Security: external sensor library loading blocked pending dependency review.' 'Yellow' } catch {}
     }
-
-    $zipPath = Join-Path $env:TEMP 'CW-LibreHardwareMonitor-0.9.6.zip'
-    $downloadUrl = 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip'
-    $expectedHash = '086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001'
-    try {
-        Write-Log 'Preparando sensores: descargando la biblioteca oficial (solo la primera vez)...' 'Cyan'
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -Uri $downloadUrl -OutFile $zipPath -UseBasicParsing -ErrorAction Stop
-        $actualHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
-        if ($actualHash.ToUpperInvariant() -ne $expectedHash.ToUpperInvariant()) {
-            Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
-            throw "La verificacion SHA-256 no coincide. Esperado: $expectedHash | Recibido: $actualHash. Se cancelo la instalacion por seguridad."
-        }
-        if (Test-Path -LiteralPath $sensorDir) { Remove-Item -LiteralPath $sensorDir -Recurse -Force }
-        New-Item -ItemType Directory -Path $sensorDir -Force | Out-Null
-        Expand-Archive -LiteralPath $zipPath -DestinationPath $sensorDir -Force
-        Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
-        $found = Get-ChildItem -LiteralPath $sensorDir -Filter 'LibreHardwareMonitorLib.dll' -File -Recurse | Select-Object -First 1
-        if (-not $found) { throw 'El paquete oficial no contiene LibreHardwareMonitorLib.dll.' }
-        Write-Log 'Biblioteca de sensores descargada y verificada correctamente.' 'Green'
-        return $found.FullName
-    } catch {
-        Write-Log "No se pudieron preparar automaticamente los sensores: $($_.Exception.Message)" 'Yellow'
-        return $null
-    }
+    return $null
 }
 
 function script:Get-CWCpuTemperatureRow {
@@ -859,38 +834,9 @@ function script:Get-CWNativeThermalRows {
 }
 
 function Initialize-HardwareSensors {
-    if ($script:SensorComputer) { return $true }
-    if ($script:CWSensorRetryAt -and [datetime]::UtcNow -lt $script:CWSensorRetryAt) { return $false }
-    $script:CWSensorRetryAt = [datetime]::UtcNow.AddSeconds(60)
-    $dllCandidates = @()
-    $managedDll = Install-CWHardwareSensorLibrary
-    if ($managedDll) { $dllCandidates += $managedDll }
-    $dllCandidates += (Join-Path $script:ConfigDir 'LibreHardwareMonitorLib.dll')
-    if (-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
-        $dllCandidates += (Join-Path $PSScriptRoot 'LibreHardwareMonitorLib.dll')
-    }
-    $dllCandidates = @($dllCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique)
-    if (-not $dllCandidates) { return $false }
-    try {
-        $assembly = [Reflection.Assembly]::LoadFrom($dllCandidates[0])
-        $computerType = $assembly.GetType('LibreHardwareMonitor.Hardware.Computer', $true)
-        $computer = [Activator]::CreateInstance($computerType)
-        $computer.IsCpuEnabled = $true
-        $computer.IsGpuEnabled = $true
-        $computer.IsMemoryEnabled = $true
-        foreach ($propertyName in @('IsMotherboardEnabled','IsStorageEnabled','IsControllerEnabled')) {
-            $property = $computerType.GetProperty($propertyName)
-            if ($property -and $property.CanWrite) { try { $property.SetValue($computer, $true, $null) } catch { } }
-        }
-        $computer.Open()
-        $script:SensorComputer = $computer
-        $script:SensorAssemblyLoaded = $true
-        Write-Log 'Sensores de hardware inicializados mediante LibreHardwareMonitor.' 'Green'
-        return $true
-    } catch {
-        Write-Log "No se pudieron inicializar sensores: $($_.Exception.Message)" 'Yellow'
-        return $false
-    }
+    # Fail closed; never load a cached, adjacent or downloaded unverified DLL.
+    if (-not $script:CWSensorSecurityNotice) { [void](Install-CWHardwareSensorLibrary) }
+    return $false
 }
 
 function Add-TemperatureSensorsFromHardware {
