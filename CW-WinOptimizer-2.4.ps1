@@ -1189,7 +1189,7 @@ function Set-CWLanguage {
 
         '● Muy liviano (16,9 MB)'='● Very light (16.9 MB)'; '● Liviano (250,3 MB)'='● Light (250.3 MB)'; '● Mediano (780,5 MB)'='● Medium (780.5 MB)'; '● Pesado (2,45 GB)'='● Heavy (2.45 GB)'; '● Sin datos (N/D)'='● Unknown (N/A)'
 
-        'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Buscar Programa...'='Search Program...'; 'Desinstalar seleccionados'='Uninstall selected'
+        'Programas'='Programs'; 'Programas instalados'='Installed programs'; 'Revisa los programas registrados en Windows.'='Review programs registered in Windows.'; 'Analizar programas'='Scan programs'; 'Buscar programa'='Search programs'; 'Buscar Programa...'='Search Program...'; 'Desinstalar seleccionados'='Uninstall selected'
         'Instalar'='Install'; 'Debloat de Windows'='Windows Debloat'; 'Selecciona las aplicaciones que deseas gestionar.'='Select the apps you want to manage.'; 'Predeterminado'='Default'; 'Seleccionar instaladas'='Select installed'; 'Seleccionar todo'='Select all apps'; 'Limpiar seleccion'='Clear selection'
         'Aplicaciones Microsoft'='Microsoft Apps'; 'Bing y servicios web'='Bing & Web Services'; 'Ecosistema Microsoft'='Microsoft Ecosystem'; 'Herramientas de desarrollo'='Developer Tools'; 'Utilidades y productividad'='Utilities & Productivity'; 'Xbox y Gaming'='Xbox & Gaming'; 'Calculadora'='Calculator'; 'Reloj'='Clock'; 'Bloc de notas'='Notepad'; 'Fotos'='Photos'; 'Asistencia rapida'='Quick Assist'; 'Recortes'='Snipping Tool'; 'Grabadora de sonido'='Sound Recorder'
         'ACTUALIZAR'='REFRESH'; 'COPIAR INFO'='COPY INFO'; 'INICIO'='HOME'; 'Diagnostico'='Diagnostics'; 'DIAGNOSTICO DEL SISTEMA'='SYSTEM DIAGNOSTICS'; 'BIOS Y HARDWARE'='BIOS AND HARDWARE'; 'RENDIMIENTO'='PERFORMANCE'; 'SEGURIDAD DE WINDOWS'='WINDOWS SECURITY'; 'COPIAR INFORMACION DEL SISTEMA'='COPY SYSTEM INFO'; 'PANEL DEL SISTEMA'='SYSTEM DASHBOARD'; 'Privacidad'='Privacy'; 'Desbloat'='Debloat'; 'Servicios'='Services'; 'Informes'='Reports'; 'Info'='Help'
@@ -1279,6 +1279,11 @@ function Set-CWLanguage {
     Set-CWLanguageFlag -Language $Language
     if ($script:CWDiagCachedGroups -and (Get-Command Render-CWDiagnostics -ErrorAction SilentlyContinue)) {
         Render-CWDiagnostics $script:CWDiagCachedGroups
+    }
+    foreach ($tab in @(Get-CWLogicalLanguageChildren $script:MainWindow)) {
+        if ($tab -is [System.Windows.Controls.TabItem] -and $tab.Header -in @('Programas','Programs') -and $tab.ToolTip -is [System.Windows.Controls.ToolTip]) {
+            $tab.ToolTip.Content.Text=if ($script:Language -eq 'en') {'Installed programs'} else {'Programas instalados'}
+        }
     }
     Update-CWProgramsLanguage
     Update-CWClock
@@ -2121,7 +2126,8 @@ function Build-GUI {
             <Button x:Name="BtnImportSettings" Content="IMPORTAR CONFIGURACION JSON" Width="260" Height="38" HorizontalAlignment="Left"/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Programas instalados" Tag="&#xE7B8;">
+        <TabItem Header="Programas" Tag="&#xE7B8;" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="5000">
+          <TabItem.ToolTip><ToolTip Background="#222222" Foreground="#D4AF37" BorderBrush="#D4AF37" BorderThickness="1" Padding="10,6"><TextBlock Text="Programas instalados"/></ToolTip></TabItem.ToolTip>
           <Grid Margin="14">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <StackPanel>
