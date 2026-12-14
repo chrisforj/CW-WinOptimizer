@@ -1,3 +1,7 @@
+## v9.13.10 - Corrección de flecha desplegable
+- Ajusta altura automática de filas, recepción de eventos manejados y actualización del layout al expandir detalles. Desactiva virtualización de filas del gestor para evitar reciclado de estados. Prueba WPF pendiente.
+- Commit: 4eaa734c96e1a0f4504b171d8d4e6c2e2682ce49
+
 ## v9.13.10 - Localizador desplegable por fila
 - Flecha dorada y detalles integrados debajo de cada programa; elimina apertura por doble clic y conserva el panel inferior oculto.
 - Acciones mediante iconos con ayudas bilingües. Validación WPF en Windows pendiente.
