@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Size Detection
+- Antes: controles cuadrados y peso solo del registro. Despues: plantillas redondeadas, resumen, origen y estimacion asincrona limitada de carpetas. Cache persistente y Store pendientes; prueba Windows pendiente.
+- Commit: 6b6d239f9525414b47b96c8eedc73fa7fa296bbe
+
 
 ## v9.13.10 - Correccion de paleta Programas
 - Antes: paleta dependiente del recorrido visual y retorno temprano del tema oscuro. Despues: aplica paleta por nombre al cargar la tabla y restaurar tema oscuro; recursos de seleccion y fondo propios. Pendiente prueba Windows.
