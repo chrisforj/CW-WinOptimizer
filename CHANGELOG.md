@@ -939,6 +939,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:05098adfb333c0cf2a02797e3770ac953ca6310b -->
+### **Document program column alignment fix**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/05098adfb333c0cf2a02797e3770ac953ca6310b)
+
 <!-- commit:d518d2734c18f443beafba66247b2586e67197ff -->
 ### **Document WPF RowHeight startup fix**
 
