@@ -698,6 +698,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:f1ff33a2b37853f6f900a223058dbb96fe6a6d02 -->
+### **Document disk localization and shutdown timer changes**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/f1ff33a2b37853f6f900a223058dbb96fe6a6d02)
+
 <!-- commit:a588ba79b81565e2c38b134a6113933986ca6499 -->
 ### **Document stable Debloat inventory counts**
 
