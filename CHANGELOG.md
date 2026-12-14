@@ -1,3 +1,8 @@
+## v9.13.10 - Smart System Tray 2.1 / Window State Fix (2026-12-14)
+- Conserva el tamaño, la posición y el estado maximizado al seleccionar acciones de la bandeja; al restaurar desde minimizado, recupera el último estado no minimizado.
+- Mantiene acceso desde la barra de tareas, diseño Black & Gold y versión actual. Prueba WPF en Windows pendiente.
+- Commit: c2e3e7251ca71f0a2ca62fa0978d088370bae083
+
 ## v9.13.10 - Smart System Tray 2.0 (2026-12-14)
 - Smart System Tray 2.0: menú WPF Black & Gold con encabezado, LED, iconos, hover y respaldo nativo.
 - Commit: cbf07520ef133aca6a77108a8537f89d2133e98a
