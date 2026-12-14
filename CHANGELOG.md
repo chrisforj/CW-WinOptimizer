@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Encoding Fix
+- Validacion del blob original, decodificacion UTF-8 estricta, analisis de sintaxis sobre texto Unicode y escritura de copia local UTF-8 con BOM para PowerShell 5.1. El archivo publicado no recibe BOM adicional.
+- Commit: c634b6977d6fe25a001a78341bf1708d0cbfccb6. Prueba de reinicio en Windows pendiente.
+
 ## v9.13.10 - Smart Update Engine 2.0
 - Actualizador integrado por commit del script, descarga fijada al commit, comprobacion de hash Git y sintaxis PowerShell, intento de reinicio con consola oculta.
 - Conserva archivos descargados anteriores; no incluye rollback automatico ni respaldo de sesiones iniciadas por iex. Primera consulta de una sesion sin identificador puede ofrecer la misma revision. Pruebas Windows pendientes; sujeto a politica de ejecucion local.
