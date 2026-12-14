@@ -1,4 +1,9 @@
 
+## v9.13.10 - Selector de idioma
+- Clic rapido alterna ES/EN; pulsacion de 500 ms abre selector Auto/ES/EN en login y ventana principal.
+- Conserva guardado de preferencia y estilo existente. Pendiente prueba de eventos WPF en Windows.
+- Commit: bca916ea40ef603909ef2d81893eb758edfab1a2
+
 ## v9.13.10 - Recuperacion de inventario de discos
 - Consulta inicial al cargar ventana y respaldo Win32_DiskDrive si Get-PhysicalDisk falla o no devuelve discos.
 - No inventa valores SMART; registra errores de lectura y traduccion.
