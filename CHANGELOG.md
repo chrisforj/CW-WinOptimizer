@@ -1,3 +1,8 @@
+## v9.13.10 - Windows Language / Startup Compatibility Fix (2026-12-14)
+- Corrige NullArray en Get-CWWindowsLanguage al iniciar en equipos con preferencias regionales nulas o multiples; procesa etiquetas individuales y usa una coincidencia Regex explicita sin depender de $Matches.
+- Conserva idioma manual, fallback en ingles, autenticacion, CAPTCHA y licencias. Prueba interactiva de login en otro equipo Windows pendiente; Beta Setup requiere nueva compilacion; canal estable permanece separado.
+- Commit: 46439407fa28602597f9ee29d8d67b2ff923b962
+
 ## v9.13.10 - Native Engine 3.0 Beta Setup (experimental)
 - Separa identidad, instalacion, accesos directos, mutex y carpetas de datos de la Beta.
 - Bloquea temporalmente el canal de actualizacion estable en Beta; conserva el codigo para un futuro canal independiente.
