@@ -1,4 +1,9 @@
 
+## v9.13.10 - Smart Shutdown
+- Solicita cancelacion asincrona de consultas SMART y diagnostico durante despedida; conserva Dispose final y no cancela instalaciones.
+- Pendiente medir tiempo de cierre en Windows.
+- Commit: 27e5021e9237fcd4554a3de7a631d196d65625aa
+
 ## v9.13.10 - Discos y cierre
 - Estado de inventario vacio bilingue con opcion de reintentar; protege estado dinamico de traduccion general.
 - Detiene temporizadores adicionales antes de despedida; conserva limpieza de recursos.
