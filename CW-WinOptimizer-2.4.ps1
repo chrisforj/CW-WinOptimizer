@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.13.14 | Native Beta Update Channel
+#  Version 9.13.15 | Native Beta Self-Updater
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -70,7 +70,7 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
-$script:Version     = '9.13.14'
+$script:Version     = '9.13.15'
 # Update diagnostics contain only fixed startup phases, not account information.
 function script:Set-CWUpdateStartupPhase([string]$phase) {
     if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
@@ -4406,7 +4406,8 @@ public static class CWNativeNvme {
                 if ([version]$manifest.minHost -gt $script:CWBetaHostVersion) {
                     $setupRequired = $true
                     $headline = if ($en) { 'New Beta Setup required' } else { 'Nuevo Setup Beta requerido' }
-                    $detail = if ($en) { 'This update changes the native executable. Open the verified Beta build page.' } else { 'Esta actualizacion modifica el ejecutable nativo. Abre la pagina de compilaciones Beta verificadas.' }
+                    $headline = if ($en) { 'Native Beta full update' } else { 'Actualizacion completa de Native Beta' }
+                    $detail = if ($en) { 'Download the verified Beta package and replace the native executable and engine. Your settings remain.' } else { 'Descarga el paquete Beta verificado y actualiza el ejecutable y el motor. Se conservan tus preferencias.' }
                 } elseif ($script:CWRunningBlob -eq [string]$manifest.blob -or [version]$manifest.version -lt [version]$script:Version) {
                     $headline = if ($en) { 'You are up to date!' } else { 'Tu programa esta actualizado!' }
                     $detail = if ($en) { 'Latest script commit is running.' } else { 'Estas ejecutando el ultimo commit del programa.' }
@@ -4591,10 +4592,69 @@ function global:Render-CWUpdateChanges {
             $open = $dialog.FindName('OpenRelease')
             $open.Content = if ($en) { 'Update and restart' } else { 'Actualizar y reiniciar' }
             $open.Tag = @{Commit=$commit;Blob=[string]$manifest.blob;Size=[long]$manifest.size;Version=[string]$manifest.version;SetupRequired=$setupRequired;Url=$url}
-            if ($setupRequired) { $open.Content = if ($en) {'Open Beta Setup builds'} else {'Abrir compilaciones Setup Beta'} }
+            if ($setupRequired) { $open.Content = if ($en) {'Update native executable'} else {'Actualizar motor y ejecutable'} }
             $open.Add_Click({
                 param($sender,$e)
-                if ($sender.Tag.SetupRequired) { Start-Process $sender.Tag.Url; return }
+                if ($sender.Tag.SetupRequired) {
+                    $d = [Windows.Window]::GetWindow($sender)
+                    $owner = $d.Owner
+                    $en = $script:Language -eq 'en'
+                    $helper = Join-Path ([IO.Path]::GetDirectoryName($script:CWNativeHostExe)) 'CW-BetaUpdater.exe'
+                    if (-not $owner -or -not (Test-Path -LiteralPath $helper -PathType Leaf)) {
+                        [void][Windows.MessageBox]::Show($(if ($en) {'A verified Beta Setup is required to install the updater.'} else {'Se requiere un Setup Beta verificado para instalar el actualizador.'}),'CW Native Beta','OK','Information')
+                        return
+                    }
+                    $event = $null
+                    try {
+                        $name = 'Local\CWBetaStage-' + [guid]::NewGuid().ToString('N')
+                        $event = [Threading.EventWaitHandle]::new($false,[Threading.EventResetMode]::ManualReset,$name)
+                        $process = Start-Process -FilePath $helper -ArgumentList @('--apply',([string]$PID),$name,([string]$sender.Tag.Blob),([string]$sender.Tag.Version)) -PassThru -ErrorAction Stop
+                        $sender.IsEnabled = $false
+                        $d.FindName('CloseUpdate').IsEnabled = $false
+                        $d.FindName('UpdateX').IsEnabled = $false
+                        $d.FindName('UpdateDetail').Text = if ($en) {'Downloading and verifying full Beta package...'} else {'Descargando y verificando el paquete Beta completo...'}
+                        $progress = $d.FindName('UpdateProgress')
+                        $progress.Visibility = 'Visible'; $progress.IsIndeterminate = $true
+                        $timer = [Windows.Threading.DispatcherTimer]::new()
+                        $timer.Interval = [TimeSpan]::FromMilliseconds(250)
+                        $timer.Tag = @{Event=$event;Process=$process;Dialog=$d;Owner=$owner;Button=$sender;English=$en}
+                        $timer.Add_Tick({
+                            param($tick,$args)
+                            $ctx = $tick.Tag
+                            if (-not $ctx) { $tick.Stop(); return }
+                            try {
+                                if ($ctx.Event.WaitOne(0) -and -not $ctx.Process.HasExited) {
+                                    $tick.Stop()
+                                    $ctx.Owner.Resources['CWRestartApproved'] = $true
+                                    $ctx.Dialog.Resources['CWClosePreviousAfterModal'] = $true
+                                    $ctx.Dialog.Close()
+                                } elseif ($ctx.Process.HasExited) {
+                                    $tick.Stop()
+                                    $ctx.Dialog.FindName('UpdateDetail').Text = if ($ctx.English) {'Full update failed. Current version kept.'} else {'No se pudo actualizar. Se conserva la version actual.'}
+                                    $ctx.Dialog.FindName('UpdateProgress').Visibility = 'Collapsed'
+                                    $ctx.Dialog.FindName('CloseUpdate').IsEnabled = $true
+                                    $ctx.Dialog.FindName('UpdateX').IsEnabled = $true
+                                    $ctx.Button.IsEnabled = $true
+                                }
+                            } catch {
+                                $tick.Stop()
+                                $ctx.Dialog.FindName('CloseUpdate').IsEnabled = $true
+                                $ctx.Dialog.FindName('UpdateX').IsEnabled = $true
+                                $ctx.Button.IsEnabled = $true
+                            } finally {
+                                if (-not $tick.IsEnabled) { $ctx.Event.Dispose(); $ctx.Process.Dispose(); $tick.Tag = $null }
+                            }
+                        })
+                        $timer.Start()
+                    } catch {
+                        if ($event) { $event.Dispose() }
+                        $sender.IsEnabled = $true
+                        $d.FindName('CloseUpdate').IsEnabled = $true
+                        $d.FindName('UpdateX').IsEnabled = $true
+                        $d.FindName('UpdateDetail').Text = if ($en) {'Could not start native updater.'} else {'No se pudo iniciar el actualizador nativo.'}
+                    }
+                    return
+                }
                 if (-not $script:CWNativeHostExe -or -not $script:CWInstalledEngine) { return }
                 $sender.IsEnabled = $false
                 $dialog = [System.Windows.Window]::GetWindow($sender)
@@ -7063,7 +7123,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW Native Beta v9.13.14'
+    $script:CWTray.Text = 'CW Native Beta v9.13.15'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
@@ -7138,7 +7198,7 @@ try {
 </Window.Resources>
 <Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
-<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.14" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.15" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
 <ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
@@ -7363,6 +7423,13 @@ $window.Add_Closing({
     }
 })
 $window.Add_ContentRendered({
+    if ($env:CW_BETA_FULL_READY_EVENT -match '^Local\\CWNativeFullReady-[a-f0-9]{32}$') {
+        try {
+            $fullReady = [Threading.EventWaitHandle]::OpenExisting($env:CW_BETA_FULL_READY_EVENT)
+            try { [void]$fullReady.Set() } finally { $fullReady.Dispose() }
+        } catch {}
+        Remove-Item Env:CW_BETA_FULL_READY_EVENT -ErrorAction SilentlyContinue
+    }
     Set-CWUpdateStartupPhase 'ready'
     if ($env:CW_UPDATE_READY_FILE) {
         try { [IO.File]::WriteAllText($env:CW_UPDATE_READY_FILE, 'ready') } catch { Write-Warning $_.Exception.Message }
