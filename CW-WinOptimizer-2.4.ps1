@@ -33,6 +33,26 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 # -----------------------------------------------------------------------------
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
+function script:Add-CWGoldScrollResources($target) {
+    if (-not ($target -is [Windows.FrameworkElement])) { return }
+    try {
+        if (-not $script:CWGoldScrollDictionary) {
+            [xml]$scrollMarkup = @'
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Style x:Key="CWGoldScrollThumb" TargetType="Thumb"><Setter Property="MinHeight" Value="24"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border x:Name="Glow" Background="#B89A42" CornerRadius="4" Margin="1"><Border.Effect><DropShadowEffect Color="#D4AF37" BlurRadius="5" ShadowDepth="0" Opacity="0.35"/></Border.Effect></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Glow" Property="Background" Value="#F2C94C"/></Trigger><Trigger Property="IsDragging" Value="True"><Setter TargetName="Glow" Property="Background" Value="#FFE08A"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="CWGoldScrollPage" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ScrollBar"><Style.Triggers><Trigger Property="Orientation" Value="Vertical"><Setter Property="Width" Value="10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Border Background="#292929" CornerRadius="5" Margin="1,0"><Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource CWGoldScrollPage}"/></Track.DecreaseRepeatButton><Track.Thumb><Thumb Style="{StaticResource CWGoldScrollThumb}"/></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource CWGoldScrollPage}"/></Track.IncreaseRepeatButton></Track></Border></ControlTemplate></Setter.Value></Setter></Trigger><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Height" Value="10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Border Background="#292929" CornerRadius="5" Margin="0,1"><Track x:Name="PART_Track" Orientation="Horizontal" IsDirectionReversed="False"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageLeftCommand" Style="{StaticResource CWGoldScrollPage}"/></Track.DecreaseRepeatButton><Track.Thumb><Thumb Style="{StaticResource CWGoldScrollThumb}" MinHeight="0" MinWidth="24"/></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageRightCommand" Style="{StaticResource CWGoldScrollPage}"/></Track.IncreaseRepeatButton></Track></Border></ControlTemplate></Setter.Value></Setter></Trigger></Style.Triggers></Style>
+</ResourceDictionary>
+'@
+            $script:CWGoldScrollDictionary = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($scrollMarkup))
+        }
+        if (-not $target.Resources.MergedDictionaries.Contains($script:CWGoldScrollDictionary)) {
+            $target.Resources.MergedDictionaries.Add($script:CWGoldScrollDictionary)
+        }
+    } catch { Write-Warning ('Gold scrollbar resources: ' + $_.Exception.Message) }
+}
+
+
 $ErrorActionPreference = 'Continue'
 $script:Version     = '9.13.10'
 $script:LogBox      = $null
@@ -967,6 +987,7 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
 </StackPanel></Border></Popup>
 '@
     $popup = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($markup))
+    Add-CWGoldScrollResources $popup
     $popup.PlacementTarget = $button
     $popup.Tag = $loginScreen
     $options = $popup.FindName('Options')
@@ -1595,6 +1616,7 @@ function Show-CWApplicationLocator {
     if (-not $row) { return }
     $en=$script:Language -eq 'en'
     $dlg=New-Object System.Windows.Window
+    Add-CWGoldScrollResources $dlg
     $dlg.Owner=$script:MainWindow
     $dlg.Title=if ($en) {'CW TECH | Application locator'} else {'CW TECH | Localizador de aplicaciones'}
     $dlg.Width=560; $dlg.SizeToContent='Height'; $dlg.MaxHeight=[System.Windows.SystemParameters]::WorkArea.Height
@@ -2467,6 +2489,7 @@ function Build-GUI {
 
     $reader = New-Object System.Xml.XmlNodeReader ([xml]$xaml)
     $window = [Windows.Markup.XamlReader]::Load($reader)
+    Add-CWGoldScrollResources $window
     Set-CWStartupStage 50 'Ventana base preparada...' 'Base window ready...'
     if (Test-Path -LiteralPath $script:IconPath) {
         try {
@@ -2498,6 +2521,7 @@ function Build-GUI {
     $script:MainTabsControl = $window.FindName('MainTabs')
     $window.FindName('CWCheckoutButton').Add_Click({
         $d = New-Object Windows.Window
+        Add-CWGoldScrollResources $d
         $d.Title = 'CW TECH - Checkout'
         $d.Width = 480
         $d.SizeToContent = 'Height'
@@ -2549,6 +2573,7 @@ function Build-GUI {
             $sender.SelectedIndex = 0
             $en = $script:Language -eq 'en'
             $dialog = New-Object Windows.Window
+            Add-CWGoldScrollResources $dialog
             $dialog.Owner = $script:MainWindow
             $dialog.Title = 'CW TECH | PRO'
             $dialog.Width = 520
@@ -3713,6 +3738,7 @@ public static class CWNativeNvme {
 </Border>
 '@
             $view = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $toastXaml))
+            Add-CWGoldScrollResources $view
             $view.FindName('ToastTitle').Text = if ($en) { 'New update available!' } else { '¡Nueva actualización disponible!' }
             $view.FindName('ToastDetail').Text = if ($en) { 'New improvements and fixes are ready to install.' } else { 'Hay nuevas mejoras y correcciones listas para instalar.' }
             $view.FindName('ToastOpen').Content = if ($en) { 'View update' } else { 'Ver actualización' }
@@ -3828,6 +3854,7 @@ public static class CWNativeNvme {
 '@
             $reader = New-Object System.Xml.XmlNodeReader $updateXaml
             $dialog = [Windows.Markup.XamlReader]::Load($reader)
+            Add-CWGoldScrollResources $dialog
             $dialog.Owner = $script:MainWindow
             $dialog.MaxHeight = [System.Windows.SystemParameters]::WorkArea.Height
             $changesText = $dialog.FindName('CWChangesText')
@@ -4886,6 +4913,7 @@ public static class CWNativeNvme {
             try { $history = @(Get-Content -LiteralPath $script:ProgramHistoryPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop | ForEach-Object { $_ } | Where-Object { $_.Name -is [string] -and -not [string]::IsNullOrWhiteSpace($_.Name) }) } catch { Write-Log $_.Exception.Message 'Yellow'; return }
         }
         $dialog = New-Object System.Windows.Window
+        Add-CWGoldScrollResources $dialog
         $dialog.Title = if ($english) { 'Uninstall history' } else { 'Historial de desinstalaciones' }
         $dialog.Width = 780; $dialog.Height = 480
         $dialog.Owner = $script:MainWindow
@@ -4987,6 +5015,7 @@ public static class CWNativeNvme {
                         }
                     }
                     $choice = New-Object System.Windows.Window
+                    Add-CWGoldScrollResources $choice
                     $choice.Title = 'Recovery / Recuperacion'
                     $choice.Width = 440; $choice.SizeToContent = 'Height'; $choice.WindowStartupLocation = 'CenterScreen'
                     $choice.Background = '#101722'
@@ -5029,6 +5058,7 @@ public static class CWNativeNvme {
                                             if ($signature.Status -ne 'Valid') {
                                                 $english = $script:Language -eq 'en'
                                                 $warning = New-Object System.Windows.Window
+                                                Add-CWGoldScrollResources $warning
                                                 $warning.Title = if ($english) { 'Installer verification' } else { 'Verificacion del instalador' }
                                                 $warning.Width = 520; $warning.SizeToContent = 'Height'; $warning.WindowStartupLocation = 'CenterScreen'; $warning.Background = '#101722'
                                                 $body = New-Object System.Windows.Controls.StackPanel
@@ -5088,6 +5118,7 @@ public static class CWNativeNvme {
                                             $publisher = $signature.SignerCertificate.Subject
                                             $prompt = "Install / Instalar: $($file.FullName)" + [Environment]::NewLine + "Publisher / Fabricante: $publisher"
                                             $confirm = New-Object System.Windows.Window
+                                            Add-CWGoldScrollResources $confirm
                                             $confirm.Title = 'CW-WinOptimizer'
                                             $confirm.Width = 520; $confirm.SizeToContent = 'Height'; $confirm.WindowStartupLocation = 'CenterScreen'
                                             $confirm.Background = '#101722'
@@ -5335,6 +5366,7 @@ public static class CWNativeNvme {
         if (-not $script:ActivityLastError) { return }
         $en = $script:Language -eq 'en'
         $dialog = New-Object System.Windows.Window
+        Add-CWGoldScrollResources $dialog
         $dialog.Title = if ($en) { 'Error diagnostics' } else { 'Diagnostico de errores' }
         $dialog.Width = 650
         $dialog.Height = 420
@@ -5651,6 +5683,7 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 </Window>
 '@
 $w = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
+Add-CWGoldScrollResources $w
 $w.FindName('CloseLogin').Add_Click({ $w.Close() })
 
 $script:CWLoginWindow = $w
@@ -6039,6 +6072,7 @@ if (-not $script:CWVerifiedPlan) { return }
 '@
 try {
     $cwWelcome = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwWelcomeXaml))
+    Add-CWGoldScrollResources $cwWelcome
     $cwPlanText = $cwWelcome.FindName('WelcomePlan')
     $cwPlanBadge = $cwWelcome.FindName('WelcomePlanBadge')
     $cwPlanText.Text = $script:CWVerifiedPlan
@@ -6121,6 +6155,7 @@ if ($cwAccountButton) {
 </StackPanel></Border></Window>
 '@
         $cwDialog = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwAccountXaml))
+        Add-CWGoldScrollResources $cwDialog
         $cwDialog.Owner = $window
         $cwBrush = [Windows.Media.BrushConverter]::new()
         $cwDialog.FindName('AccountEmail').Text = [string]$script:CWAccountEmail
@@ -6181,6 +6216,7 @@ function script:Show-CWBye {
 </StackPanel></Border></Window>
 '@
                 $cwBye = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($cwByeXaml))
+                Add-CWGoldScrollResources $cwBye
                 $cwBye.Owner = $Owner
                 $cwBye.FindName('ByeStatus').Text = $(if ($script:Language -eq 'en') {'Thank you for using CW TECH'} else {'Gracias por utilizar CW TECH'})
                 $cwBye.FindName('ByeDetail').Text = $Detail
@@ -6300,6 +6336,7 @@ $window.Add_Closing({
 </StackPanel></Border></Window>
 '@
         $exitDialog = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($exitXaml))
+        Add-CWGoldScrollResources $exitDialog
         $exitDialog.Owner = $sender
         $en = $script:Language -eq 'en'
         $exitDialog.FindName('ExitTitle').Text = if ($en) { 'Close CW-WinOptimizer?' } else { 'Cerrar CW-WinOptimizer?' }
