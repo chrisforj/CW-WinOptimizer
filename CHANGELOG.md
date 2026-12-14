@@ -1147,6 +1147,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:9c515f3e43f0d6741d899335efc4dcdcdff39480 -->
+### **Document CW Smart Installer 1.0 (EN)**
+
+- `~ CHANGELOG.en.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/9c515f3e43f0d6741d899335efc4dcdcdff39480)
+
 <!-- commit:e7be2c6e4d2718c5f6e112f747b84b7807b2c422 -->
 ### **Document Smart Performance Monitor 2.0 Real Time (EN)**
 
