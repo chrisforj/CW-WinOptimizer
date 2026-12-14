@@ -1,3 +1,7 @@
+## v9.13.10 - Update Center callback fix (2026-12-14)
+- Sustituye llamadas indirectas a bloques de renderizado por funciones con argumentos explicitos para evitar error del operador & en eventos del actualizador. Prueba Windows pendiente.
+- Commit: 4bbaacfc102ca81bd89f526a940cdefb72ba6fd5
+
 ## v9.13.10 - Global Gold Scrollbars 2.0 (2026-12-14)
 - Extiende recursos Gold LED a 17 puntos de creacion de ventanas y popups personalizados; dialogos nativos de Windows conservan su estilo. Prueba WPF pendiente.
 - Commit: f41094117822311d729a64dc282a9f3222b78d2f
