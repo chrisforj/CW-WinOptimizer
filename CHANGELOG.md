@@ -1,3 +1,7 @@
+## v9.13.10 - Update loop recovery (2026-12-14)
+- Reconoce commit de lanzamiento tras descarga validada como respaldo de la huella; tipifica bytes.
+- Commit: dee379c311c837322781d471a6d6826a40b6e2e9
+
 ## v9.13.10 - Smart System Tray 1.1 (2026-12-14)
 - Conserva acceso desde barra de tareas al minimizar, icono alternativo y restauración con clic.
 - Commit: 4b45fe8eb1aa7457105847bae3a030c19265f6fc
