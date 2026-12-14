@@ -815,6 +815,7 @@ function Get-HardwareTemperatures {
             }
         } catch {}
     }
+    $script:CWTrayThermalCache = [PSCustomObject]@{ Data = [PSCustomObject]$result; ReadAt = [datetime]::UtcNow }
     return [PSCustomObject]$result
 }
 
@@ -5373,7 +5374,16 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
 
     $script:DashboardTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:DashboardTimer.Interval = [TimeSpan]::FromSeconds(2)
-    $script:DashboardTimer.Add_Tick({ if ($script:MainTabsControl.SelectedIndex -eq 0 -and $script:MainWindow.WindowState -ne 'Minimized') { Update-SystemDashboard } })
+    $script:DashboardTimer.Add_Tick({
+        $dashboardActive = $script:MainTabsControl.SelectedIndex -eq 0 -and $script:MainWindow.WindowState -ne 'Minimized'
+        if ($dashboardActive) { Update-SystemDashboard }
+        if ($script:CWTrayThermalEnabled -and (($script:CWTrayPopup -and $script:CWTrayPopup.IsVisible) -or ($script:CWTrayMenu -and $script:CWTrayMenu.Visible))) {
+            try {
+                if (-not $dashboardActive) { [void](Get-HardwareTemperatures) }
+                Update-CWTrayThermalView
+            } catch { Write-Warning ('Tray temperatures: ' + $_.Exception.Message) }
+        }
+    })
     $script:DashboardTimer.Start()
 
     $script:ClockTimer = New-Object System.Windows.Threading.DispatcherTimer
@@ -6270,6 +6280,78 @@ function script:Show-CWBye {
             } catch { Write-Warning ('Farewell: ' + $_.Exception.Message) }
 
 }
+# Smart Tray Temperature 1.0 - optional, per-user, shared sensor readings
+$script:CWTrayThermalEnabled = $false
+$script:CWTrayThermalPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CW-WinOptimizer\tray-temperatures.txt'
+try {
+    if ([IO.File]::Exists($script:CWTrayThermalPath)) {
+        $script:CWTrayThermalEnabled = [IO.File]::ReadAllText($script:CWTrayThermalPath).Trim() -eq '1'
+    }
+} catch { Write-Warning ('Tray temperature preference: ' + $_.Exception.Message) }
+
+function script:Set-CWTrayThermalPreference([bool]$enabled) {
+    $script:CWTrayThermalEnabled = $enabled
+    try {
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:CWTrayThermalPath))
+        [IO.File]::WriteAllText($script:CWTrayThermalPath, $(if ($enabled) {'1'} else {'0'}))
+    } catch { Write-Warning ('Tray temperature preference: ' + $_.Exception.Message) }
+    Update-CWTrayThermalView
+}
+
+function script:Update-CWTrayThermalView {
+    $en = $script:Language -eq 'en'
+    $enabled = $script:CWTrayThermalEnabled
+    $values = @{ CPU = $null; GPU = $null; Disk = $null }
+    if ($enabled -and $script:CWTrayThermalCache -and ([datetime]::UtcNow - $script:CWTrayThermalCache.ReadAt).TotalSeconds -le 6) {
+        $data = $script:CWTrayThermalCache.Data
+        $values.CPU = $data.CPU
+        $values.GPU = $data.GPU
+        $storage = @($data.Sensors | Where-Object { $_.Type -eq 'Storage' -and $_.SensorType -eq 'Temperature' -and $_.Temperature -gt 0 -and $_.Temperature -lt 130 } | Sort-Object Temperature -Descending)
+        if ($storage.Count -gt 0) { $values.Disk = $storage[0].Temperature }
+    }
+    $display = @{}
+    $validCount = 0
+    foreach ($key in @('CPU','GPU','Disk')) {
+        $value = $values[$key]
+        $valid = $null -ne $value -and $value -gt 0 -and $value -lt 130
+        $display[$key] = if ($valid) { ('{0:0}' -f $value) + [char]0x00B0 + 'C' } else { if ($en) {'N/A'} else {'N/D'} }
+        if ($valid) { $validCount++ }
+    }
+    if ($script:CWTrayThermalNativeToggle) {
+        $script:CWTrayThermalNativeToggle.Text = if ($en) {'Show temperatures'} else {'Mostrar temperaturas'}
+        $script:CWTrayThermalNativeToggle.Checked = $enabled
+        $script:CWTrayThermalNativeSummary.Visible = $enabled
+        $script:CWTrayThermalNativeSummary.Text = "CPU: $($display.CPU) | GPU: $($display.GPU) | SSD/HDD: $($display.Disk)"
+    }
+    $popup = $script:CWTrayPopup
+    if (-not $popup) { return }
+    $toggle = $popup.FindName('TrayThermalToggle')
+    if (-not $toggle) { return }
+    $toggle.IsChecked = $enabled
+    $popup.FindName('TrayThermalLabel').Text = if ($en) {'Show temperatures'} else {'Mostrar temperaturas'}
+    $popup.FindName('TrayThermalPanel').Visibility = if ($enabled) {'Visible'} else {'Collapsed'}
+    $popup.FindName('TrayThermalTitle').Text = if ($en) {'THERMAL MONITOR'} else {'MONITOREO TERMICO'}
+    $status = $popup.FindName('TrayThermalStatus')
+    $status.Text = if ($validCount -gt 0) { ([string][char]0x25CF) + ' LIVE' } else { if ($en) {'No data'} else {'Sin datos'} }
+    $status.Foreground = if ($validCount -gt 0) {[Windows.Media.Brushes]::LightGreen} else {[Windows.Media.Brushes]::Gray}
+    foreach ($key in @('CPU','GPU','Disk')) {
+        $control = $popup.FindName(('TrayTemp' + $key))
+        $control.Text = $display[$key]
+        $control.Foreground = if ($null -ne $values[$key] -and $values[$key] -gt 0 -and $values[$key] -lt 130) {[Windows.Media.Brushes]::LightGreen} else {[Windows.Media.Brushes]::Gray}
+    }
+}
+
+function script:Position-CWTrayPopup {
+    $popup = $script:CWTrayPopup
+    if (-not $popup -or -not $script:CWTrayAnchor) { return }
+    $anchor = $script:CWTrayAnchor
+    $root = $popup.FindName('TrayRoot')
+    $root.Measure([Windows.Size]::new($popup.Width,[double]::PositiveInfinity))
+    $height = [Math]::Max(1,$root.DesiredSize.Height)
+    $popup.Left = [Math]::Max($anchor.Min.X,[Math]::Min($anchor.Point.X-140,$anchor.Max.X-$popup.Width))
+    $popup.Top = [Math]::Max($anchor.Min.Y,[Math]::Min($anchor.Point.Y-$height,$anchor.Max.Y-$height))
+}
+
 # Smart System Tray 2.1 - preserve the last non-minimized window state
 $script:CWTrayLastWindowState = if ($window.WindowState -eq [Windows.WindowState]::Maximized) { [Windows.WindowState]::Maximized } else { [Windows.WindowState]::Normal }
 function script:Restore-CWTrayWindow {
@@ -6331,11 +6413,21 @@ try {
         [void]$script:CWTrayMenu.Items.Add($item)
         $script:CWTrayItems += $item
     }
+    $script:CWTrayThermalNativeToggle = [System.Windows.Forms.ToolStripMenuItem]::new('Mostrar temperaturas')
+    $script:CWTrayThermalNativeToggle.CheckOnClick = $false
+    $script:CWTrayThermalNativeToggle.ForeColor = [Drawing.Color]::FromArgb(212,175,55)
+    $script:CWTrayThermalNativeSummary = [System.Windows.Forms.ToolStripMenuItem]::new('CPU: N/D | GPU: N/D | SSD/HDD: N/D')
+    $script:CWTrayThermalNativeSummary.Enabled = $false
+    $script:CWTrayThermalNativeSummary.Visible = $false
+    $script:CWTrayMenu.Items.Insert(1,$script:CWTrayThermalNativeToggle)
+    $script:CWTrayMenu.Items.Insert(2,$script:CWTrayThermalNativeSummary)
+    $script:CWTrayThermalNativeToggle.Add_Click({ Set-CWTrayThermalPreference (-not $script:CWTrayThermalEnabled) })
     $script:CWTrayItems[0].Enabled = $false
     $script:CWTrayItems[5].ForeColor = [Drawing.Color]::Salmon
     $script:CWTrayMenu.Add_Opening({
         $labels = if ($script:Language -eq 'en') { @('CW TECH | Running','Open CW-WinOptimizer','Live monitoring','Check for updates','Settings','Exit completely') } else { @('CW TECH | Ejecutandose','Abrir CW-WinOptimizer','Monitoreo en tiempo real','Buscar actualizaciones','Configuracion','Cerrar completamente') }
         for ($i=0;$i -lt $labels.Count;$i++) { $script:CWTrayItems[$i].Text = $labels[$i] }
+        Update-CWTrayThermalView
     })
     $script:CWTrayItems[1].Add_Click({ Restore-CWTrayWindow })
     $script:CWTrayItems[2].Add_Click({ Restore-CWTrayWindow; $script:MainTabsControl.SelectedIndex = 0 })
@@ -6349,10 +6441,24 @@ try {
 <Window.Resources>
 <Style TargetType="Button"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#EEEEEE"/><Setter Property="Cursor" Value="Hand"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Padding" Value="8,9"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Hover" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Left"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Background" Value="#302719"/><Setter TargetName="Hover" Property="BorderBrush" Value="#806735"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Hover" Property="BorderBrush" Value="#D4AF37"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 </Window.Resources>
-<Border Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
+<Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
 <DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.10" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
+<ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
+<ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+<Border x:Name="ThermalHover" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="8,7">
+<DockPanel LastChildFill="True"><Border x:Name="ThermalTrack" DockPanel.Dock="Right" Width="34" Height="19" CornerRadius="10" Background="#414141" Margin="5,0,0,0" Padding="3"><Ellipse x:Name="ThermalKnob" Width="13" Height="13" Fill="White" HorizontalAlignment="Left"/></Border><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE9CA;" Foreground="#D4AF37" Width="23" VerticalAlignment="Center"/><ContentPresenter VerticalAlignment="Center"/></DockPanel></Border>
+<ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="ThermalTrack" Property="Background" Value="#D4AF37"/><Setter TargetName="ThermalKnob" Property="HorizontalAlignment" Value="Right"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ThermalHover" Property="Background" Value="#302719"/><Setter TargetName="ThermalHover" Property="BorderBrush" Value="#806735"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ThermalHover" Property="BorderBrush" Value="#D4AF37"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></ToggleButton.Template><TextBlock x:Name="TrayThermalLabel" Text="Mostrar temperaturas"/></ToggleButton>
+<StackPanel x:Name="TrayThermalPanel" Visibility="Collapsed" Margin="0,4,0,6">
+<DockPanel Margin="2,0,2,7"><TextBlock x:Name="TrayThermalStatus" DockPanel.Dock="Right" Foreground="#4ADE80" FontSize="10"/><TextBlock x:Name="TrayThermalTitle" Foreground="#D4AF37" FontSize="10" FontWeight="SemiBold"/></DockPanel>
+<UniformGrid Columns="3">
+<Border Background="#222222" BorderBrush="#403722" BorderThickness="1" CornerRadius="6" Padding="3,7" Margin="0,0,3,0"><StackPanel><TextBlock Text="CPU" Foreground="#AAAAAA" FontSize="10" HorizontalAlignment="Center"/><TextBlock x:Name="TrayTempCPU" Text="N/D" Foreground="#4ADE80" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Border>
+<Border Background="#222222" BorderBrush="#403722" BorderThickness="1" CornerRadius="6" Padding="3,7" Margin="2,0"><StackPanel><TextBlock Text="GPU" Foreground="#AAAAAA" FontSize="10" HorizontalAlignment="Center"/><TextBlock x:Name="TrayTempGPU" Text="N/D" Foreground="#4ADE80" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Border>
+<Border Background="#222222" BorderBrush="#403722" BorderThickness="1" CornerRadius="6" Padding="3,7" Margin="3,0,0,0"><StackPanel><TextBlock Text="SSD/HDD" Foreground="#AAAAAA" FontSize="10" HorizontalAlignment="Center" ToolTip="Highest available storage temperature"/><TextBlock x:Name="TrayTempDisk" Text="N/D" Foreground="#4ADE80" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Border>
+</UniformGrid></StackPanel>
+<Border Height="1" Background="#51462B" Margin="0,5"/>
 <Button x:Name="TrayOpen" Tag="1"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A7;" Foreground="#D4AF37" Width="23"/><TextBlock x:Name="TrayOpenText"/></StackPanel></Button>
 <Button x:Name="TrayMonitor" Tag="2"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D9;" Foreground="#D4AF37" Width="23"/><TextBlock x:Name="TrayMonitorText"/></StackPanel></Button>
 <Button x:Name="TrayUpdate" Tag="3"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" Foreground="#D4AF37" Width="23"/><TextBlock x:Name="TrayUpdateText"/></StackPanel></Button>
@@ -6362,6 +6468,11 @@ try {
 </StackPanel></Border></Window>
 '@
         $script:CWTrayPopup = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($trayXaml))
+        $script:CWTrayPopup.FindName('TrayThermalToggle').Add_Click({
+            param($sender,$e)
+            Set-CWTrayThermalPreference ([bool]$sender.IsChecked)
+            Position-CWTrayPopup
+        })
         foreach ($name in @('TrayOpen','TrayMonitor','TrayUpdate','TraySettings','TrayExit')) {
             $script:CWTrayPopup.FindName($name).Add_Click({
                 param($sender,$e)
@@ -6390,10 +6501,9 @@ try {
                 $point = $matrix.Transform([Windows.Point]::new($cursor.X,$cursor.Y))
                 $min = $matrix.Transform([Windows.Point]::new($area.Left,$area.Top))
                 $max = $matrix.Transform([Windows.Point]::new($area.Right,$area.Bottom))
-                $popup.Measure([Windows.Size]::new(280,[double]::PositiveInfinity))
-                $h = [Math]::Max(310,$popup.DesiredSize.Height)
-                $popup.Left = [Math]::Max($min.X,[Math]::Min($point.X-140,$max.X-280))
-                $popup.Top = [Math]::Max($min.Y,[Math]::Min($point.Y-$h,$max.Y-$h))
+                $script:CWTrayAnchor = @{ Point = $point; Min = $min; Max = $max }
+                Update-CWTrayThermalView
+                Position-CWTrayPopup
                 $popup.Show()
                 [void]$popup.Activate()
             } catch {
