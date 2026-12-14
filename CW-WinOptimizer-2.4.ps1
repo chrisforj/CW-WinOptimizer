@@ -3615,6 +3615,8 @@ public static class CWNativeNvme {
         $script:CWUpdateLed = $window.FindName('CWUpdateLed')
         $script:CWUpdateNotified = $null
         $script:CWUpdateJob = $null
+        $script:CWUpdateBaseline = $env:CW_RUNNING_COMMIT
+        $script:CWUpdateNextCheck = [DateTime]::MinValue
         function script:Set-CWUpdateLedState($state) {
             $colors = @{unknown='#888888';checking='#60A5FA';current='#4ADE80';available='#FACC15';error='#F87171'}
             $es = @{unknown='Sin comprobar';checking='Buscando actualizaciones';current='Programa actualizado';available='Nueva actualizacion disponible';error='Error de conexion'}
@@ -3635,15 +3637,27 @@ public static class CWNativeNvme {
             $script:CWUpdateButton.ToolTip = if ($script:Language -eq 'en') { $en[$state] } else { $es[$state] }
         }
         function script:Start-CWAutoUpdateCheck {
-            if ($script:CWUpdateJob) { return }
+            if ($script:CWUpdateJob -or [DateTime]::UtcNow -lt $script:CWUpdateNextCheck) { return }
             Set-CWUpdateLedState 'checking'
             try {
                 $ps = [PowerShell]::Create()
                 [void]$ps.AddScript({
                     $ErrorActionPreference = 'Stop'
                     $h = @{'User-Agent'='CW-WinOptimizer';Accept='application/vnd.github+json'}
-                    $c = @(Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/commits?sha=main&path=CW-WinOptimizer-2.4.ps1&per_page=1' -Headers $h -TimeoutSec 15)
-                    [string]$c[0].sha
+                    try {
+                        $c = @(Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/commits?sha=main&path=CW-WinOptimizer-2.4.ps1&per_page=1' -Headers $h -TimeoutSec 15)
+                        [string]$c[0].sha
+                    } catch {
+                        $response = $_.Exception.Response
+                        if ($response -and [int]$response.StatusCode -in @(403,429)) {
+                            $reset = $response.Headers['X-RateLimit-Reset']
+                            $retry = $response.Headers['Retry-After']
+                            $seconds = 0L
+                            if ([long]::TryParse([string]$reset,[ref]$seconds)) { 'BACKOFF:' + [Math]::Max(60,($seconds - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 5)) }
+                            elseif ([long]::TryParse([string]$retry,[ref]$seconds)) { 'BACKOFF:' + [Math]::Max(60,$seconds) }
+                            else { 'BACKOFF:900' }
+                        } else { throw }
+                    }
                 })
                 $script:CWUpdateJob = @{PS=$ps;Async=$ps.BeginInvoke()}
             } catch { if ($ps) { $ps.Dispose() }; Set-CWUpdateLedState 'error' }
@@ -3656,9 +3670,10 @@ public static class CWNativeNvme {
             try {
                 $result = @($job.PS.EndInvoke($job.Async))
                 $commit = [string]$result[0]
+                if ($commit -match '^BACKOFF:(\d+)$') { $script:CWUpdateNextCheck = [DateTime]::UtcNow.AddSeconds([Math]::Min(86400,[double]$Matches[1])); Set-CWUpdateLedState 'error'; return }
                 if ($job.PS.HadErrors -or $commit -notmatch '^[a-f0-9]{40}$') { throw 'Update check failed' }
-                if (-not $env:CW_RUNNING_COMMIT) { Set-CWUpdateLedState 'unknown' }
-                elseif ($env:CW_RUNNING_COMMIT -eq $commit) { Set-CWUpdateLedState 'current' }
+                if (-not $script:CWUpdateBaseline) { $script:CWUpdateBaseline = $commit; Set-CWUpdateLedState 'unknown' }
+                elseif ($script:CWUpdateBaseline -eq $commit) { Set-CWUpdateLedState 'current' }
                 else {
                     Set-CWUpdateLedState 'available'
                     if ($script:CWUpdateNotified -ne $commit) {
@@ -3715,7 +3730,7 @@ public static class CWNativeNvme {
         $script:CWUpdateNoticeTimer.Interval = [TimeSpan]::FromSeconds(15)
         $script:CWUpdateNoticeTimer.Add_Tick({ $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false } })
         $script:CWUpdateTimer = New-Object Windows.Threading.DispatcherTimer
-        $script:CWUpdateTimer.Interval = [TimeSpan]::FromMinutes(15)
+        $script:CWUpdateTimer.Interval = [TimeSpan]::FromSeconds(30)
         $script:CWUpdateTimer.Add_Tick({ Start-CWAutoUpdateCheck })
         $window.Add_ContentRendered({ if (-not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); $script:CWUpdatePoll.Start(); Start-CWAutoUpdateCheck } })
         $window.Add_Closed({ $script:CWUpdateTimer.Stop(); $script:CWUpdatePoll.Stop(); $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }; if ($script:CWUpdateJob) { $script:CWUpdateJob.PS.Dispose(); $script:CWUpdateJob = $null } })
