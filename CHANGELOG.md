@@ -1,4 +1,8 @@
 
+## v9.13.10 - LED LIVE independiente
+- Punto LED pulsante independiente; texto LIVE y su resplandor permanecen fijos.
+- Commit: 8da374b29468e8930f72812044702d45ec80e846
+
 ## v9.13.10 - LIVE neon fijo
 - Eliminada la animacion del indicador LIVE de discos; resplandor verde fijo.
 - Commit: 4f576f661a8eca05fa253ca019f1d651ce79aca0
