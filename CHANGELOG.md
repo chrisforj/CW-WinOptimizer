@@ -1197,6 +1197,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:9601f1258ae6a4b81b0a2b45ce6939df4799037b -->
+### **Document v9.13.12 Smart Sensor Engine 2.0**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/9601f1258ae6a4b81b0a2b45ce6939df4799037b)
+
 <!-- commit:7d21f0b10326af9a206e88ae75775a0e69af4267 -->
 ### **v9.13.12 – Add driver-optional native thermal providers and separate ACPI zones**
 
