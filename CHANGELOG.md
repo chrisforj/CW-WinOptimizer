@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Changelog Engine 1.0
+- Incorporado panel de novedades en Update Center, lectura de CHANGELOG.md en segundo plano y acceso al historial completo.
+- Interfaz ES/EN; notas conservan idioma original del archivo. Se muestra la primera seccion del historial, no un diferencial entre commits. Pruebas WPF pendientes.
+- Commit: 4eb6874c107a228fc4d0ae8a5614889d78748689
+
 ## v9.13.10 - Smart Update Progress 1.0
 - Descarga y validacion en runspace independiente; porcentaje de bytes descargados y etapas de conexion, descarga, validacion y reinicio mediante DispatcherTimer. Conserva validacion Git y UTF-8.
 - Pruebas de fluidez, cierre y reinicio en Windows pendientes. Descargas rapidas pueden completar entre ticks.
