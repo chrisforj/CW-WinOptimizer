@@ -1638,6 +1638,34 @@ function Show-CWApplicationLocator {
     $scroll.VerticalScrollBarVisibility='Auto'; $scroll.Content=$stack; $dlg.Content=$scroll
     [void]$dlg.ShowDialog()
 }
+function Get-CWAppIcon {
+    param($Row)
+    foreach ($raw in @($Row.DisplayIcon,$Row.Uninstall)) {
+        if (-not $raw) { continue }
+        try {
+            $value=[Environment]::ExpandEnvironmentVariables([string]$raw).Trim()
+            $file=$null
+            if ($value -match '^\s*"([^"]+\.(exe|ico))"' -or $value -match '^\s*([A-Za-z]:\\.*?\.(exe|ico))(?:\s|,|$)') { $file=$Matches[1] }
+            if (-not $file -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+            if ([IO.Path]::GetFileName($file) -match '^(msiexec|rundll32|cmd|powershell|uninstall|unins\d*)\.exe$') { continue }
+            if ([IO.Path]::GetExtension($file) -eq '.ico') {
+                $bitmap=[Windows.Media.Imaging.BitmapImage]::new()
+                $bitmap.BeginInit(); $bitmap.CacheOption='OnLoad'; $bitmap.UriSource=[uri]$file; $bitmap.EndInit(); $bitmap.Freeze()
+                return $bitmap
+            }
+            $icon=[System.Drawing.Icon]::ExtractAssociatedIcon($file)
+            if ($icon) {
+                try {
+                    $bitmap=[Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($icon.Handle,[Windows.Int32Rect]::Empty,[Windows.Media.Imaging.BitmapSizeOptions]::FromWidthAndHeight(32,32))
+                    $bitmap.Freeze()
+                    return $bitmap
+                } finally { $icon.Dispose() }
+            }
+        } catch {}
+    }
+    return $null
+}
+
 function Start-CWSizeScan {
     param($OnlyRow)
 
@@ -2320,7 +2348,7 @@ function Build-GUI {
                       <Button Tag="CWInline:Toggle" Width="22" Height="24" Padding="0" Margin="0,0,4,0" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="#D4AF37" ToolTip="Detalles / Details">
                     <Button.Style><Style TargetType="Button"><Setter Property="Content" Value="&#x25BE;"/><Style.Triggers><DataTrigger Binding="{Binding DetailsVisibility, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="Visible"><Setter Property="Content" Value="&#x25B4;"/></DataTrigger></Style.Triggers></Style></Button.Style>
                   </Button>
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#34465B" CornerRadius="6" Width="32" Height="32" Margin="0,0,8,0"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7B8;" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/><TextBlock Text="{Binding Version}" FontSize="11" Opacity="0.72"/></StackPanel></StackPanel>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#34465B" CornerRadius="6" Width="32" Height="32" Margin="0,0,8,0"><Grid><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7B8;" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/><Image Source="{Binding AppIcon}" Width="28" Height="28" Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding AppIcon}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Image.Style></Image></Grid></Border><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/><TextBlock Text="{Binding Version}" FontSize="11" Opacity="0.72"/></StackPanel></StackPanel>
                     </Grid>
                   </DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -4352,10 +4380,12 @@ public static class CWNativeNvme {
             $dateText = if ([datetime]::TryParseExact([string]$_.InstallDate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$dateValue)) { $dateValue.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture) } else { 'N/D' }
             $description = [string]$_.Comments
             if ([string]::IsNullOrWhiteSpace($description)) { $description = [string]$_.DisplayName }
-            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; DateOrigin=if ($dateValue -eq [datetime]::MinValue) {'No disponible'} else {'Registro'}; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation; DisplayIcon=[string]$_.DisplayIcon}
+            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; DateOrigin=if ($dateValue -eq [datetime]::MinValue) {'No disponible'} else {'Registro'}; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation; DisplayIcon=[string]$_.DisplayIcon; AppIcon=$null}
         } | Sort-Object Name,Version,Publisher -Unique)
         foreach ($row in $script:InstalledPrograms) { if ($script:CWManualPaths.ContainsKey($row.RegistryPath)) { $row.InstallLocation=$script:CWManualPaths[$row.RegistryPath] } }
         $script:ProgramSearch.Text = ''
+        try { Add-Type -AssemblyName System.Drawing -ErrorAction Stop } catch {}
+        foreach ($appRow in $script:InstalledPrograms) { $appRow.AppIcon=Get-CWAppIcon $appRow }
         $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
         $script:ProgramsCount.Text = [string]$script:InstalledPrograms.Count
         Update-CWProgramsLanguage
