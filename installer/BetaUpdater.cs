@@ -216,7 +216,7 @@ internal static class BetaUpdater {
     }
     [STAThread] static int Main(string[] args) {
         bool test=args.Length==1&&args[0]=="--self-test";
-        try { if(test) SelfTest(); else Apply(args); return 0; }
+        try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; if(test) SelfTest(); else Apply(args); return 0; }
         catch(Exception ex) {
             if(!test) { Log(ex.GetType().Name); MessageBox.Show(ex.Message+"\n\nCW Native Beta", "CW Beta Update",MessageBoxButtons.OK,MessageBoxIcon.Error); }
             return 1;
