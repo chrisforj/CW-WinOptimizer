@@ -1,3 +1,7 @@
+## v9.13.10 - Tooltip Gestor de Apps
+- Limita el tooltip bilingue al encabezado lateral, evitando su aparicion en botones interiores. Validacion WPF en Windows pendiente.
+- Commit: 6f3c69893be7eabd9b1711b6fb2fe3afa1166c07
+
 ## v9.13.10 - Gestor de Apps
 - Renombra el menu lateral a Gestor de Apps / App Manager y adapta el tooltip bilingue. Conserva las funciones y el titulo interior existentes. Validacion visual en Windows pendiente.
 - Commit: 7581e395315eedd28e2fed83705adfb67f5f70f4
