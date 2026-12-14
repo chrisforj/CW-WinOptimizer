@@ -1,3 +1,7 @@
+## v9.13.10 - Reparacion de bloque duplicado
+- Elimina cola duplicada despues de ShowDialog; conserva Smart Size y controles redondeados. Validacion Windows pendiente.
+- Commit: 4f1432ad6234895eee2a7041f87c69e7b0b2a6e6
+
 ## v9.13.10 - Correccion de inicio Smart Size
 - Restaura bloque truncado de escaneo y declaracion de paleta; prueba PowerShell/Windows pendiente.
 - Commit: 72385294124e0c9da46b4251422d247a33f4bac6
