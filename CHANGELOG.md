@@ -1,3 +1,7 @@
+## v9.13.10 - Traduccion Smart Size Detection
+- Localiza el titulo del modulo 2.0 en ES/EN mediante la actualizacion de idioma existente. Smart Performance ya dispone de traduccion en codigo. Validacion Windows pendiente.
+- Commit: eaf023981e24b21bc75d946d63b80aefb2101dac
+
 ## v9.13.10 - Smart Size Detection 2.0 (rutas)
 - Amplia deteccion mediante DisplayIcon, desinstalador y rutas AppData de Spotify/CapCut; aumenta limites de escaneo asincrono, evita solapamiento entre rutas estimadas y excluye steamapps/userdata del cliente Steam. Cache persistente pendiente. Validacion Windows pendiente.
 - Commit: 0909988d694fdf412872a2aadb22bfd91f862aae
