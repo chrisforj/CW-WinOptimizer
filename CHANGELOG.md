@@ -1152,6 +1152,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:4226e3c235a7ccd7abf77962e356723296b58189 -->
+### **Document Setup IconFix (EN)**
+
+- `~ CHANGELOG.en.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/4226e3c235a7ccd7abf77962e356723296b58189)
+
 <!-- commit:0824c0d37f70e006d2ee95ab052ba6d6da2bdcad -->
 ### **Verify transparent Explorer and Properties icons in compiled Setup and launcher (v9.13.10)**
 
