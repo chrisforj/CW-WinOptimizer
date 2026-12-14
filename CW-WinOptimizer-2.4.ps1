@@ -2778,6 +2778,7 @@ Get-CWDiagnosticData'
         $script:CWDisksButton.BorderBrush = $brush
         $icon.Foreground = $brush; $label.Foreground = $brush
         $script:CWRefreshPath.Stroke = $brush
+        $script:CWRefreshPath.Data = [Windows.Media.Geometry]::Parse($(if ($State -eq 'busy') {'M 10,3 A 7,7 0 1 1 3.938,13.5'} else {'M 3,10 A 7,7 0 1 1 6,15.745 M 3,4 L 3,10 L 9,10'}))
         $icon.Visibility = if ($State -in @("done","error")) {"Visible"} else {"Collapsed"}
         $script:CWRefreshVector.Visibility = if ($State -in @("done","error")) {"Collapsed"} else {"Visible"}
         $script:CWRefreshVector.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty,$null)
