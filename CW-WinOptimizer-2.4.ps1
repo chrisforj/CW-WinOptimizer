@@ -1970,7 +1970,7 @@ function Build-GUI {
         <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><Border Margin="16" Padding="14" Background="#111111" BorderBrush="#393939" BorderThickness="1" CornerRadius="10"><StackPanel>
             <DockPanel Margin="0,0,0,12">
-              <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><StackPanel Orientation="Horizontal"><TextBlock x:Name="CWRefreshIcon" Text="&#x27F3;" Width="20" FontSize="16" TextAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform></TextBlock><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+              <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="RefreshBorder" CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RefreshBorder" Property="Background" Value="#292315"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal"><TextBlock x:Name="CWRefreshIcon" Text="&#x27F3;" Width="20" FontSize="16" TextAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform></TextBlock><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center"><Ellipse Width="8" Height="8" Fill="#54C98B" Margin="0,0,6,0"><Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers></Ellipse><TextBlock Text="LIVE" Foreground="#54C98B"/></StackPanel>
               <StackPanel><TextBlock x:Name="CWDisksHeading" Text="DISCOS" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/><TextBlock Text="SMART MONITORING" FontSize="10" Foreground="#999999"/></StackPanel>
             </DockPanel>
@@ -2816,6 +2816,7 @@ Get-CWDiagnosticData'
                 if ($null -eq $hours) { try { $counter = Get-CimAssociatedInstance -InputObject $disk -ResultClassName MSFT_StorageReliabilityCounter -ErrorAction Stop | Select-Object -First 1; $hours = $counter.PowerOnHours } catch {} }
                 $temperature = $smart.Temperature
                 $wear = $smart.Wear
+                $healthStatus = [string]$disk.HealthStatus
                 $source = 'Windows'
                 if ([string]$disk.BusType -eq 'NVMe') {
                     try {
@@ -2871,11 +2872,12 @@ public static class CWNativeNvme {
                                 if ($null -ne $json.power_on_time.hours) { $hours = $json.power_on_time.hours; $source = 'SMART' }
                                 if ($json.temperature.current -gt 0 -and $json.temperature.current -lt 130) { $temperature = $json.temperature.current; $source = 'SMART' }
                                 if ($null -ne $json.nvme_smart_health_information_log.percentage_used) { $wear = $json.nvme_smart_health_information_log.percentage_used }
+                                if ($json.smart_status.passed -eq $false) { $healthStatus = "Unhealthy" }
                             }
                         }
                     } catch {}
                 }
-                [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$disk.HealthStatus; Temperature=$temperature; Wear=$wear; Hours=$hours; Source=$source}
+                [pscustomobject]@{Name=$disk.FriendlyName; Media=$disk.MediaType; Bus=$disk.BusType; Size=[math]::Round($disk.Size/1GB,1); Health=$healthStatus; Temperature=$temperature; Wear=$wear; Hours=$hours; Source=$source}
             }
         })
         $script:CWDisksAsync = $script:CWDisksWorker.BeginInvoke()
@@ -2935,130 +2937,68 @@ public static class CWNativeNvme {
                     $view = $script:CWDisksViews[$index]
                 } else { $view = $null }
                 $temp = if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0 -and $disk.Temperature -lt 130) {"$($disk.Temperature) $([char]0x00B0)C"} else {'N/D'}
-                $wear = if ($null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 100) {"$($disk.Wear)%"} else {'N/D'}
+                $hasWear = $null -ne $disk.Wear -and $disk.Wear -ge 0 -and $disk.Wear -le 255
+                $life = if ($hasWear) { [math]::Max(0,100-[double]$disk.Wear) } else { 0 }
+                $wear = if ($hasWear) {"$($disk.Wear)%"} else {'N/D'}
                 $hours = if ($null -ne $disk.Hours -and $disk.Hours -ge 0 -and $disk.Hours -lt 4294967295) {"$($disk.Hours) h"} else {'N/D'}
-                $health = switch ([string]$disk.Health) { 'Healthy' {if ($en) {'Healthy'} else {'Correcto'}} 'Warning' {if ($en) {'Warning'} else {'Advertencia'}} 'Unhealthy' {if ($en) {'Unhealthy'} else {'Deficiente'}} default {'N/D'} }
-                $fields = @(
-                    @{Label=$(if ($en) {'Capacity'} else {'Capacidad'}); Value=([string]$disk.Size + ' GB'); Size=16}
-                    @{Label=$(if ($en) {'Temperature'} else {'Temperatura'}); Value=$temp; Size=26}
-                    @{Label=$(if ($en) {'Health'} else {'Estado'}); Value=$health; Size=16}
-                    @{Label=$(if ($en) {'Power-on hours'} else {'Horas de funcionamiento'}); Value=$hours; Size=16}
-                    @{Label=$(if ($en) {'Reported wear'} else {'Desgaste informado'}); Value=$wear; Size=16}
-                )
-                if ($view) {
-                    for ($j=0; $j -lt $fields.Count; $j++) {
-                        if ($view.Labels[$j].Text -ne $fields[$j].Label) { $view.Labels[$j].Text = $fields[$j].Label }
-                        if ($view.Values[$j].Text -ne $fields[$j].Value) { $view.Values[$j].Text = $fields[$j].Value }
+                $state = if ($disk.Health -eq 'Unhealthy' -or ($hasWear -and $disk.Wear -ge 100)) {'bad'} elseif ($disk.Health -eq 'Warning' -or ($hasWear -and $disk.Wear -ge 80)) {'warning'} elseif ($disk.Health -eq 'Healthy') {'good'} else {'unknown'}
+                $color = switch ($state) { 'good' {'#45CF83'} 'warning' {'#E5C04B'} 'bad' {'#F06464'} default {'#999999'} }
+                $health = switch ($state) { 'good' {if ($en) {'Good health'} else {'Estado bueno'}} 'warning' {if ($en) {'Caution'} else {'Estado de alerta'}} 'bad' {if ($en) {'Bad health'} else {'Estado malo'}} default {if ($en) {'Unknown health'} else {'Estado desconocido'}} }
+                $brush = [Windows.Media.BrushConverter]::new().ConvertFromString($color)
+                if (-not $view) {
+                    $card = New-Object Windows.Controls.Border
+                    $card.CornerRadius = [Windows.CornerRadius]::new(7)
+                    $card.BorderThickness = [Windows.Thickness]::new(1)
+                    $card.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#353535')
+                    $card.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#191919')
+                    $card.Padding = [Windows.Thickness]::new(14)
+                    $card.Margin = [Windows.Thickness]::new(0,0,10,10)
+                    $stack = New-Object Windows.Controls.StackPanel
+                    $parts = @{}
+                    foreach ($key in @('Title','Temp','Health','Life','Meta','Stamp','LiveTitle','LiveBadge')) {
+                        $t = New-Object Windows.Controls.TextBlock
+                        $t.FontFamily = 'Segoe UI'
+                        $t.Tag = 'CWDebloatDynamic'
+                        $t.TextWrapping = 'Wrap'
+                        $t.FontSize = 12
+                        $t.Foreground = [Windows.Media.Brushes]::LightGray
+                        $t.Margin = [Windows.Thickness]::new(0,0,0,5)
+                        $parts[$key] = $t
                     }
-                    $view.Values[2].Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
-                    $view.LiveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
-                    $view.LiveBadge.Text = 'LIVE'
-                    $view.LiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
-                    $view.Meta.Text = "$($disk.Media) / $($disk.Bus) - $($disk.Size) GB | $($disk.Source)"
-                    $view.Stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
-                    $index++
-                    continue
+                    $parts.Title.FontWeight = 'SemiBold'
+                    $parts.Title.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4AF37')
+                    $parts.Temp.FontSize = 24
+                    $parts.Temp.Foreground = [Windows.Media.Brushes]::WhiteSmoke
+                    foreach ($key in @('Title','Temp','Health','Life')) { [void]$stack.Children.Add($parts[$key]) }
+                    $bar = New-Object Windows.Controls.ProgressBar
+                    $bar.Minimum=0; $bar.Maximum=100; $bar.Height=5
+                    $bar.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#303030')
+                    [void]$stack.Children.Add($bar)
+                    $details = New-Object Windows.Controls.Expander
+                    $details.Foreground = [Windows.Media.Brushes]::LightGray
+                    $details.Margin = [Windows.Thickness]::new(0,8,0,0)
+                    $detailStack = New-Object Windows.Controls.StackPanel
+                    [void]$detailStack.Children.Add($parts.Meta)
+                    [void]$detailStack.Children.Add($parts.Stamp)
+                    $details.Content = $detailStack
+                    [void]$stack.Children.Add($details)
+                    $card.Child = $stack
+                    [void]$script:CWDisksCards.Children.Add($card)
+                    $view = @{Title=$parts.Title; Temp=$parts.Temp; Health=$parts.Health; Life=$parts.Life; Meta=$parts.Meta; Stamp=$parts.Stamp; LiveTitle=$parts.LiveTitle; LiveBadge=$parts.LiveBadge; Bar=$bar; Details=$details}
+                    $script:CWDisksViews += $view
                 }
-                $card = New-Object Windows.Controls.Border
-                $card.CornerRadius=[Windows.CornerRadius]::new(12); $card.BorderThickness=[Windows.Thickness]::new(1); $card.BorderBrush=[Windows.Media.Brushes]::Goldenrod; $card.Padding=[Windows.Thickness]::new(14); $card.Margin=[Windows.Thickness]::new(0,0,0,10)
-                $stack = New-Object Windows.Controls.StackPanel
-                $title = New-Object Windows.Controls.TextBlock
-                $title.Text = "$($disk.Name) - $($disk.Media) / $($disk.Bus) - $($disk.Size) GB"
-                $title.FontWeight='Bold'; $title.Foreground=[Windows.Media.Brushes]::Goldenrod
-                $liveHeader = New-Object Windows.Controls.DockPanel
-                $liveHeader.Margin = [Windows.Thickness]::new(0,0,0,12)
-                $liveBadge = New-Object Windows.Controls.TextBlock
-                $liveBadge.Text = 'LIVE'
-                $liveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
-                $liveBadge.FontWeight = 'SemiBold'
-                $glow = New-Object Windows.Media.Effects.DropShadowEffect
-                $glow.Color = [Windows.Media.Color]::FromRgb(57,255,136)
-                $glow.BlurRadius = 16
-                $glow.ShadowDepth = 0
-                $glow.Opacity = 0.9
-                $liveBadge.Effect = $null
-                $liveBadge.Background = [Windows.Media.Brushes]::Transparent
-                
-                $liveBadge.Tag = 'CWDebloatDynamic'
-                $liveGroup = New-Object Windows.Controls.StackPanel
-                $liveGroup.Orientation = 'Horizontal'
-                $liveDot = New-Object Windows.Controls.TextBlock
-                $liveDot.Text = [string][char]0x25CF
-                $liveDot.FontSize = 15
-                $liveDot.VerticalAlignment = 'Center'
-                $glow.BlurRadius = 7
-                $liveDot.Effect = $glow
-                $liveBadge.VerticalAlignment = 'Center'
-                $liveDot.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
-                $liveDot.Margin = [Windows.Thickness]::new(0,0,5,0)
-                $liveDot.Tag = 'CWDebloatDynamic'
-                $dotPulse = New-Object Windows.Media.Animation.DoubleAnimation
-                $dotPulse.From = 0.05
-                $dotPulse.To = 1.0
-                $dotPulse.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(500))
-                $dotPulse.AutoReverse = $true
-                $dotPulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-                $liveDot.BeginAnimation([Windows.UIElement]::OpacityProperty,$dotPulse)
-                [void]$liveGroup.Children.Add($liveDot)
-                [void]$liveGroup.Children.Add($liveBadge)
-                [Windows.Controls.DockPanel]::SetDock($liveGroup,'Right')
-                [void]$liveHeader.Children.Add($liveGroup)
-                $liveTitle = New-Object Windows.Controls.TextBlock
-                $liveTitle.Text = ([string][char]0x25CF) + $(if ($en) {'  REAL-TIME MONITORING'} else {'  MONITOREO EN TIEMPO REAL'})
-                $liveTitle.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
-                $liveTitle.FontWeight = 'SemiBold'
-                $liveTitle.Tag = 'CWDebloatDynamic'
-                [void]$liveHeader.Children.Add($liveTitle)
-                [void]$stack.Children.Add($liveHeader)
-                [void]$stack.Children.Add($title)
-                $title.Text = $disk.Name
-                $title.FontSize = 16
-                $meta = New-Object Windows.Controls.TextBlock
-                $meta.Text = "$($disk.Media) / $($disk.Bus) - $($disk.Size) GB | $($disk.Source)"
-                $meta.Margin = [Windows.Thickness]::new(0,8,0,6)
-                [void]$stack.Children.Add($meta)
-                $grid = New-Object Windows.Controls.Primitives.UniformGrid
-                $grid.Columns = 2
-                $labels = @()
-                $values = @()
-                foreach ($field in $fields) {
-                    $cell = New-Object Windows.Controls.StackPanel
-                    $cell.Margin = [Windows.Thickness]::new(0,6,12,10)
-                    $label = New-Object Windows.Controls.TextBlock
-                    $label.Text = $field.Label
-                    $label.FontSize = 13
-                    $label.Tag = 'CWDebloatDynamic'
-                    $label.TextWrapping = 'Wrap'
-                    $value = New-Object Windows.Controls.TextBlock
-                    $value.Text = $field.Value
-                    $value.FontSize = $field.Size
-                    $value.FontWeight = 'SemiBold'
-                    $value.Tag = 'CWDebloatDynamic'
-                    $value.Margin = [Windows.Thickness]::new(0,5,0,0)
-                    if ($field.Value -eq $health -and $field.Label -in @('Health','Estado')) {
-                        $value.Foreground = switch ([string]$disk.Health) { 'Healthy' {[Windows.Media.Brushes]::SeaGreen} 'Warning' {[Windows.Media.Brushes]::Goldenrod} 'Unhealthy' {[Windows.Media.Brushes]::IndianRed} default {[Windows.Media.Brushes]::Gray} }
-                    }
-                    $labels += $label
-                    $values += $value
-                    [void]$cell.Children.Add($label)
-                    [void]$cell.Children.Add($value)
-                    [void]$grid.Children.Add($cell)
-                }
-                [void]$stack.Children.Add($grid)
-                $stamp = New-Object Windows.Controls.TextBlock
-                $stamp.Tag = 'CWDebloatDynamic'
-                $stamp.Text = $(if ($en) {'Last reading: '} else {('' + [char]0x00DA + 'ltima lectura: ')}) + $script:CWDisksReadAt.ToString('HH:mm:ss')
-                $stamp.Margin = [Windows.Thickness]::new(0,4,0,0)
-                [void]$stack.Children.Add($stamp)
-                $card.MinWidth = 0
-                $card.HorizontalAlignment = 'Stretch'
-                $card.VerticalAlignment = 'Stretch'
-                $card.Margin = [Windows.Thickness]::new(0,0,10,10)
-                $title.TextWrapping = 'Wrap'
-                $meta.TextWrapping = 'Wrap'
-                $card.Child = $stack
-                [void]$script:CWDisksCards.Children.Add($card)
-                $script:CWDisksViews += @{Labels=$labels; Values=$values; Meta=$meta; Stamp=$stamp; LiveTitle=$liveTitle; LiveBadge=$liveBadge}
+                $view.Title.Text = ([string][char]0x25A3) + " " + $disk.Name
+                $view.Temp.Text = $temp
+                $view.Health.Text = ([string][char]0x25CF) + " " + $health
+                $view.Health.Foreground = $brush
+                $view.Life.Text = $(if ($en) {'Remaining life: '} else {'Vida ' + [char]0x00FA + 'til: '}) + $(if ($hasWear) {"$life%"} else {'N/D'})
+                $view.Life.Foreground = $brush
+                $view.Bar.Value = $life
+                $view.Bar.Foreground = $brush
+                $view.Bar.Visibility = if ($hasWear) {'Visible'} else {'Collapsed'}
+                $view.Details.Header = if ($en) {'SMART details'} else {'Detalles SMART'}
+                $view.Meta.Text = "$($disk.Media) / $($disk.Bus) | $($disk.Size) GB | $($disk.Source)" + [Environment]::NewLine + $(if ($en) {"Power-on hours: $hours | Wear: $wear"} else {"Horas: $hours | Desgaste: $wear"})
+                $view.Stamp.Text = $script:CWDisksReadAt.ToString('HH:mm:ss')
                 $index++
             }
             $script:CWDisksStatus.Tag = "CWDebloatDynamic"
