@@ -1167,6 +1167,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:7585d8bd06f72985145080c80d3c5667a462ddc9 -->
+### **Document Windows language startup compatibility fix (v9.13.10)**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/7585d8bd06f72985145080c80d3c5667a462ddc9)
+
 <!-- commit:e5c091d88712e4d7bd6ffa6b197ce87df317cc16 -->
 ### **Document Taskbar Icon Fix (EN)**
 
