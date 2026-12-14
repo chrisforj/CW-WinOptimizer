@@ -743,6 +743,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:462a250d2eed257519b305c5643bf6a5607a1e9e -->
+### **Keep LIVE text opacity steady and pulse only neon glow**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+1 / -1)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/462a250d2eed257519b305c5643bf6a5607a1e9e)
+
 <!-- commit:4207e4e7f72bceb38abf78a1e724026d254e2938 -->
 ### **Document neon LIVE animation**
 
