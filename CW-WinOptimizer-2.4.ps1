@@ -5014,7 +5014,7 @@ if (-not $script:CWVerifiedPlan) { return }
 
 # Welcome transition after successful authentication.
 [xml]$cwWelcomeXaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="700" Height="210" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterScreen" ShowInTaskbar="False" Topmost="True">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="700" SizeToContent="Height" MinHeight="260" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" WindowStartupLocation="CenterScreen" ShowInTaskbar="False" Topmost="True">
   <Border Background="#1B1B1B" BorderBrush="#444444" BorderThickness="1" CornerRadius="14" Padding="22">
     <StackPanel>
       <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#D4AF37" HorizontalAlignment="Center"/>
@@ -5022,8 +5022,8 @@ if (-not $script:CWVerifiedPlan) { return }
       <Border x:Name="WelcomePlanBadge" Background="#292013" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="5" Padding="14,3" HorizontalAlignment="Center"><TextBlock x:Name="WelcomePlan" Foreground="#EFCA70" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center"/></Border>
       <TextBlock Text="Autenticación exitosa" Foreground="#22C55E" HorizontalAlignment="Center" Margin="0,5,0,0"/>
       <TextBlock Text="SMART STARTUP ENGINE" Foreground="#D4AF37" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,4"/>
-      <TextBlock x:Name="WelcomeStage" Text="Iniciando CW-WinOptimizer..." Foreground="#DDDDDD" HorizontalAlignment="Center" Margin="0,5,0,8"/>
-      <ProgressBar x:Name="WelcomeProgress" Height="5" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#353535" BorderThickness="0"/>
+      <TextBlock TextWrapping="Wrap" TextAlignment="Center" x:Name="WelcomeStage" Text="Iniciando CW-WinOptimizer..." Foreground="#DDDDDD" HorizontalAlignment="Center" Margin="0,5,0,8"/>
+      <ProgressBar x:Name="WelcomeProgress" Height="6" Margin="0,4,0,0" Minimum="0" Maximum="100" Foreground="#D4AF37" Background="#353535" BorderThickness="0"/>
     </StackPanel>
   </Border>
 </Window>
