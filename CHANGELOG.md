@@ -738,6 +738,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:1aa17c3ad416d63c7d8bc0d1873b226304edd8fd -->
+### **Document disk card alignment and LIVE glow**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/1aa17c3ad416d63c7d8bc0d1873b226304edd8fd)
+
 <!-- commit:06b70c0f98982deee2f14cab978f9fc289d32f73 -->
 ### **Document disk card rendering fix**
 
