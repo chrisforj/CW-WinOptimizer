@@ -1,4 +1,8 @@
 
+## v9.13.10 - Correccion visual Smart Startup
+- Altura automatica con minimo de 260, texto adaptable y margen de barra de progreso para evitar recortes.
+- Commit: 821e5eadc3a42f52d47a1281bdda3033843dd64f
+
 ## v9.13.10 - Smart Startup Engine
 - Elimina espera artificial de 1700 ms y animacion de progreso fija.
 - Bienvenida Black & Gold con etapas reales de autenticacion, catalogo, interfaz y primer render.
