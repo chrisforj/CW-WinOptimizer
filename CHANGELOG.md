@@ -1185,6 +1185,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:af166d002157be12872492e03a10a636698ed4a9 -->
+### **v9.13.11 – Add consent-based CPU sensor driver setup in app**
+
+- `~ CW-WinOptimizer-2.4.ps1` (+52 / -7)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/af166d002157be12872492e03a10a636698ed4a9)
+
 <!-- commit:e531cfd1d021d1cab07d77df3bf40bdf03ad9b14 -->
 ### **Document CPU sensor compatibility and PawnIO diagnostics**
 
