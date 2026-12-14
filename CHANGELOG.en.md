@@ -1,3 +1,9 @@
+## v9.13.10 - Smart Performance Monitor 2.0 / Real Time (2026-12-14)
+- Adds green CPU and gold RAM charts with up to 60 seconds of real history, adaptive scale and reused WPF shapes.
+- 1000 ms readings and benchmark progress, LIVE indicator and monitoring state; pauses when minimized or leaving Settings, with no additional timer.
+- Preserves Smart Benchmark, baselines and comparison; notes differing sampling intervals for older baselines. Windows WPF and overhead testing pending.
+- Commit: d8ec1bb743a25c766e35843268f93f241e1ee2cf
+
 ## v9.13.10 - Smart Benchmark / Black & Gold Cards (2026-12-14)
 - Redesigns Smart Performance with separate CPU/RAM cards, large readings, average/min/max, rounded buttons and 120-second progress.
 - Persists last result and baseline with date and revision; compares CPU/RAM independently and displays Improved, Worsened, Unchanged or Mixed result. Tolerance: 0.05 CPU percentage points and 2 MB RAM.
