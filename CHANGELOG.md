@@ -792,6 +792,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:021df31918d078f185d35cb8a67fb96a7e8c4708 -->
+### **docs: record v9.13.10 SMART refresh toolbar**
+
+- `~ CHANGELOG.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/021df31918d078f185d35cb8a67fb96a7e8c4708)
+
 <!-- commit:6e0f8f384ede0c32739a4403fb5f3458acd0b894 -->
 ### **Document responsive drive grid**
 
