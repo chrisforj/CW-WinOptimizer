@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Update Engine 2.0
+- Actualizador integrado por commit del script, descarga fijada al commit, comprobacion de hash Git y sintaxis PowerShell, intento de reinicio con consola oculta.
+- Conserva archivos descargados anteriores; no incluye rollback automatico ni respaldo de sesiones iniciadas por iex. Primera consulta de una sesion sin identificador puede ofrecer la misma revision. Pruebas Windows pendientes; sujeto a politica de ejecucion local.
+- Commit: 0167601ab83e3911c0f148b6c13a8ef768082b45
+
 ## v9.13.10 - Smart Responsive Grid 1.0
 - Columnas proporcionales con mínimos, nombre adaptable con tooltip, barra horizontal automática Gold LED y barra vertical conservada.
 - Commit: 7882e30c469a8f88964d5fbf7dcea917c81dd2e7. Validación visual y funcional WPF pendiente.
