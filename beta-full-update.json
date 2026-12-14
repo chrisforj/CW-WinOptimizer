@@ -1,9 +1,9 @@
 {
     "channel":  "native-beta",
-    "commit":  "c4e56afdbca21701009bd0d0dfcd3f4298590f66",
-    "blob":  "16d559f316377ddcacd8df5077ecc30d8a699802",
-    "version":  "9.13.16",
-    "hostVersion":  "9.13.15.0",
-    "sha256":  "1c06bcdf67c44632d2d7fc8d4c1fa065d4a22d1c356a6b99787b284d29044ce4",
-    "size":  503272
+    "commit":  "68c3b1966a24267899079a772389daafe20190ca",
+    "blob":  "e45fd5bf8c5cbff1d4e026fb93a23a108bc12d89",
+    "version":  "9.13.17",
+    "hostVersion":  "9.13.17.0",
+    "sha256":  "cd24a1de1404689816ea2968c212873a912cc01d2b49b2a50cb2c35c5aa8d2c7",
+    "size":  503823
 }
