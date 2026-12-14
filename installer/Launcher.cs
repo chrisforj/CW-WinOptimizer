@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Management.Automation;
 using System.Management.Automation.Host;
 using System.Management.Automation.Runspaces;
@@ -20,8 +21,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("CW Native Engine 3.0 preview")]
 [assembly: AssemblyCompany("CW TECH")]
 [assembly: AssemblyProduct("CW-WinOptimizer")]
-[assembly: AssemblyVersion("9.13.13.0")]
-[assembly: AssemblyFileVersion("9.13.13.0")]
+[assembly: AssemblyVersion("9.13.14.0")]
+[assembly: AssemblyFileVersion("9.13.14.0")]
 
 internal sealed class CWHost : PSHost {
     private readonly Guid id = Guid.NewGuid();
@@ -75,21 +76,78 @@ internal static class Program {
     private static void RejectReparse(string path) {
         if ((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0) throw new InvalidDataException("Unexpected link in engine path.");
     }
+    // Trust only the dedicated HTTPS Beta manifest; never use a caller-supplied URL.
+    private const string BetaManifestUrl = "https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/native-engine-3-preview/beta-update-manifest.json";
+    private static string ManifestField(string json, string name, string pattern, bool quoted) {
+        string token = quoted ? "\"" + "(" + pattern + ")" + "\"" : "(" + pattern + ")";
+        var matches = Regex.Matches(json, "\"" + Regex.Escape(name) + "\"\\s*:\\s*" + token + "(?=\\s*[,}])", RegexOptions.CultureInvariant);
+        if (matches.Count != 1) throw new InvalidDataException("Invalid Beta manifest field: " + name);
+        return matches[0].Groups[1].Value;
+    }
+    private static void VerifyBetaUpdate(string path, string expectedBlob, string commit) {
+        var request = (HttpWebRequest)WebRequest.Create(BetaManifestUrl + "?t=" + DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+        request.AllowAutoRedirect = false;
+        request.Timeout = 15000;
+        request.ReadWriteTimeout = 15000;
+        request.UserAgent = "CW-WinOptimizer-Native-Beta";
+        request.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+        string json;
+        using (var response = (HttpWebResponse)request.GetResponse())
+        using (var stream = response.GetResponseStream())
+        using (var ms = new MemoryStream()) {
+            if (response.StatusCode != HttpStatusCode.OK) throw new InvalidDataException("Beta manifest unavailable.");
+            var buffer = new byte[1024]; int n;
+            while ((n = stream.Read(buffer, 0, buffer.Length)) > 0) {
+                if (ms.Length + n > 8192) throw new InvalidDataException("Beta manifest too large.");
+                ms.Write(buffer, 0, n);
+            }
+            json = new UTF8Encoding(false,true).GetString(ms.ToArray());
+        }
+        if (ManifestField(json,"channel","native-beta",true) != "native-beta" ||
+            ManifestField(json,"commit","[a-f0-9]{40}",true) != commit ||
+            ManifestField(json,"blob","[a-f0-9]{40}",true) != expectedBlob)
+            throw new InvalidDataException("Beta update does not match the published manifest.");
+        var minHost = new Version(ManifestField(json,"minHost",@"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+",true));
+        if (Assembly.GetExecutingAssembly().GetName().Version.CompareTo(minHost) < 0)
+            throw new InvalidDataException("This Beta update requires a newer verified Setup.");
+        long size = long.Parse(ManifestField(json,"size","[0-9]{1,8}",false),CultureInfo.InvariantCulture);
+        if(size <= 0 || size > 16777216 || new FileInfo(path).Length > size + 3) throw new InvalidDataException("Invalid Beta payload size.");
+        byte[] bytes = File.ReadAllBytes(path);
+        int skip = bytes.Length >= 3 && bytes[0] == 239 && bytes[1] == 187 && bytes[2] == 191 ? 3 : 0;
+        if (bytes.Length - skip != size || BlobHash(bytes) != expectedBlob) throw new InvalidDataException("Native Beta update integrity mismatch.");
+        string source = new UTF8Encoding(false,true).GetString(bytes,skip,bytes.Length-skip);
+        if (!Regex.IsMatch(source,@"(?m)^\s*\$script:CWNativeBeta\s*=\s*\$true\s*$"))
+            throw new InvalidDataException("Non-Beta payload rejected.");
+        string version = ManifestField(json,"version",@"[0-9]+\.[0-9]+\.[0-9]+",true);
+        var versionMatch = Regex.Match(source,@"(?m)^\s*\$script:Version\s*=\s*'([0-9.]+)'\s*$");
+        if (!versionMatch.Success || versionMatch.Groups[1].Value != version)
+            throw new InvalidDataException("Beta payload version mismatch.");
+    }
     private static string ResolveEngine(string[] args) {
         string root=Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
         if(!String.Equals(root,InstalledRoot,StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Install CW-WinOptimizer in its protected Program Files directory first.");
         string engineDir=Path.Combine(root,"engine");
         RejectReparse(root); RejectReparse(engineDir);
         string path=Path.Combine(engineDir,"CW-WinOptimizer-2.4.ps1");
-        if(args.Length!=0) throw new InvalidOperationException("Beta updates require a new verified Beta Setup until a separate update channel is available.");
         if(args.Length==0) {
             foreach(string key in new[]{"CW_RUNNING_COMMIT","CW_PENDING_UPDATE_COMMIT","CW_UPDATE_READY_FILE","CW_UPDATE_READY_EVENT"}) Environment.SetEnvironmentVariable(key,null);
         } else {
-            if(args.Length!=3 || args[0]!="--update" || !Regex.IsMatch(args[1],@"\Acw-update-[a-f0-9]{32}\.ps1\z") || !Regex.IsMatch(args[2],@"\A[a-f0-9]{40}\z"))
-                throw new ArgumentException("Invalid update arguments.");
-            path=Path.Combine(engineDir,args[1]);
-            RejectReparse(path);
-            if(!String.Equals(BlobHash(File.ReadAllBytes(path)),args[2],StringComparison.Ordinal)) throw new InvalidDataException("Native update integrity mismatch.");
+            if(args.Length!=4 || args[0]!="--update" || !Regex.IsMatch(args[1],@"\Acw-update-[a-f0-9]{32}\.ps1\z") || !Regex.IsMatch(args[2],@"\A[a-f0-9]{40}\z") || !Regex.IsMatch(args[3],@"\A[a-f0-9]{40}\z"))
+                throw new ArgumentException("Invalid Beta update arguments.");
+            string readyFile = Environment.GetEnvironmentVariable("CW_UPDATE_READY_FILE") ?? "";
+            string readyEvent = Environment.GetEnvironmentVariable("CW_UPDATE_READY_EVENT") ?? "";
+            if (String.IsNullOrEmpty(readyFile) || !String.Equals(Path.GetDirectoryName(Path.GetFullPath(readyFile)), engineDir, StringComparison.OrdinalIgnoreCase) ||
+                !Regex.IsMatch(Path.GetFileName(readyFile),@"\ACWUpdateReady-[a-f0-9]{32}\.ready\z") ||
+                !Regex.IsMatch(readyEvent,@"\ALocal\\CWUpdateReady-[a-f0-9]{32}\z") ||
+                Environment.GetEnvironmentVariable("CW_PENDING_UPDATE_COMMIT") != args[3] ||
+                Environment.GetEnvironmentVariable("CW_RUNNING_COMMIT") != args[3])
+                throw new InvalidDataException("Invalid Beta restart context.");
+            if (File.Exists(readyFile) || File.Exists(readyFile + ".stage")) throw new InvalidDataException("Stale Beta restart context.");
+            using (var ready = EventWaitHandle.OpenExisting(readyEvent)) {
+                path=Path.Combine(engineDir,args[1]);
+                RejectReparse(path);
+                VerifyBetaUpdate(path,args[2],args[3]);
+            }
         }
         RejectReparse(path);
         return path;
