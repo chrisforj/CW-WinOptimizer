@@ -1,3 +1,8 @@
+## v9.13.10 - Taskbar Icon Fix (2026-12-14)
+- Recurso ICO transparente con nombre independiente, utilizado por accesos directos y ventana instalada; asignacion nativa de iconos grande y pequeno.
+- Corrige error de compilacion C# de Icon Clarity. Requiere nuevo Setup; comprobacion visual en escritorio pendiente.
+- Commit: 75b90a2b34a02029872274ae1e081e9c0381e149
+
 ## v9.13.10 - Identidad visual de ventana (2026-12-14)
 - Instala y utiliza el ICO transparente multirresolucion para login, ventana principal y barra de tareas en lugar del recurso antiguo de ProgramData.
 - Simplifica titulo a CW-WinOptimizer | FREE o PRO. Requiere nuevo Setup para recibir el ICO; portable conserva el icono previo. Prueba visual de escritorio pendiente.
