@@ -1,4 +1,9 @@
 
+## v9.13.10 - LIVE neon pulsante
+- Animacion de opacidad del indicador LIVE completo con resplandor verde neon, ciclo de 1.3 segundos.
+- Pendiente prueba visual Windows; no modifica lectura SMART.
+- Commit: 91a4cd3933de9eb1a43d2ef738968963509d1f7b
+
 ## v9.13.10 - Discos LED LIVE
 - Tarjetas alineadas a izquierda, ancho 460 y resplandor verde pulsante en LIVE individual.
 - Pendiente prueba visual Windows.
