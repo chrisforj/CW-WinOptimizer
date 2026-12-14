@@ -3654,8 +3654,8 @@ public static class CWNativeNvme {
                     $ErrorActionPreference = 'Stop'
                     $h = @{'User-Agent'='CW-WinOptimizer';Accept='application/vnd.github+json'}
                     try {
-                        $c = @(Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/commits?sha=main&path=CW-WinOptimizer-2.4.ps1&per_page=1' -Headers $h -TimeoutSec 15)
-                        [string]$c[0].sha
+                        $m = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/update-manifest.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Headers @{'Cache-Control'='no-cache'} -TimeoutSec 15
+                        [string]$m.commit
                     } catch {
                         $response = $_.Exception.Response
                         if ($response -and [int]$response.StatusCode -in @(403,429)) {
@@ -3753,8 +3753,9 @@ public static class CWNativeNvme {
             $commit = $null
             try {
                 $headers = @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'}
-                $commits = @(Invoke-RestMethod -Uri 'https://api.github.com/repos/chrisforj/CW-WinOptimizer/commits?sha=main&path=CW-WinOptimizer-2.4.ps1&per_page=1' -Headers $headers -TimeoutSec 15 -ErrorAction Stop)
-                $commit = [string]$commits[0].sha
+                $manifest = Invoke-RestMethod -Uri ('https://raw.githubusercontent.com/chrisforj/CW-WinOptimizer/main/update-manifest.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -Headers @{'Cache-Control'='no-cache'} -TimeoutSec 15 -ErrorAction Stop
+                $commit = [string]$manifest.commit
+                if ([string]$manifest.blob -notmatch '^[a-f0-9]{40}$' -or [long]$manifest.size -le 0) { throw 'Invalid update manifest' }
                 if ($commit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit' }
                 $remote = $commit.Substring(0,12)
                 $headline = if ($en) { 'Update available' } else { 'Actualizacion disponible' }
@@ -3768,7 +3769,7 @@ public static class CWNativeNvme {
                 }
             } catch {
                 $headline = if ($en) { 'Unable to check updates' } else { 'No se pudo consultar GitHub' }
-                $detail = $_.Exception.Message
+                $detail = if ($en) { 'Update service temporarily unavailable. Please retry later.' } else { 'Servicio de actualizaciones temporalmente no disponible. Intenta más tarde.' }
                 $offer = $false
             }
             if ($offer) { Set-CWUpdateLedState 'available' } elseif ($commit) { Set-CWUpdateLedState 'current' } else { Set-CWUpdateLedState 'error' }
@@ -3781,7 +3782,7 @@ public static class CWNativeNvme {
     <StackPanel>
       <DockPanel x:Name="UpdateHeader" LastChildFill="True">
         <Button x:Name="UpdateX" DockPanel.Dock="Right" Content="&#x2715;" Background="#151515" Foreground="#AAAAAA" BorderBrush="Transparent" Padding="8,4"/>
-        <StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="19"/><TextBlock Text="SMART UPDATE ENGINE 2.0" Foreground="#AAAAAA" FontSize="11"/></StackPanel>
+        <StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="19"/><TextBlock Text="SMART UPDATE ENGINE 3.0" Foreground="#AAAAAA" FontSize="11"/></StackPanel>
       </DockPanel>
       <Separator Background="#453B23" Margin="0,14,0,18"/>
       <Border x:Name="UpdateIconBorder" Width="76" Height="76" CornerRadius="38" Background="#24271F" BorderBrush="#80651D" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,14"><TextBlock x:Name="UpdateIcon" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
@@ -3929,7 +3930,7 @@ public static class CWNativeNvme {
             $dialog.FindName('LatestLabel').Text = if ($en) { "Latest commit: $remote" } else { "Ultimo commit: $remote" }
             $open = $dialog.FindName('OpenRelease')
             $open.Content = if ($en) { 'Update and restart' } else { 'Actualizar y reiniciar' }
-            $open.Tag = $commit
+            $open.Tag = @{Commit=$commit;Blob=[string]$manifest.blob;Size=[long]$manifest.size}
             $open.Add_Click({
                 param($sender,$e)
                 $sender.IsEnabled = $false
@@ -3941,7 +3942,9 @@ public static class CWNativeNvme {
                 $dialog.FindName('UpdateIcon').Text = [string][char]0x21BB
                 $dialog.FindName('CloseUpdate').IsEnabled = $false
                 $dialog.FindName('UpdateX').IsEnabled = $false
-                $targetCommit = [string]$sender.Tag
+                $targetCommit = [string]$sender.Tag.Commit
+                $targetBlob = [string]$sender.Tag.Blob
+                $targetSize = [long]$sender.Tag.Size
                 $progress = $dialog.FindName('UpdateProgress')
                 $progress.IsIndeterminate = $false
                 $progress.Maximum = 100
@@ -3949,11 +3952,12 @@ public static class CWNativeNvme {
                 $shared = [hashtable]::Synchronized(@{Percent=0;Stage='connect';File=$null})
                 $worker = [PowerShell]::Create()
                 [void]$worker.AddScript({
-                    param($targetCommit,$configDir,$shared)
+                    param($targetCommit,$configDir,$shared,$targetBlob,$targetSize)
                     $ErrorActionPreference = 'Stop'
                     if ($targetCommit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit' }
                     $headers = @{'User-Agent'='CW-WinOptimizer'; 'Accept'='application/vnd.github+json'}
-                    $meta = Invoke-RestMethod -Uri ("https://api.github.com/repos/chrisforj/CW-WinOptimizer/contents/CW-WinOptimizer-2.4.ps1?ref=" + $targetCommit) -Headers $headers -TimeoutSec 20
+                    $meta = @{sha=$targetBlob;size=$targetSize}
+                    if ($targetBlob -notmatch '^[a-f0-9]{40}$' -or $targetSize -le 0) { throw 'Invalid update metadata' }
                     $dir = Join-Path $configDir 'Updates'
                     [void](New-Item -ItemType Directory -Path $dir -Force)
                     $tempFile = Join-Path $dir ([guid]::NewGuid().ToString() + '.ps1')
@@ -3993,7 +3997,7 @@ public static class CWNativeNvme {
 
                     $shared.File = $tempFile
                     $shared.Stage = 'ready'
-                }).AddArgument($targetCommit).AddArgument($script:ConfigDir).AddArgument($shared)
+                }).AddArgument($targetCommit).AddArgument($script:ConfigDir).AddArgument($shared).AddArgument($targetBlob).AddArgument($targetSize)
                 $async = $worker.BeginInvoke()
                 $timer = New-Object Windows.Threading.DispatcherTimer
                 $timer.Interval = [TimeSpan]::FromMilliseconds(100)
