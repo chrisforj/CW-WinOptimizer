@@ -38,12 +38,12 @@ english.LaunchApp=Launch CW-WinOptimizer
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 [Files]
 Source: "build\CW-WinOptimizer.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "build\CW-WinOptimizer.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "build\CW-WinOptimizer.ico"; DestDir: "{app}"; DestName: "CW-WinOptimizer-Taskbar.ico"; Flags: ignoreversion
 Source: "build\CW-WinOptimizer-2.4.ps1"; DestDir: "{app}\engine"; Flags: ignoreversion
 [Icons]
-Name: "{group}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer.exe"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
+Name: "{group}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer-Taskbar.ico"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
 Name: "{group}\{cm:UninstallProgram,CW-WinOptimizer}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; Tasks: desktopicon; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer.exe"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
+Name: "{autodesktop}\CW-WinOptimizer"; Filename: "{app}\CW-WinOptimizer.exe"; Tasks: desktopicon; WorkingDir: "{app}"; IconFilename: "{app}\CW-WinOptimizer-Taskbar.ico"; IconIndex: 0; AppUserModelID: "CWTech.CWWinOptimizer"
 [Run]
 Filename: "{app}\CW-WinOptimizer.exe"; Description: "{cm:LaunchApp}"; Flags: postinstall nowait shellexec runasoriginaluser skipifsilent
 [UninstallDelete]

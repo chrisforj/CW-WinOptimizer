@@ -25,7 +25,7 @@ jobs:
           $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Install failed: $($p.ExitCode)" }
           $root = Join-Path $env:ProgramFiles 'CW-WinOptimizer'
-          foreach ($relative in @('CW-WinOptimizer.exe','CW-WinOptimizer.ico','engine\CW-WinOptimizer-2.4.ps1','unins000.exe')) {
+          foreach ($relative in @('CW-WinOptimizer.exe','CW-WinOptimizer-Taskbar.ico','engine\CW-WinOptimizer-2.4.ps1','unins000.exe')) {
             if (-not (Test-Path -LiteralPath (Join-Path $root $relative))) { throw "Missing installed file: $relative" }
           }
           $p = Start-Process -FilePath (Join-Path $root 'unins000.exe') -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru

@@ -637,10 +637,14 @@ function Invoke-UninstallAllBloat {
 
 # Icono CW original embebido desde el logo proporcionado por el usuario.
 $script:IconPath = Join-Path $script:ConfigDir 'CW-WinOptimizer.ico'
-# The installed Setup ships the validated transparent icon separately from the legacy cache.
+$script:CWTaskbarIconPath = $null
+# Use a distinct protected resource name; older installers may have cached the old ICO.
 if ($script:CWInstalledEngine) {
-    $installedIcon = Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($script:CWInstalledEngine))) 'CW-WinOptimizer.ico'
-    if ([IO.File]::Exists($installedIcon)) { $script:IconPath = $installedIcon }
+    $installedIcon = Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($script:CWInstalledEngine))) 'CW-WinOptimizer-Taskbar.ico'
+    if ([IO.File]::Exists($installedIcon)) {
+        $script:IconPath = $installedIcon
+        $script:CWTaskbarIconPath = $installedIcon
+    }
 }
 $script:LogoPath = Join-Path $script:ConfigDir 'CW-WinOptimizer-logo.png'
 try {
@@ -666,6 +670,54 @@ function script:Get-CWWindowIcon {
     $frame = $decoder.Frames | Sort-Object { [Math]::Abs($_.PixelWidth - 32) } | Select-Object -First 1
     if ($frame.CanFreeze) { $frame.Freeze() }
     return $frame
+}
+
+function script:Set-CWNativeWindowIcon([Windows.Window]$target) {
+    if (-not $target -or -not $script:CWTaskbarIconPath) { return }
+    try {
+        if (-not ('CWWindowIconNative' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class CWWindowIconNative {
+    [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+    private static extern IntPtr LoadImage(IntPtr instance,string name,uint type,int cx,int cy,uint flags);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+    private static extern IntPtr SendMessage(IntPtr hwnd,uint msg,IntPtr wParam,IntPtr lParam);
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr handle);
+    public static IntPtr[] Apply(IntPtr hwnd,string path) {
+        IntPtr big=LoadImage(IntPtr.Zero,path,1,GetSystemMetrics(11),GetSystemMetrics(12),0x10);
+        IntPtr small=LoadImage(IntPtr.Zero,path,1,GetSystemMetrics(49),GetSystemMetrics(50),0x10);
+        if(big==IntPtr.Zero || small==IntPtr.Zero) {
+            if(big!=IntPtr.Zero) DestroyIcon(big);
+            if(small!=IntPtr.Zero) DestroyIcon(small);
+            throw new System.ComponentModel.Win32Exception();
+        }
+        SendMessage(hwnd,0x80,new IntPtr(1),big);
+        SendMessage(hwnd,0x80,IntPtr.Zero,small);
+        return new[]{big,small};
+    }
+}
+'@ -ErrorAction Stop
+        }
+        $target.Add_SourceInitialized({
+            param($sender,$e)
+            try {
+                $hwnd = ([Windows.Interop.WindowInteropHelper]::new($sender)).Handle
+                if ($hwnd -ne [IntPtr]::Zero) {
+                    $sender.Resources['CWNativeIcons'] = [CWWindowIconNative]::Apply($hwnd,$script:CWTaskbarIconPath)
+                }
+            } catch { Write-Warning ('CW window native icon: ' + $_.Exception.Message) }
+        })
+        $target.Add_Closed({
+            param($sender,$e)
+            foreach ($handle in @($sender.Resources['CWNativeIcons'])) {
+                if ($handle -and $handle -ne [IntPtr]::Zero) { [void][CWWindowIconNative]::DestroyIcon($handle) }
+            }
+            $sender.Resources.Remove('CWNativeIcons')
+        })
+    } catch { Write-Warning ('CW taskbar icon: ' + $_.Exception.Message) }
 }
 
 # -----------------------------------------------------------------------------
@@ -2630,6 +2682,7 @@ function Build-GUI {
     if (Test-Path -LiteralPath $script:IconPath) {
         try {
             $window.Icon = Get-CWWindowIcon
+            Set-CWNativeWindowIcon $window
         } catch { Write-Log "No se pudo cargar el icono: $($_.Exception.Message)" 'Yellow' }
     }
     if (Test-Path -LiteralPath $script:LogoPath) {
@@ -6134,7 +6187,7 @@ $script:PublicKey = 'sb_publishable_Hg4IgBpBgVnTdhVENFg_lQ_A6tZ10O9'
 $w = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 Add-CWGoldScrollResources $w
 if (Test-Path -LiteralPath $script:IconPath) {
-    try { $w.Icon = Get-CWWindowIcon } catch { Write-Warning ('Login icon: ' + $_.Exception.Message) }
+    try { $w.Icon = Get-CWWindowIcon; Set-CWNativeWindowIcon $w } catch { Write-Warning ('Login icon: ' + $_.Exception.Message) }
 }
 $w.FindName('CloseLogin').Add_Click({ $w.Close() })
 

@@ -25,3 +25,6 @@ El Setup instala el ICO transparente en Program Files. El motor instalado usa es
 
 ## Icon clarity
 El icono se limpia desde el original de mayor resolucion y se escala proporcionalmente con interpolacion bicubica para cada tamano. Se conservan tonos dorados oscuros y se evita blanquear los trazos. Se generan vistas de control sobre fondos claros y oscuros en build/icon-preview.
+
+## Taskbar icon fix
+El Setup instala CW-WinOptimizer-Taskbar.ico, un recurso con nombre nuevo para evitar la cache antigua. Los accesos directos y la ventana usan este mismo ICO; el motor asigna los iconos nativos grande y pequeno (WM_SETICON) al inicializar el HWND y libera los handles al cerrar. Corrige tambien la compilacion C# de Icon Clarity. Es necesario ejecutar el nuevo Setup y volver a anclar el acceso directo si Windows conserva el anterior.

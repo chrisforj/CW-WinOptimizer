@@ -73,9 +73,9 @@ public static class CWInstallerIcon {
             if(alpha<3) { result.SetPixel(x,y,Color.FromArgb(0,0,0,0)); continue; }
             // Retain a rich gold tonal range, including darker bronze strokes.
             // Avoid unpremultiplying toward white, which washed out the lettering.
-            int red=Math.Min(235,Math.Max(106,p.R));
-            int green=Math.Min(185,Math.Max(66,p.G));
-            int blue=Math.Min(75,Math.Max(12,p.B));
+            int red=Math.Min(235,Math.Max(106,(int)p.R));
+            int green=Math.Min(185,Math.Max(66,(int)p.G));
+            int blue=Math.Min(75,Math.Max(12,(int)p.B));
             result.SetPixel(x,y,Color.FromArgb(alpha,red,green,blue));
         }
         return result;
