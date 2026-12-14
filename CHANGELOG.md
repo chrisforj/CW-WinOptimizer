@@ -1,4 +1,10 @@
 ## v9.13.10 - Localizador manual de aplicaciones
+
+## v9.13.10 — Localizador de aplicaciones (2026-12-14)
+- Panel permanente debajo de la lista de Gestor de Apps, con estado de selección y botones habilitados según disponibilidad.
+- Incorporado botón para copiar la ubicación y textos ES/EN.
+- Commit de implementación: dbddeb0aac445376f3b2b8668e6ce4ecd791c85c.
+
 - Panel contextual inferior al seleccionar una aplicacion, selector de carpeta, apertura, recalculo asincrono y guardado local de rutas por clave de registro. Traduccion ES/EN. Sin animacion; validacion Windows pendiente.
 - Commit: ea36bb36732b0c58f89048fc7ae903b6b3662893
 
