@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -58,65 +59,102 @@ public static class CWInstallerIcon {
             if(small[0]!=IntPtr.Zero && small[0]!=large[0]) DestroyIcon(small[0]);
         }
     }
-    public static void ConvertIcon(byte[] original, string output) {
-        var frames = new List<byte[]>();
-        var dimensions = new List<int>();
-        using (var input = new BinaryReader(new MemoryStream(original))) {
-            if (input.ReadUInt16() != 0 || input.ReadUInt16() != 1) throw new InvalidDataException("Not an ICO");
-            int count = input.ReadUInt16();
-            for (int i = 0; i < count; i++) {
-                input.BaseStream.Position = 6 + 16*i;
-                int width = input.ReadByte(); if (width == 0) width = 256;
-                int height = input.ReadByte(); if (height == 0) height = 256;
+    // Make one clean master, then resample it. Do not independently threshold
+    // tiny icons: that erodes the letter strokes and circle at 16-32 pixels.
+    private static Bitmap CleanMaster(Bitmap source) {
+        var result=new Bitmap(source.Width,source.Height,PixelFormat.Format32bppArgb);
+        for(int y=0;y<source.Height;y++) for(int x=0;x<source.Width;x++) {
+            Color p=source.GetPixel(x,y);
+            int chroma=Math.Max(0,p.R-p.B);
+            double coverage=Math.Max(0.0,Math.Min(1.0,(chroma-5.0)/35.0));
+            double brightness=Math.Max(0.0,Math.Min(1.0,(p.R-12.0)/35.0));
+            double matte=Math.Min(coverage,brightness);
+            int alpha=(int)Math.Round(p.A*matte);
+            if(alpha<3) { result.SetPixel(x,y,Color.FromArgb(0,0,0,0)); continue; }
+            // Retain a rich gold tonal range, including darker bronze strokes.
+            // Avoid unpremultiplying toward white, which washed out the lettering.
+            int red=Math.Min(235,Math.Max(106,p.R));
+            int green=Math.Min(185,Math.Max(66,p.G));
+            int blue=Math.Min(75,Math.Max(12,p.B));
+            result.SetPixel(x,y,Color.FromArgb(alpha,red,green,blue));
+        }
+        return result;
+    }
+    private static Bitmap ResizeMaster(Bitmap master,int size) {
+        var result=new Bitmap(size,size,PixelFormat.Format32bppArgb);
+        using(var g=Graphics.FromImage(result)) {
+            g.Clear(Color.Transparent);
+            g.CompositingMode=CompositingMode.SourceCopy;
+            g.CompositingQuality=CompositingQuality.HighQuality;
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+            using(var attrs=new ImageAttributes()) {
+                attrs.SetWrapMode(WrapMode.TileFlipXY);
+                g.DrawImage(master,new Rectangle(0,0,size,size),0,0,master.Width,master.Height,GraphicsUnit.Pixel,attrs);
+            }
+        }
+        return result;
+    }
+    public static void ConvertIcon(byte[] original,string output) {
+        var frames=new List<byte[]>();
+        var dimensions=new List<int>();
+        byte[] masterBytes=null;
+        int masterSize=0;
+        using(var input=new BinaryReader(new MemoryStream(original))) {
+            if(input.ReadUInt16()!=0||input.ReadUInt16()!=1) throw new InvalidDataException("Not an ICO");
+            int count=input.ReadUInt16();
+            for(int i=0;i<count;i++) {
+                input.BaseStream.Position=6+16*i;
+                int w=input.ReadByte(); if(w==0) w=256;
+                int h=input.ReadByte(); if(h==0) h=256;
                 input.ReadByte(); input.ReadByte(); input.ReadUInt16(); input.ReadUInt16();
-                int length = input.ReadInt32(), offset = input.ReadInt32();
-                input.BaseStream.Position = offset;
-                byte[] bytes = input.ReadBytes(length);
-                // Source contains PNG-encoded RGBA frames. Preserve all native icon sizes.
-                using (var data = new MemoryStream(bytes))
-                using (var source = new Bitmap(data))
-                using (var dest = new Bitmap(width,height,PixelFormat.Format32bppArgb)) {
-                    int transparent = 0, visible = 0;
-                    for (int y=0; y<height; y++) for (int x=0; x<width; x++) {
-                        Color p = source.GetPixel(x,y);
-                        int peak = Math.Max(p.R, Math.Max(p.G,p.B));
-                        // Soft black matte: keep metallic gold and remove neutral dark backing.
-                        int min = Math.Min(p.R, Math.Min(p.G,p.B));
-                        // Remove the dark, near-neutral backing; retain the gold highlights and soft edges.
-                        double matte = Math.Max(0.0, Math.Min(1.0,(peak-24.0)/64.0));
-                        if (peak < 100 && peak-min < 15) matte=0.0;
-                        int alpha = (int)Math.Round(p.A * matte);
-                        if (alpha <= 2) { dest.SetPixel(x,y,Color.FromArgb(0,0,0,0)); transparent++; }
-                        else {
-                            // Decontaminate partially transparent pixels from their black matte.
-                            double factor = Math.Max(matte,0.1);
-                            int red = Math.Min(255,(int)Math.Round(p.R/factor));
-                            int green = Math.Min(255,(int)Math.Round(p.G/factor));
-                            int blue = Math.Min(255,(int)Math.Round(p.B/factor));
-                            dest.SetPixel(x,y,Color.FromArgb(alpha,red,green,blue));
-                            if(alpha>160) visible++;
-                        }
+                int len=input.ReadInt32(),offset=input.ReadInt32();
+                if(w!=h) throw new InvalidDataException("Non-square source icon");
+                dimensions.Add(w);
+                if(w>masterSize) { input.BaseStream.Position=offset; masterBytes=input.ReadBytes(len); masterSize=w; }
+            }
+        }
+        if(masterBytes==null || masterSize<128) throw new InvalidDataException("High resolution icon missing");
+        using(var data=new MemoryStream(masterBytes))
+        using(var source=new Bitmap(data))
+        using(var master=CleanMaster(source)) {
+            foreach(int size in dimensions) {
+                using(var dest=ResizeMaster(master,size)) {
+                    int transparent=0,visible=0;
+                    for(int y=0;y<size;y++) for(int x=0;x<size;x++) {
+                        int alpha=dest.GetPixel(x,y).A;
+                        if(alpha==0) transparent++;
+                        if(alpha>120) visible++;
                     }
-                    if (transparent == 0 || visible == 0) throw new InvalidDataException("Invalid transparency at icon size "+width);
-                    if (dest.GetPixel(0,0).A > 12 || dest.GetPixel(width-1,0).A > 12 || dest.GetPixel(0,height-1).A > 12 || dest.GetPixel(width-1,height-1).A > 12)
-                        throw new InvalidDataException("Opaque corner at icon size "+width);
-                    if(width<256) frames.Add(EncodeDib(dest));
-                    else using (var encoded = new MemoryStream()) { dest.Save(encoded,ImageFormat.Png); frames.Add(encoded.ToArray()); }
-                    dimensions.Add(width);
+                    if(transparent==0||visible<size) throw new InvalidDataException("Invalid icon coverage: "+size);
+                    if(dest.GetPixel(0,0).A>12||dest.GetPixel(size-1,0).A>12||dest.GetPixel(0,size-1).A>12||dest.GetPixel(size-1,size-1).A>12)
+                        throw new InvalidDataException("Opaque corner: "+size);
+                    if(size<256) frames.Add(EncodeDib(dest));
+                    else using(var encoded=new MemoryStream()) { dest.Save(encoded,ImageFormat.Png); frames.Add(encoded.ToArray()); }
+                    // Publish native-size visual proof on light and dark surfaces.
+                    string previewDir=Path.Combine(Path.GetDirectoryName(output),"icon-preview");
+                    Directory.CreateDirectory(previewDir);
+                    using(var preview=new Bitmap(size*2,size,PixelFormat.Format32bppArgb))
+                    using(var g=Graphics.FromImage(preview)) {
+                        g.Clear(Color.White);
+                        using(var dark=new SolidBrush(Color.FromArgb(25,25,25))) g.FillRectangle(dark,size,0,size,size);
+                        g.DrawImageUnscaled(dest,0,0);
+                        g.DrawImageUnscaled(dest,size,0);
+                        preview.Save(Path.Combine(previewDir,"CW-"+size+".png"),ImageFormat.Png);
+                    }
                 }
             }
         }
-        using (var writer = new BinaryWriter(File.Create(output))) {
+        using(var writer=new BinaryWriter(File.Create(output))) {
             writer.Write((ushort)0); writer.Write((ushort)1); writer.Write((ushort)frames.Count);
             int offset=6+16*frames.Count;
-            for (int i=0;i<frames.Count;i++) {
+            for(int i=0;i<frames.Count;i++) {
                 byte size=(byte)(dimensions[i]==256?0:dimensions[i]);
                 writer.Write(size); writer.Write(size); writer.Write((byte)0); writer.Write((byte)0);
                 writer.Write((ushort)1); writer.Write((ushort)32);
-                writer.Write(frames[i].Length); writer.Write(offset);
-                offset+=frames[i].Length;
+                writer.Write(frames[i].Length); writer.Write(offset); offset+=frames[i].Length;
             }
-            foreach (var frame in frames) writer.Write(frame);
+            foreach(var frame in frames) writer.Write(frame);
         }
     }
 }

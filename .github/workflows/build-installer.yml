@@ -35,3 +35,8 @@ jobs:
           name: CW-WinOptimizer-Setup
           path: installer/output/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CW-Icon-Preview
+          path: installer/build/icon-preview/
+          if-no-files-found: error

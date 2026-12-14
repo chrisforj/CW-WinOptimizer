@@ -22,3 +22,6 @@ El Setup y el lanzador usan iconos DIB de 32 bits con mascara AND para resolucio
 
 ## Identidad visual de la ventana
 El Setup instala el ICO transparente en Program Files. El motor instalado usa ese recurso para login y ventana principal en lugar del ICO antiguo de ProgramData, con seleccion de fotograma WPF de 32px y soporte multirresolucion. El titulo se simplifica a CW-WinOptimizer | FREE o PRO. Se debe instalar el nuevo Setup para recibir el recurso ICO; el portable conserva su recurso previo.
+
+## Icon clarity
+El icono se limpia desde el original de mayor resolucion y se escala proporcionalmente con interpolacion bicubica para cada tamano. Se conservan tonos dorados oscuros y se evita blanquear los trazos. Se generan vistas de control sobre fondos claros y oscuros en build/icon-preview.
