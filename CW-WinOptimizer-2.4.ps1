@@ -1970,7 +1970,7 @@ function Build-GUI {
         <TabItem x:Name="CWDisksTab" Header="Discos" Tag="&#xE7F1;">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><Border Margin="16" Padding="14" Background="#111111" BorderBrush="#393939" BorderThickness="1" CornerRadius="10"><StackPanel>
             <DockPanel Margin="0,0,0,12">
-              <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="RefreshBorder" CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RefreshBorder" Property="Background" Value="#292315"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal"><TextBlock x:Name="CWRefreshIcon" Text="&#x27F3;" Width="20" Height="20" FontSize="16" TextAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform></TextBlock><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
+              <Button x:Name="BtnCWScanDisks" DockPanel.Dock="Right" Width="175" Height="38" BorderBrush="#D4AF37" Foreground="#D4AF37" Background="#191919"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="RefreshBorder" CornerRadius="6" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RefreshBorder" Property="Background" Value="#292315"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal"><TextBlock x:Name="CWRefreshIcon" Text="&#x27F2;" Width="20" Height="20" FontSize="16" FontFamily="Segoe UI Symbol" LineHeight="20" LineStackingStrategy="BlockLineHeight" TextAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform></TextBlock><TextBlock x:Name="CWRefreshLabel" Text="ACTUALIZAR" Margin="6,0,0,0" VerticalAlignment="Center"/></StackPanel></Button>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center"><Ellipse Width="8" Height="8" Fill="#54C98B" Margin="0,0,6,0"><Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers></Ellipse><TextBlock Text="LIVE" Foreground="#54C98B"/></StackPanel>
               <StackPanel><TextBlock x:Name="CWDisksHeading" Text="DISCOS" Foreground="#D4AF37" FontSize="20" FontWeight="Bold"/><TextBlock Text="SMART MONITORING" FontSize="10" Foreground="#999999"/></StackPanel>
             </DockPanel>
@@ -2779,15 +2779,15 @@ Get-CWDiagnosticData'
         $icon.RenderTransform.Angle = 0
         switch ($State) {
             'busy' {
-                $icon.Text = [string][char]0x27F3
+                $icon.Text = [string][char]0x27F2
                 $label.Text = if ($en) {'REFRESHING...'} else {'ACTUALIZANDO...'}
-                $animation = [Windows.Media.Animation.DoubleAnimation]::new(0,360,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(750)))
+                $animation = [Windows.Media.Animation.DoubleAnimation]::new(0,-360,[Windows.Duration]::new([TimeSpan]::FromMilliseconds(750)))
                 $animation.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
                 $icon.RenderTransform.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty,$animation)
             }
             'done' { $icon.Text = [string][char]0x2713; $label.Text = if ($en) {'UPDATED'} else {'ACTUALIZADO'} }
             'error' { $icon.Text = '!'; $label.Text = if ($en) {'FAILED'} else {'ERROR'} }
-            default { $icon.Text = [string][char]0x27F3; $label.Text = if ($en) {'REFRESH'} else {'ACTUALIZAR'} }
+            default { $icon.Text = [string][char]0x27F2; $label.Text = if ($en) {'REFRESH'} else {'ACTUALIZAR'} }
         }
     }
     $script:CWDisksButton.Add_Click({
