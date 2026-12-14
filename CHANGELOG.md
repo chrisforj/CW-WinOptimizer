@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Icon Detection 2.0
+- Añade búsqueda de iconos EXE/ICO mediante accesos directos del menú Inicio de usuario y comunes, coincidencia de nombre en carpeta de instalación y reintento al detectar ruta.
+- Índice de accesos directos por análisis. DLL con índices y carga en segundo plano pendientes; validación Windows pendiente.
+- Commit: 05437c0ab801d5a4844a9e3647ad488ed2c706b7
+
 ## v9.13.10 - Iconos de aplicaciones
 - Recupera iconos EXE/ICO registrados, con respaldo genérico. Extracción durante análisis, sin carga diferida todavía; pruebas Windows pendientes.
 - Commit: 0547c1e5467fa6235e33dc845058345baa9ec016
