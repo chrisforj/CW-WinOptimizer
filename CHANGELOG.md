@@ -1,3 +1,7 @@
+## v9.13.10 - Buscador de programas
+- Agrega texto guia Buscar Programa... cuando el campo esta vacio, sin modificar el filtro. Prueba visual Windows pendiente.
+- Commit: 3fb6c70d297823e3832fd502d3c4b22bc05fed6b
+
 ## v9.13.10 - Unidades de almacenamiento automaticas
 - Formato B, KB, MB, GB y TB para total y pesos individuales; conserva orden numerico. Prueba Windows pendiente.
 - Commit: 1e3793716111672b6585d2b30a5254a31e27682c
