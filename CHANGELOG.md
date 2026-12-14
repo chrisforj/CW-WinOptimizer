@@ -1,3 +1,9 @@
+## v9.13.10 - Detección de fechas y aplicaciones
+- Fecha con origen bilingüe debajo; estimación mediante creación de carpeta de instalación registrada, sin inventar fechas.
+- Analiza filas sin fecha en segundo plano, añade rutas Steam desde registro y admite complementos registrados con ParentKeyName (excepto componentes ocultos).
+- Microsoft Store y descubrimiento de complementos no registrados pendientes; validación Windows pendiente.
+- Commit: 6e8bca16990ae88b6e209138dace1d788cc64713
+
 ## v9.13.10 - Diseño del localizador desplegable
 - Título y etiqueta de ubicación, botones con iconos y texto ES/EN, bordes dorados redondeados y efecto hover. Prueba visual WPF pendiente.
 - Commit: e681270ffacdb0afdf6e46362ed659c3cccb242d
