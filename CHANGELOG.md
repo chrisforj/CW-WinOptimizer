@@ -1123,6 +1123,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:fccf932711212452ec5f9da31297dac136838d26 -->
+### **Document Smart Tray Temperature 1.0 (EN)**
+
+- `~ CHANGELOG.en.md` (+6 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/fccf932711212452ec5f9da31297dac136838d26)
+
 <!-- commit:7faf9861b8afa08cc29d7793ee79e0f9d314a77b -->
 ### **Add optional Smart Tray Temperature 1.0 with saved preference (v9.13.10)**
 
