@@ -21,8 +21,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("CW Native Engine 3.0 preview")]
 [assembly: AssemblyCompany("CW TECH")]
 [assembly: AssemblyProduct("CW-WinOptimizer")]
-[assembly: AssemblyVersion("9.13.14.0")]
-[assembly: AssemblyFileVersion("9.13.14.0")]
+[assembly: AssemblyVersion("9.13.15.0")]
+[assembly: AssemblyFileVersion("9.13.15.0")]
 
 internal sealed class CWHost : PSHost {
     private readonly Guid id = Guid.NewGuid();
@@ -130,6 +130,15 @@ internal static class Program {
         RejectReparse(root); RejectReparse(engineDir);
         string path=Path.Combine(engineDir,"CW-WinOptimizer-2.4.ps1");
         if(args.Length==0) {
+            string fullReady=Environment.GetEnvironmentVariable("CW_BETA_FULL_READY_EVENT") ?? "";
+            try {
+                using(var gate=Mutex.OpenExisting(@"Global\CWNativeBetaFullUpdate")) {
+                    if(!Regex.IsMatch(fullReady,@"\ALocal\\CWNativeFullReady-[a-f0-9]{32}\z")) throw new InvalidOperationException("Native Beta update in progress.");
+                    using(var ready=EventWaitHandle.OpenExisting(fullReady)) {}
+                }
+            } catch(WaitHandleCannotBeOpenedException) {
+                if(fullReady.Length!=0) throw new InvalidOperationException("Invalid Beta update context.");
+            }
             foreach(string key in new[]{"CW_RUNNING_COMMIT","CW_PENDING_UPDATE_COMMIT","CW_UPDATE_READY_FILE","CW_UPDATE_READY_EVENT"}) Environment.SetEnvironmentVariable(key,null);
         } else {
             if(args.Length!=4 || args[0]!="--update" || !Regex.IsMatch(args[1],@"\Acw-update-[a-f0-9]{32}\.ps1\z") || !Regex.IsMatch(args[2],@"\A[a-f0-9]{40}\z") || !Regex.IsMatch(args[3],@"\A[a-f0-9]{40}\z"))
