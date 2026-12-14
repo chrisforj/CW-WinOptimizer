@@ -1,3 +1,10 @@
+## v9.13.20 - CW Security Hardening 1.0 (revision, no publicado)
+- Retira la ejecucion remota directa y la elevacion automatica del script.
+- Bloquea la carga de bibliotecas externas de sensores sin verificar; puede reducir lecturas disponibles.
+- Guarda la sesion cifrada con DPAPI mediante escritura temporal y reemplazo atomico; registra errores sin incluir credenciales.
+- Pendientes: pruebas de arranque, sensores, inicio de sesion y actualizador; investigacion de la deteccion de Defender, firma digital y revision independiente. No distribuir esta revision como instalador.
+- Commits: 9957df588c488de8456db5a2826eb3e3253f6766, 243cca1582300b3934f8280970d68fb9f61b176d, 42b9f3a2cce5f01637f99292c06f5134e7953a81
+
 ## v9.13.19 - Smart Update Notification 2.0 (2026-12-14)
 - Solo Native Beta: marca el aviso como mostrado despues de solicitar su apertura correctamente, no antes; permite reintentar en comprobaciones posteriores si no hay ventana o bandeja disponible.
 - Aviso Black & Gold persistente con version disponible; se cierra al revisar Update, elegir mas tarde, cerrar o detectar que ya esta actualizado. Conserva LED y evita duplicados durante la sesion.
