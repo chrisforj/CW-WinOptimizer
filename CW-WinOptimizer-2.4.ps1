@@ -1541,34 +1541,61 @@ function Update-CWSizeSummary {
 }
 function Start-CWSizeScan {
     if ($script:CWSizeWorker) { return }
-    $pending=@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB -and $_.InstallLocation })
+    $pending=@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB })
     if (-not $pending.Count) { return }
     $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$false
     $script:MainWindow.FindName('CWSizeStatus').Text=if ($script:Language -eq 'en') {'Scanning...'} else {'Calculando...'}
     $script:CWSizeWorker=[powershell]::Create()
     [void]$script:CWSizeWorker.AddScript({
         param($rows)
+        $seen=@{}
         foreach($row in $rows) {
             try {
-                $p=[IO.Path]::GetFullPath($row.InstallLocation.Trim('"')).TrimEnd('\')
-                if ($p -notmatch '^[A-Za-z]:\\.+') { continue }
-                $parent=[IO.Directory]::GetParent($p)
-                if (-not $parent -or -not $parent.Parent) { continue }
-                if ($p -match '(?i)\\(Windows|Users|ProgramData)(\\|$)') { continue }
-                if ($p -match '(?i)\\(Program Files( \(x86\))?|Common Files)$') { continue }
-                $dir=Get-Item -LiteralPath $p -ErrorAction Stop
-                if (-not $dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+                $candidates=@()
+                if ($row.InstallLocation) { $candidates += $row.InstallLocation }
+                foreach ($raw in @($row.DisplayIcon,$row.Uninstall)) {
+                    if (-not $raw) { continue }
+                    $raw=[Environment]::ExpandEnvironmentVariables($raw)
+                    if ($raw -match '^\s*"([^"]+\.exe)"' -or $raw -match '^\s*([A-Za-z]:\\.*?\.exe)(?:\s|,|$)') {
+                        $exe=$Matches[1]
+                        if ((Test-Path -LiteralPath $exe -PathType Leaf) -and $exe -notmatch '(?i)\\(msiexec|rundll32|cmd|powershell|Update)\.exe$') {
+                            $candidates += [IO.Path]::GetDirectoryName($exe)
+                        }
+                    }
+                }
+                if ($row.Name -match '^Spotify') { $candidates += (Join-Path $env:APPDATA 'Spotify') }
+                if ($row.Name -match '^CapCut') { $candidates += (Join-Path $env:LOCALAPPDATA 'CapCut\Apps') }
+                $p=$null
+                foreach ($candidate in $candidates) {
+                    try {
+                        $q=[IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($candidate.Trim('"'))).TrimEnd('\')
+                        if ($q -notmatch '^[A-Za-z]:\\.+') { continue }
+                        if ($q -match '(?i)\\Windows(\\|$)|\\(Users|ProgramData|Program Files( \(x86\))?|Common Files|AppData|Local|Roaming|LocalLow|Programs|Packages|Temp|Downloads|Desktop|Documents|System32|Installer)$') { continue }
+                        $parent=[IO.Directory]::GetParent($q)
+                        if (-not $parent -or -not $parent.Parent) { continue }
+                        if ($q -match '(?i)\\Users\\[^\\]+$') { continue }
+                        $dir=Get-Item -LiteralPath $q -ErrorAction Stop
+                        if (-not $dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+                        $overlap=$false
+                        foreach ($prior in $seen.Keys) { if ($q -eq $prior -or $q.StartsWith($prior+'\',[StringComparison]::OrdinalIgnoreCase) -or $prior.StartsWith($q+'\',[StringComparison]::OrdinalIgnoreCase)) { $overlap=$true; break } }
+                        if ($overlap) { continue }
+                        $p=$q; break
+                    } catch {}
+                }
+                if (-not $p) { continue }
                 $stack=[Collections.Generic.Stack[string]]::new(); $stack.Push($p)
-                $bytes=0L; $count=0; $deadline=[datetime]::UtcNow.AddSeconds(3)
+                $bytes=0L; $count=0; $deadline=[datetime]::UtcNow.AddSeconds(12)
                 while($stack.Count) {
                     $folder=$stack.Pop()
                     foreach($item in Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop) {
                         $count++
-                        if ([datetime]::UtcNow -gt $deadline -or $count -gt 100000) { throw 'Scan limit' }
+                        if ([datetime]::UtcNow -gt $deadline -or $count -gt 500000) { throw 'Scan limit' }
                         if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                        if ($row.Name -eq 'Steam' -and $item.PSIsContainer -and $item.Name -in @('steamapps','userdata')) { continue }
                         if ($item.PSIsContainer) { $stack.Push($item.FullName) } else { $bytes += $item.Length }
                     }
                 }
+                $seen[$p]=$true
                 [pscustomobject]@{Key=$row.RegistryPath; MB=($bytes/1MB)}
             } catch {}
         }
@@ -4091,7 +4118,7 @@ public static class CWNativeNvme {
             $dateText = if ([datetime]::TryParseExact([string]$_.InstallDate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$dateValue)) { $dateValue.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture) } else { 'N/D' }
             $description = [string]$_.Comments
             if ([string]::IsNullOrWhiteSpace($description)) { $description = [string]$_.DisplayName }
-            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation}
+            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation; DisplayIcon=[string]$_.DisplayIcon}
         } | Sort-Object Name,Version,Publisher -Unique)
         $script:ProgramSearch.Text = ''
         $script:ProgramsGrid.ItemsSource = $script:InstalledPrograms
