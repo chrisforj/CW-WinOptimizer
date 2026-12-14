@@ -1078,6 +1078,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:c1c146ac87175741ceee778436eabc4a1b152b71 -->
+### **Publish global scrollbar manifest**
+
+- `~ update-manifest.json` (+3 / -3)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/c1c146ac87175741ceee778436eabc4a1b152b71)
+
 <!-- commit:f29693983bf25d5cdc50cf9f84affda1b4a8e1d1 -->
 ### **Document unified gold scrollbars**
 
