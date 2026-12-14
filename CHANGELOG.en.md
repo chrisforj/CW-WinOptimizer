@@ -1,3 +1,8 @@
+## v9.13.10 - Setup IconFix (2026-12-14)
+- Small 32-bit DIB icons with transparency masks, 256px PNG, and validation of extracted Setup and launcher icons on white backgrounds.
+- Distinct CW-WinOptimizer-Setup-IconFix.exe filename. No engine changes.
+- Commit: 0824c0d37f70e006d2ee95ab052ba6d6da2bdcad
+
 ## v9.13.10 - Transparent installer icon (2026-12-14)
 - Generates a gold ICO with alpha transparency at all original sizes for Setup and launcher; validates transparent corners and visible content.
 - Preserves engine, preferences and updates. Interactive language selector testing pending.
