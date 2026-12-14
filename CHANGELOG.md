@@ -891,6 +891,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:8590a106dc07f1d554cf2769095f2dc7b4af26b8 -->
+### **docs: record Programs sidebar tooltip**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/8590a106dc07f1d554cf2769095f2dc7b4af26b8)
+
 <!-- commit:ef988c502c94522fd5d1998894e1299f31ba19b9 -->
 ### **docs: record removal of language settings panel**
 
