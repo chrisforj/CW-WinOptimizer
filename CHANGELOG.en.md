@@ -1,3 +1,7 @@
+## v9.13.10 - Gold Live Tray (2026-12-14)
+- Gold Live tray icon with gold ring, CW initials and green status dot.
+- Commit: 6ddc66870ce533e0d34b7cb399a5d5f026a792d8
+
 ## v9.13.10 - Restart dialog fix (2026-12-14)
 - Fixes restart timer null references using explicit context; closes previous window after modal returns.
 - Commit: 008f3545d50392c868e2fa2505a77970a385d72a
