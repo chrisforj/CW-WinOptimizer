@@ -6283,29 +6283,36 @@ try {
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
     $script:CWTray.Text = 'CW-WinOptimizer v9.13.10'
     $script:CWTrayIcon = $null
-    try { if ($script:CWTransparentLogo) {
-        $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
-        $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($script:CWTransparentLogo))
-        $memory = [IO.MemoryStream]::new()
+    try {
+        if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
+        $bitmap = [Drawing.Bitmap]::new(32,32)
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        $gold = [Drawing.Color]::FromArgb(212,175,55)
+        $pen = [Drawing.Pen]::new($gold,2)
+        $brush = [Drawing.SolidBrush]::new($gold)
+        $green = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(53,199,106))
+        $dark = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(30,30,30))
+        $font = [Drawing.Font]::new('Arial',12,[Drawing.FontStyle]::Bold,[Drawing.GraphicsUnit]::Pixel)
+        $format = [Drawing.StringFormat]::new()
         try {
-            $encoder.Save($memory); $memory.Position = 0
-            $original = [Drawing.Bitmap]::new($memory)
+            $graphics.Clear([Drawing.Color]::Transparent)
+            $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+            $graphics.TextRenderingHint = [Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+            $graphics.DrawEllipse($pen,2,2,27,27)
+            $format.Alignment = [Drawing.StringAlignment]::Center
+            $format.LineAlignment = [Drawing.StringAlignment]::Center
+            $graphics.DrawString('CW',$font,$brush,[Drawing.RectangleF]::new(0,0,32,30),$format)
+            $graphics.FillEllipse($dark,22,22,10,10)
+            $graphics.FillEllipse($green,23,23,8,8)
+            $handle = $bitmap.GetHicon()
             try {
-                $small = [Drawing.Bitmap]::new($original,32,32)
-                try {
-                    $handle = $small.GetHicon()
-                    try {
-                        $borrowed = [Drawing.Icon]::FromHandle($handle)
-                        try { $script:CWTrayIcon = $borrowed.Clone() } finally { $borrowed.Dispose() }
-                    } finally {
-                        if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
-                        [void][CWTrayNative]::DestroyIcon($handle)
-                    }
-                } finally { $small.Dispose() }
-            } finally { $original.Dispose() }
-        } finally { $memory.Dispose() }
-    }
-    } catch { Write-Warning ('Tray logo fallback: ' + $_.Exception.Message) }
+                $borrowed = [Drawing.Icon]::FromHandle($handle)
+                try { $script:CWTrayIcon = $borrowed.Clone() } finally { $borrowed.Dispose() }
+            } finally { [void][CWTrayNative]::DestroyIcon($handle) }
+        } finally {
+            $format.Dispose(); $font.Dispose(); $dark.Dispose(); $green.Dispose(); $brush.Dispose(); $pen.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
+        }
+    } catch { Write-Warning ('Gold Live tray icon fallback: ' + $_.Exception.Message) }
     if (-not $script:CWTrayIcon) { $script:CWTrayIcon = [Drawing.SystemIcons]::Application.Clone() }
     $script:CWTray.Icon = $script:CWTrayIcon
     $script:CWTrayMenu = [System.Windows.Forms.ContextMenuStrip]::new()
