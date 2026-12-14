@@ -1102,11 +1102,17 @@ function script:Get-CWWindowsLanguage {
     $candidates += @{Name=[Globalization.CultureInfo]::CurrentUICulture.Name; Source='Interface culture'}
     $candidates += @{Name=[Globalization.CultureInfo]::CurrentCulture.Name; Source='Regional format'}
     foreach ($candidate in $candidates) {
-        if ($candidate.Name -match '^(es|en)(-|$)') {
-            $lang=$Matches[1].ToLowerInvariant()
-            $region=[Globalization.CultureInfo]::CurrentCulture.Name
-            try { $region=(Get-Culture).Name } catch {}
-            $displayName=if ($region -match ('^'+$lang+'-')) {$region} else {$lang}
+        if ($null -eq $candidate) { continue }
+        foreach ($tag in @($candidate.Name)) {
+            if ($null -eq $tag) { continue }
+            $name = ([string]$tag).Trim()
+            if ([string]::IsNullOrWhiteSpace($name)) { continue }
+            $languageMatch = [regex]::Match($name, '^(es|en)(-|$)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            if (-not $languageMatch.Success) { continue }
+            $lang = $languageMatch.Groups[1].Value.ToLowerInvariant()
+            $region = [string][Globalization.CultureInfo]::CurrentCulture.Name
+            try { $region = [string](Get-Culture).Name } catch {}
+            $displayName = if ($region -match ('^'+$lang+'-')) { $region } else { $lang }
             return [pscustomobject]@{Language=$lang; Name=$displayName; Source=$candidate.Source}
         }
     }
