@@ -911,6 +911,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:da8155267495fc24f31d406adcc933c682062e3c -->
+### **docs: record manual app path tools**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/da8155267495fc24f31d406adcc933c682062e3c)
+
 <!-- commit:77afdb9c0ee49b8e0f2fd6162708333d1574807e -->
 ### **docs: record Smart Size title localization**
 
