@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.13.18 | Native Beta Self-Updater
+#  Version 9.13.19 | Native Beta Self-Updater
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -72,7 +72,7 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
-$script:Version     = '9.13.18'
+$script:Version     = '9.13.19'
 # Update diagnostics contain only fixed startup phases, not account information.
 function script:Set-CWUpdateStartupPhase([string]$phase) {
     if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
@@ -4271,6 +4271,9 @@ public static class CWNativeNvme {
         $script:CWUpdateButton = $btnCheckUpdates
         $script:CWUpdateLed = $window.FindName('CWUpdateLed')
         $script:CWUpdateNotified = $null
+        $script:CWUpdateAvailableCommit = $null
+        $script:CWUpdateAvailableVersion = $null
+        $script:CWUpdateReviewed = $null
         $script:CWUpdateJob = $null
         $script:CWUpdateReceiptPath = Join-Path $script:ConfigDir 'Updates\last-update.json'
         $script:CWBetaHostVersion = if ($script:CWNativeHostExe) { [version]([Diagnostics.FileVersionInfo]::GetVersionInfo($script:CWNativeHostExe).FileVersion) } else { [version]'0.0.0.0' }
@@ -4337,15 +4340,14 @@ public static class CWNativeNvme {
                 if ($job.PS.HadErrors -or $commit -notmatch '^[a-f0-9]{40}:[a-f0-9]{40}:\d+\.\d+\.\d+:\d+\.\d+\.\d+\.\d+$') { throw 'Beta update check failed' }
                 $commit,$remoteBlob,$remoteVersion,$minHost = $commit.Split(':')
                 $script:CWUpdateNextCheck = [DateTime]::UtcNow.AddMinutes(2)
-                if ($script:CWRunningBlob -eq $remoteBlob -or [version]$remoteVersion -lt [version]$script:Version) { Set-CWUpdateLedState 'current' }
+                if ($script:CWRunningBlob -eq $remoteBlob -or [version]$remoteVersion -lt [version]$script:Version) { $script:CWUpdateAvailableCommit = $null; if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }; Set-CWUpdateLedState 'current' }
                 else {
                     Set-CWUpdateLedState 'available'
-                    if ($script:CWUpdateNotified -ne $commit) {
-                        $script:CWUpdateNotified = $commit
+                    $script:CWUpdateAvailableCommit = $commit
+                    $script:CWUpdateAvailableVersion = $remoteVersion
+                    if ($script:CWUpdateNotified -ne $commit -and $script:CWUpdateReviewed -ne $commit) {
                         $script:CWUpdateButton.ToolTip = if ($script:Language -eq 'en') { 'New update available - click to review' } else { 'Nueva actualizacion disponible - pulsa para revisar' }
-                        Show-CWUpdateNotification
-                        $script:CWUpdateNoticeTimer.Stop()
-                        $script:CWUpdateNoticeTimer.Start()
+                        try { if (Show-CWUpdateNotification) { $script:CWUpdateNotified = $commit } } catch { Write-Warning ('Update notification: ' + $_.Exception.GetType().Name) }
                     }
                 }
             } catch { Set-CWUpdateLedState 'error' }
@@ -4354,6 +4356,17 @@ public static class CWNativeNvme {
         function script:Show-CWUpdateNotification {
             if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }
             $en = $script:Language -eq 'en'
+            $owner = $script:MainWindow
+            if (-not $owner -or -not $owner.IsVisible -or $owner.WindowState -eq 'Minimized') {
+                if ($script:CWTray -and $script:CWTray.Visible) {
+                    $script:CWTray.BalloonTipTitle = 'CW TECH | UPDATE'
+                    $script:CWTray.BalloonTipText = $(if ($en) {'Native Beta update available: '} else {'Nueva actualizacion Native Beta: '}) + 'v' + $script:CWUpdateAvailableVersion
+                    $script:CWTray.BalloonTipIcon = [System.Windows.Forms.ToolTipIcon]::Info
+                    $script:CWTray.ShowBalloonTip(10000)
+                    return $true
+                }
+                return $false
+            }
             [xml]$toastXaml = @'
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="350" Background="#1C1C1C" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="12" Padding="16">
  <Border.Resources><Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="12,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.8"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
@@ -4369,7 +4382,7 @@ public static class CWNativeNvme {
             $view = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $toastXaml))
             Add-CWGoldScrollResources $view
             $view.FindName('ToastTitle').Text = if ($en) { 'New update available!' } else { '¡Nueva actualización disponible!' }
-            $view.FindName('ToastDetail').Text = if ($en) { 'New improvements and fixes are ready to install.' } else { 'Hay nuevas mejoras y correcciones listas para instalar.' }
+            $view.FindName('ToastDetail').Text = 'Native Beta v' + $script:CWUpdateAvailableVersion + [Environment]::NewLine + $(if ($en) { 'New improvements and fixes are ready to install.' } else { 'Hay nuevas mejoras y correcciones listas para instalar.' })
             $view.FindName('ToastOpen').Content = if ($en) { 'View update' } else { 'Ver actualización' }
             $view.FindName('ToastLater').Content = if ($en) { 'Later' } else { 'Más tarde' }
             $popup = New-Object Windows.Controls.Primitives.Popup
@@ -4385,11 +4398,9 @@ public static class CWNativeNvme {
             $view.FindName('ToastClose').Add_Click({ $script:CWUpdateNoticeTimer.Stop(); $script:CWUpdateNotice.IsOpen = $false })
             $view.FindName('ToastLater').Add_Click({ $script:CWUpdateNoticeTimer.Stop(); $script:CWUpdateNotice.IsOpen = $false })
             $view.FindName('ToastOpen').Add_Click({ $script:CWUpdateNoticeTimer.Stop(); $script:CWUpdateNotice.IsOpen = $false; $script:CWUpdateButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) })
+            $view.FindName('ToastTime').Visibility = 'Collapsed'
             $popup.IsOpen = $true
-            $animation = New-Object Windows.Media.Animation.DoubleAnimation
-            $animation.From = 15; $animation.To = 0
-            $animation.Duration = [Windows.Duration]::new([TimeSpan]::FromSeconds(15))
-            $view.FindName('ToastTime').BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty,$animation)
+            return [bool]$popup.IsOpen
         }
         $script:CWUpdateNoticeTimer = New-Object Windows.Threading.DispatcherTimer
         $script:CWUpdateNoticeTimer.Interval = [TimeSpan]::FromSeconds(15)
@@ -4400,6 +4411,8 @@ public static class CWNativeNvme {
         $window.Add_ContentRendered({ if ($script:CWNativeHostExe -and -not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); Start-CWAutoUpdateCheck } })
         $window.Add_Closed({ $script:CWUpdateTimer.Stop(); $script:CWUpdatePoll.Stop(); $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }; if ($script:CWUpdateJob) { $script:CWUpdateJob.PS.Dispose(); $script:CWUpdateJob = $null } })
         $btnCheckUpdates.Add_Click({
+            $script:CWUpdateReviewed = $script:CWUpdateAvailableCommit
+            if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }
             $en = $script:Language -eq 'en'
             if (-not $script:CWNativeHostExe -or -not $script:CWInstalledEngine) {
                 [void][Windows.MessageBox]::Show($(if ($en) {'Install the verified Native Beta Setup first.'} else {'Instala primero el Setup Native Beta verificado.'}),'CW Native Engine 3.0 Beta','OK','Information')
@@ -7142,7 +7155,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW Native Beta v9.13.18'
+    $script:CWTray.Text = 'CW Native Beta v9.13.19'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
@@ -7217,7 +7230,7 @@ try {
 </Window.Resources>
 <Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
-<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.18" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.19" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
 <ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
@@ -7290,6 +7303,7 @@ try {
         Write-Warning ('Custom tray unavailable: ' + $_.Exception.Message)
         $script:CWTray.ContextMenuStrip = $script:CWTrayMenu
     }
+    $script:CWTray.Add_BalloonTipClicked({ try { Restore-CWTrayWindow; if ($script:CWUpdateButton) { $script:CWUpdateButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } } catch { Write-Warning 'Update notification click failed.' } })
     $script:CWTray.Add_DoubleClick({ Restore-CWTrayWindow })
     $script:CWTray.Add_MouseClick({ param($sender,$e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Restore-CWTrayWindow } })
     $script:CWTray.Visible = $true
