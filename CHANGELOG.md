@@ -714,6 +714,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:3c124b6403586e46ec8bc4516d95d5293485ca2b -->
+### **Document language selector gestures**
+
+- `~ CHANGELOG.md` (+5 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/3c124b6403586e46ec8bc4516d95d5293485ca2b)
+
 <!-- commit:d91c245dafa6c706a51db6ce2cb1156a3378a132 -->
 ### **Document disk inventory fallback**
 
