@@ -771,6 +771,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:e56798f19ccf7b5f7ce7937834b9991794d9d09b -->
+### **Document static LIVE neon**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/e56798f19ccf7b5f7ce7937834b9991794d9d09b)
+
 <!-- commit:fe3ce6dadb666f50ce0f5727c48c4c6e6dce0c28 -->
 ### **Document intermediate startup milestones**
 
