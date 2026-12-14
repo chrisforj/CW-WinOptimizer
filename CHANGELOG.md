@@ -1,4 +1,8 @@
 
+## v9.13.10 - Icono vectorial de actualizacion
+- Sustituye glifo por trazado circular con centro fijo y giro antihorario. Pendiente prueba visual Windows.
+- Commit: da3ffb0acc145b700b565578afd9ab9627bfb1b3
+
 ## v9.13.10 - Giro antihorario de Actualizar
 - Icono antihorario con caja fija y altura de linea uniforme; pendiente prueba visual Windows.
 - Commit: 0b6cdfb003ded6c451070b0b7208fa584d2f9b3c
