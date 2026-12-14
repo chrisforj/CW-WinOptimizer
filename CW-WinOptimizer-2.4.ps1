@@ -1178,7 +1178,7 @@ function Set-CWLanguage {
     if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
     if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows -UseCache }
     if ($script:CWDisksTab -and (Get-Command Render-CWDisks -ErrorAction SilentlyContinue)) {
-        Render-CWDisks
+        try { Render-CWDisks } catch { Write-Log ('SMART language: ' + $_.Exception.Message) 'Yellow' }
     }
     if (Get-Command Update-CWPerfLanguage -ErrorAction SilentlyContinue) { Update-CWPerfLanguage }
     Set-CWLanguageFlag -Language $Language
@@ -2702,7 +2702,15 @@ Get-CWDiagnosticData'
         if ($null -eq $script:CWDisksLastRows) { $script:CWDisksStatus.Text = if ($script:Language -eq 'en') {'Scanning...'} else {'Analizando...'} }
         $script:CWDisksWorker = [PowerShell]::Create()
         [void]$script:CWDisksWorker.AddScript({
-            foreach ($disk in @(Get-PhysicalDisk -ErrorAction Stop)) {
+            $physicalDisks = @()
+            try { $physicalDisks = @(Get-PhysicalDisk -ErrorAction Stop) } catch {}
+            if (-not $physicalDisks.Count) {
+                foreach ($d in @(Get-CimInstance Win32_DiskDrive -ErrorAction Stop)) {
+                    [pscustomobject]@{Name=[string]$d.Model; Media=[string]$d.MediaType; Bus=[string]$d.InterfaceType; Size=[math]::Round($d.Size/1GB,1); Health='Unknown'; Temperature=$null; Wear=$null; Hours=$null; Source='Windows CIM'}
+                }
+                return
+            }
+            foreach ($disk in $physicalDisks) {
                 $smart = $null
                 try { $smart = Get-StorageReliabilityCounter -PhysicalDisk $disk -ErrorAction Stop } catch {}
                 if ($null -eq $smart) { try { $smart = $disk | Get-StorageReliabilityCounter -ErrorAction Stop } catch {} }
@@ -2781,13 +2789,13 @@ public static class CWNativeNvme {
         if (-not $script:CWDisksAsync.IsCompleted) { return }
         $script:CWDisksTimer.Stop()
         try {
-            $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync))
+            $rows = @($script:CWDisksWorker.EndInvoke($script:CWDisksAsync) | Where-Object { $_.Name -and $_.PSObject.Properties['Size'] })
             $script:CWDisksLastRows = $rows
             $script:CWDisksReadAt = Get-Date
             $script:CWDisksLiveBadge.Text = ([string][char]0x25CF) + " LIVE"
             $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
             Render-CWDisks
-        } catch { foreach ($view in $script:CWDisksViews) { $view.LiveBadge.Text = "OFF"; $view.LiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed }; $script:CWDisksLiveBadge.Text = "OFF"; $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed; $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)" }
+        } catch { foreach ($view in $script:CWDisksViews) { $view.LiveBadge.Text = "OFF"; $view.LiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed }; $script:CWDisksLiveBadge.Text = "OFF"; $script:CWDisksLiveBadge.Foreground = [Windows.Media.Brushes]::IndianRed; $script:CWDisksStatus.Text = "Error: $($_.Exception.Message)"; Write-Log ("SMART: " + $_.Exception.Message) 'Yellow' }
         finally { $script:CWDisksWorker.Dispose(); $script:CWDisksWorker=$null; $script:CWDisksButton.IsEnabled=$true }
     })
     function script:Render-CWDisks {
@@ -2937,6 +2945,11 @@ public static class CWNativeNvme {
         }
     })
     Render-CWDisks
+    $window.Add_Loaded({
+        if (-not $script:CWDisksWorker -and $null -eq $script:CWDisksLastRows) {
+            $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+        }
+    })
     $copySystemInfo = $window.FindName('BtnCopySystemInfo')
     $copySystemInfo.Add_Click({
         try {
