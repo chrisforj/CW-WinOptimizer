@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Restart Engine 2.0 (2026-12-14)
+- Autoriza cierre por recurso de la ventana anterior tras confirmar nueva instancia; desacopla indicadores visuales del cierre y lo encola en Dispatcher. Prueba Windows pendiente.
+- Commit: 71b456f87d9a400338ee592f05a1e64de8bef983
+
 ## v9.13.10 - Update Center callback fix (2026-12-14)
 - Sustituye llamadas indirectas a bloques de renderizado por funciones con argumentos explicitos para evitar error del operador & en eventos del actualizador. Prueba Windows pendiente.
 - Commit: 4bbaacfc102ca81bd89f526a940cdefb72ba6fd5
