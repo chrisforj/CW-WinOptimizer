@@ -26,6 +26,7 @@ if (-not (Test-Path -LiteralPath $csc)) { throw '.NET Framework C# compiler not 
 $exe = Join-Path $build 'CW-WinOptimizer.exe'
 & $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$exe" "/win32icon:$iconPath" "/win32manifest:$(Join-Path $PSScriptRoot 'launcher.manifest')" /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'Launcher.cs')
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $exe)) { throw 'Launcher compilation failed' }
+[CWInstallerIcon]::ValidateExecutable($exe)
 $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
 if (-not $iscc) {
     $candidates = @((Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),(Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'))
@@ -34,8 +35,9 @@ if (-not $iscc) {
 if (-not $iscc) { throw 'Inno Setup 6 compiler not found' }
 & $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot 'CW-WinOptimizer.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Setup compilation failed' }
-$setup = Join-Path $PSScriptRoot 'output\CW-WinOptimizer-Setup.exe'
+$setup = Join-Path $PSScriptRoot 'output\CW-WinOptimizer-Setup-IconFix.exe'
 if (-not (Test-Path $setup)) { throw 'Setup executable missing' }
+[CWInstallerIcon]::ValidateExecutable($setup)
 $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
-[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'output\SHA256.txt'),"$hash  CW-WinOptimizer-Setup.exe")
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'output\SHA256.txt'),"$hash  CW-WinOptimizer-Setup-IconFix.exe")
 Write-Host "Setup built: $setup"

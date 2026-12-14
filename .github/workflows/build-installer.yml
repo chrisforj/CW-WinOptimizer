@@ -21,7 +21,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $setup = Join-Path $PWD 'installer\output\CW-WinOptimizer-Setup.exe'
+          $setup = Join-Path $PWD 'installer\output\CW-WinOptimizer-Setup-IconFix.exe'
           $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOICONS' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Install failed: $($p.ExitCode)" }
           $root = Join-Path $env:ProgramFiles 'CW-WinOptimizer'

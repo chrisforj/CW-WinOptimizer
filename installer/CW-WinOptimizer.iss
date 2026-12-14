@@ -23,7 +23,7 @@ AppMutex=Global\CWWinOptimizerInstalled
 CloseApplications=no
 RestartApplications=no
 OutputDir=output
-OutputBaseFilename=CW-WinOptimizer-Setup
+OutputBaseFilename=CW-WinOptimizer-Setup-IconFix
 Compression=lzma2
 SolidCompression=yes
 [Languages]

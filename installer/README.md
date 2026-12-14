@@ -16,3 +16,6 @@ Instalador de prueba para Windows 10/11 x64. Conserva el motor PowerShell origin
 
 ## Icono transparente
 El build genera un ICO multirresolucion con transparencia real a partir del logo dorado original, valida que las esquinas sean transparentes y lo utiliza para Setup y lanzador. El motor y sus recursos internos no se modifican.
+
+## IconFix
+El Setup y el lanzador usan iconos DIB de 32 bits con mascara AND para resoluciones pequenas y PNG para 256px. Se comprueba el icono extraido de cada EXE en tamanos pequeno y grande sobre fondo blanco. El nuevo archivo se llama CW-WinOptimizer-Setup-IconFix.exe para distinguirlo de la descarga previa y evitar reutilizar su nombre en la cache de Explorer. SHA256 se mantiene como archivo de texto de integridad.
