@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.13.15 | Native Beta Self-Updater
+#  Version 9.13.16 | Native Beta Self-Updater
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -70,7 +70,7 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
-$script:Version     = '9.13.15'
+$script:Version     = '9.13.16'
 # Update diagnostics contain only fixed startup phases, not account information.
 function script:Set-CWUpdateStartupPhase([string]$phase) {
     if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
@@ -1332,7 +1332,7 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
                 if (-not $p) { return }
                 $isLogin = $p.Tag -eq $true
                 $p.IsOpen = $false
-                Invoke-CWLanguageSelection ([string]$sender.Tag) $isLogin
+                Queue-CWLanguageSelection ([string]$sender.Tag) $isLogin $p.PlacementTarget
             } catch { Write-CWLanguageFailure $_ }
         })
         [void]$options.Children.Add($item)
@@ -1361,7 +1361,7 @@ function script:Invoke-CWLanguageSelection([string]$mode,[bool]$loginScreen) {
         $script:Language = $next
         if ($loginScreen) {
             Update-CWLoginLanguage
-            if ($script:CWCaptchaButton -and $global:CWWinOptimizerCaptchaState.Phase -eq 'idle') { Reset-CWCaptcha 'language change' }
+            if ($script:CWCaptchaButton -and $global:CWWinOptimizerCaptchaState.Phase -eq 'idle') { $script:CWCaptchaButton.Content = if ($next -eq 'en') { 'Verify human / hCaptcha' } else { 'Verificar con imagenes' } }
         } else {
             Set-CWLanguage -Language $next
         }
@@ -1376,31 +1376,47 @@ function script:Invoke-CWLanguageSelection([string]$mode,[bool]$loginScreen) {
         } catch { Write-CWLanguageFailure $_ }
     } finally { $script:CWLanguageChanging = $false }
 }
+function script:Queue-CWLanguageSelection([string]$mode,[bool]$loginScreen,$button) {
+    if ($script:CWLanguageChanging -or $script:CWLanguagePending -or -not $button) { return }
+    $script:CWLanguagePending = @{Mode=$mode; Login=$loginScreen; Button=$button}
+    try {
+        $timer = [Windows.Threading.DispatcherTimer]::new([Windows.Threading.DispatcherPriority]::Background)
+        $timer.Interval = [TimeSpan]::FromMilliseconds(40)
+        $timer.Add_Tick({
+            param($sender,$e)
+            $sender.Stop()
+            $request = $script:CWLanguagePending
+            $script:CWLanguagePending = $null
+            try {
+                if ($request -and $request.Button.IsLoaded) {
+                    Invoke-CWLanguageSelection ([string]$request.Mode) ([bool]$request.Login)
+                }
+            } catch { Write-CWLanguageFailure $_ }
+            finally { $script:CWLanguageTimer = $null }
+        })
+        $script:CWLanguageTimer = $timer
+        $timer.Start()
+    } catch {
+        $script:CWLanguagePending = $null
+        $script:CWLanguageTimer = $null
+        Write-CWLanguageFailure $_
+    }
+}
 function script:Register-CWLanguageGesture($button,[bool]$loginScreen) {
     if (-not $button) { return }
-    $button.Tag = @{Login=$loginScreen; PressedAt=$null}
-    $button.Add_PreviewMouseLeftButtonDown({
-        param($sender,$e)
-        try { $sender.Tag.PressedAt = [datetime]::UtcNow } catch { Write-CWLanguageFailure $_ }
-    })
+    $button.Tag = $loginScreen
     $button.Add_Click({
         param($sender,$e)
         try {
-            $state = $sender.Tag
-            if (-not $state) { return }
-            $longPress = $state.PressedAt -and ([datetime]::UtcNow - $state.PressedAt).TotalMilliseconds -ge 500
-            $state.PressedAt = $null
-            if ($longPress) { Show-CWLanguageMenu $sender ([bool]$state.Login); return }
             $next = if ($script:Language -eq 'en') { 'es' } else { 'en' }
-            Invoke-CWLanguageSelection $next ([bool]$state.Login)
+            Queue-CWLanguageSelection $next ([bool]$sender.Tag) $sender
         } catch { Write-CWLanguageFailure $_ }
     })
     $button.Add_PreviewMouseRightButtonUp({
         param($sender,$e)
         try {
             $e.Handled = $true
-            $sender.Tag.PressedAt = $null
-            Show-CWLanguageMenu $sender ([bool]$sender.Tag.Login)
+            Show-CWLanguageMenu $sender ([bool]$sender.Tag)
         } catch { Write-CWLanguageFailure $_ }
     })
 }
@@ -6492,7 +6508,7 @@ function script:Update-CWLoginLanguage {
     foreach ($name in $labels.Keys) {
         $control = $script:CWLoginWindow.FindName($name)
         $value = $labels[$name][[int]$en]
-        if ($control -is [Windows.Controls.TextBlock]) { $control.Text = $value } else { $control.Content = $value }
+        if ($control -is [Windows.Controls.TextBlock]) { $control.Text = $value } elseif ($control -is [Windows.Controls.ContentControl]) { $control.Content = $value }
     }
     $button = $script:CWLoginWindow.FindName('LoginLanguage')
     $button.Content = if ($en) { 'EN ▾' } else { 'ES ▾' }
@@ -7123,7 +7139,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW Native Beta v9.13.15'
+    $script:CWTray.Text = 'CW Native Beta v9.13.16'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
@@ -7198,7 +7214,7 @@ try {
 </Window.Resources>
 <Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
-<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.15" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.16" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
 <ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
