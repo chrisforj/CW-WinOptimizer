@@ -843,6 +843,15 @@ Este historial se genera automáticamente cada vez que publicás cambios en la r
 
 <!-- AUTO-CHANGELOG -->
 
+<!-- commit:eaed99594841a48dfbf1b7874dc34b53f8677b40 -->
+### **docs: record programs theme**
+
+- `~ CHANGELOG.md` (+4 / -0)
+
+- **Fecha:** 2026-12-14
+- **Archivos modificados:** 1
+- [Ver cambios completos](https://github.com/chrisforj/CW-WinOptimizer/commit/eaed99594841a48dfbf1b7874dc34b53f8677b40)
+
 <!-- commit:1f005467550e4cbc7a095b23d5346c7b350eb216 -->
 ### **docs: record direct path rotation**
 
