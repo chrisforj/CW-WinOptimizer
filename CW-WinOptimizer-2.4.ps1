@@ -3664,12 +3664,7 @@ public static class CWNativeNvme {
                     if ($script:CWUpdateNotified -ne $commit) {
                         $script:CWUpdateNotified = $commit
                         $script:CWUpdateButton.ToolTip = if ($script:Language -eq 'en') { 'New update available - click to review' } else { 'Nueva actualizacion disponible - pulsa para revisar' }
-                        $tip = New-Object Windows.Controls.ToolTip
-                        $tip.Content = $script:CWUpdateButton.ToolTip
-                        $tip.PlacementTarget = $script:CWUpdateButton
-                        $tip.Placement = 'Bottom'
-                        $tip.IsOpen = $true
-                        $script:CWUpdateNotice = $tip
+                        Show-CWUpdateNotification
                         $script:CWUpdateNoticeTimer.Stop()
                         $script:CWUpdateNoticeTimer.Start()
                     }
@@ -3677,8 +3672,47 @@ public static class CWNativeNvme {
             } catch { Set-CWUpdateLedState 'error' }
             finally { $job.PS.Dispose(); $script:CWUpdateJob = $null }
         })
+        function script:Show-CWUpdateNotification {
+            if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }
+            $en = $script:Language -eq 'en'
+            [xml]$toastXaml = @'
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="350" Background="#1C1C1C" BorderBrush="#D4AF37" BorderThickness="1" CornerRadius="12" Padding="16">
+ <Border.Resources><Style TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="12,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.8"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
+ <StackPanel>
+  <DockPanel><Button x:Name="ToastClose" DockPanel.Dock="Right" Content="&#x2715;" Background="#1C1C1C" BorderBrush="Transparent" Foreground="#AAAAAA" Padding="4"/><TextBlock Text="CW TECH  /  UPDATE" Foreground="#D4AF37" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
+  <TextBlock x:Name="ToastTitle" Foreground="#F4F4F4" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,6"/>
+  <TextBlock x:Name="ToastDetail" Foreground="#BBBBBB" TextWrapping="Wrap" Margin="0,0,0,14"/>
+  <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Button x:Name="ToastOpen" Background="#D4AF37" BorderBrush="#D4AF37" Foreground="#151515" FontWeight="SemiBold" Margin="0,0,8,0"/><Button x:Name="ToastLater" Grid.Column="1" Background="#242424" BorderBrush="#555555" Foreground="#EEEEEE"/></Grid>
+  <ProgressBar x:Name="ToastTime" Height="3" Margin="0,14,0,0" Minimum="0" Maximum="15" Value="15" Foreground="#D4AF37" Background="#333333"/>
+ </StackPanel>
+</Border>
+'@
+            $view = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $toastXaml))
+            $view.FindName('ToastTitle').Text = if ($en) { 'New update available!' } else { '¡Nueva actualización disponible!' }
+            $view.FindName('ToastDetail').Text = if ($en) { 'New improvements and fixes are ready to install.' } else { 'Hay nuevas mejoras y correcciones listas para instalar.' }
+            $view.FindName('ToastOpen').Content = if ($en) { 'View update' } else { 'Ver actualización' }
+            $view.FindName('ToastLater').Content = if ($en) { 'Later' } else { 'Más tarde' }
+            $popup = New-Object Windows.Controls.Primitives.Popup
+            $popup.AllowsTransparency = $true
+            $popup.PopupAnimation = 'Fade'
+            $popup.PlacementTarget = $script:MainWindow
+            $popup.Placement = 'Relative'
+            $popup.HorizontalOffset = [Math]::Max(0,$script:MainWindow.ActualWidth - 380)
+            $popup.VerticalOffset = [Math]::Max(0,$script:MainWindow.ActualHeight - 240)
+            $popup.StaysOpen = $true
+            $popup.Child = $view
+            $script:CWUpdateNotice = $popup
+            $view.FindName('ToastClose').Add_Click({ $script:CWUpdateNoticeTimer.Stop(); $script:CWUpdateNotice.IsOpen = $false })
+            $view.FindName('ToastLater').Add_Click({ $script:CWUpdateNoticeTimer.Stop(); $script:CWUpdateNotice.IsOpen = $false })
+            $view.FindName('ToastOpen').Add_Click({ $script:CWUpdateNoticeTimer.Stop(); $script:CWUpdateNotice.IsOpen = $false; $script:CWUpdateButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) })
+            $popup.IsOpen = $true
+            $animation = New-Object Windows.Media.Animation.DoubleAnimation
+            $animation.From = 15; $animation.To = 0
+            $animation.Duration = [Windows.Duration]::new([TimeSpan]::FromSeconds(15))
+            $view.FindName('ToastTime').BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty,$animation)
+        }
         $script:CWUpdateNoticeTimer = New-Object Windows.Threading.DispatcherTimer
-        $script:CWUpdateNoticeTimer.Interval = [TimeSpan]::FromSeconds(6)
+        $script:CWUpdateNoticeTimer.Interval = [TimeSpan]::FromSeconds(15)
         $script:CWUpdateNoticeTimer.Add_Tick({ $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false } })
         $script:CWUpdateTimer = New-Object Windows.Threading.DispatcherTimer
         $script:CWUpdateTimer.Interval = [TimeSpan]::FromMinutes(15)
