@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Live Download Progress 2.0 (2026-12-14)
+- Actual byte progress, average speed, estimated remaining time and downloaded size; 100 ms UI refresh and gold glow.
+- 100% only after download completes with expected size; validation and restart retained. Fast downloads may skip percentages. WPF testing pending.
+- Commit: 565cbfdee4df606ec4831026059401aa69b0ccae
+
 ## v9.13.10 - Smart Update Restart (2026-12-14)
 - Waits for the replacement window to render using a Windows event before closing the previous instance, without a farewell dialog.
 - Keeps the previous instance if startup fails or is not confirmed within five minutes. Both revisions must support the protocol. WPF testing pending.
