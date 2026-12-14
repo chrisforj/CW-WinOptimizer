@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.13.12 | Smart Sensor Engine 2.0
+#  Version 9.13.13 | Native Beta Language Fix
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -70,7 +70,7 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
-$script:Version     = '9.13.12'
+$script:Version     = '9.13.13'
 # Update diagnostics contain only fixed startup phases, not account information.
 function script:Set-CWUpdateStartupPhase([string]$phase) {
     if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
@@ -1327,15 +1327,13 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
         $item.Content = $panel
         $item.Add_Click({
             param($sender,$e)
-            $p = $script:CWLanguagePopup
-            $isLogin = $p.Tag -eq $true
-            $p.IsOpen = $false
-            Save-CWLanguageMode ([string]$sender.Tag)
-            $script:Language = Resolve-CWLanguage
-            if ($isLogin) {
-                Update-CWLoginLanguage
-                if ($script:CWCaptchaButton -and $global:CWWinOptimizerCaptchaState.Phase -eq 'idle') { Reset-CWCaptcha 'language change' }
-            } else { Set-CWLanguage -Language $script:Language }
+            try {
+                $p = $script:CWLanguagePopup
+                if (-not $p) { return }
+                $isLogin = $p.Tag -eq $true
+                $p.IsOpen = $false
+                Invoke-CWLanguageSelection ([string]$sender.Tag) $isLogin
+            } catch { Write-CWLanguageFailure $_ }
         })
         [void]$options.Children.Add($item)
     }
@@ -1343,46 +1341,68 @@ function script:Show-CWLanguageMenu($button,[bool]$loginScreen) {
     $script:CWLanguagePopup = $popup
     $popup.IsOpen = $true
 }
-function script:Switch-CWLanguageQuick([bool]$loginScreen) {
-    $next = if ($script:Language -eq 'en') { 'es' } else { 'en' }
-    Save-CWLanguageMode $next
-    $script:Language = Resolve-CWLanguage
-    if ($loginScreen) {
-        Update-CWLoginLanguage
-        if ($script:CWCaptchaButton -and $global:CWWinOptimizerCaptchaState.Phase -eq 'idle') { Reset-CWCaptcha 'language change' }
-    } else { Set-CWLanguage -Language $script:Language }
+# Native host: use the WPF sender and script scope, not a dynamic closure module.
+function script:Write-CWLanguageFailure($failure) {
+    try {
+        $dir = Join-Path $script:ConfigDir 'Diagnostics'
+        [void][IO.Directory]::CreateDirectory($dir)
+        [IO.File]::AppendAllText((Join-Path $dir 'language-switch.log'),([datetime]::UtcNow.ToString('o') + ' | ' + $failure.Exception.GetType().Name + ' | line ' + $failure.InvocationInfo.ScriptLineNumber + [Environment]::NewLine))
+    } catch {}
+}
+function script:Invoke-CWLanguageSelection([string]$mode,[bool]$loginScreen) {
+    if ($mode -notin @('auto','es','en') -or $script:CWLanguageChanging) { return }
+    $script:CWLanguageChanging = $true
+    $oldMode = $script:CWLanguageMode
+    $oldLanguage = $script:Language
+    try {
+        $script:CWLanguageMode = $mode
+        $next = Resolve-CWLanguage
+        if ($next -notin @('es','en')) { throw 'Unsupported language' }
+        $script:Language = $next
+        if ($loginScreen) {
+            Update-CWLoginLanguage
+            if ($script:CWCaptchaButton -and $global:CWWinOptimizerCaptchaState.Phase -eq 'idle') { Reset-CWCaptcha 'language change' }
+        } else {
+            Set-CWLanguage -Language $next
+        }
+        Save-CWLanguageMode $mode
+    } catch {
+        Write-CWLanguageFailure $_
+        $script:CWLanguageMode = $oldMode
+        $script:Language = $oldLanguage
+        try {
+            if ($loginScreen) { Update-CWLoginLanguage }
+            else { Set-CWLanguage -Language $oldLanguage }
+        } catch { Write-CWLanguageFailure $_ }
+    } finally { $script:CWLanguageChanging = $false }
 }
 function script:Register-CWLanguageGesture($button,[bool]$loginScreen) {
-    $state = @{ Button=$button; Login=$loginScreen; Held=$false; Down=$false }
-    $timer = New-Object Windows.Threading.DispatcherTimer
-    $timer.Interval = [TimeSpan]::FromMilliseconds(500)
-    $state.Timer = $timer
-    $timer.Add_Tick({
-        $state.Timer.Stop()
-        if ($state.Down -and [Windows.Input.Mouse]::LeftButton -eq 'Pressed') {
-            $state.Held = $true
-            Show-CWLanguageMenu $state.Button $state.Login
-        }
-    }.GetNewClosure())
+    if (-not $button) { return }
+    $button.Tag = @{Login=$loginScreen; PressedAt=$null}
     $button.Add_PreviewMouseLeftButtonDown({
-        $state.Held = $false
-        $state.Down = $true
-        $state.Timer.Start()
-    }.GetNewClosure())
-    $button.Add_PreviewMouseLeftButtonUp({
         param($sender,$e)
-        $state.Down = $false
-        $state.Timer.Stop()
-        if ($state.Held) { $e.Handled = $true; $sender.ReleaseMouseCapture() }
-    }.GetNewClosure())
-    $button.Add_LostMouseCapture({
-        $state.Down = $false
-        $state.Timer.Stop()
-    }.GetNewClosure())
+        try { $sender.Tag.PressedAt = [datetime]::UtcNow } catch { Write-CWLanguageFailure $_ }
+    })
     $button.Add_Click({
-        if ($state.Held) { $state.Held = $false; return }
-        Switch-CWLanguageQuick $state.Login
-    }.GetNewClosure())
+        param($sender,$e)
+        try {
+            $state = $sender.Tag
+            if (-not $state) { return }
+            $longPress = $state.PressedAt -and ([datetime]::UtcNow - $state.PressedAt).TotalMilliseconds -ge 500
+            $state.PressedAt = $null
+            if ($longPress) { Show-CWLanguageMenu $sender ([bool]$state.Login); return }
+            $next = if ($script:Language -eq 'en') { 'es' } else { 'en' }
+            Invoke-CWLanguageSelection $next ([bool]$state.Login)
+        } catch { Write-CWLanguageFailure $_ }
+    })
+    $button.Add_PreviewMouseRightButtonUp({
+        param($sender,$e)
+        try {
+            $e.Handled = $true
+            $sender.Tag.PressedAt = $null
+            Show-CWLanguageMenu $sender ([bool]$sender.Tag.Login)
+        } catch { Write-CWLanguageFailure $_ }
+    })
 }
 $script:CWLanguagePath = Join-Path $env:LOCALAPPDATA 'CW-WinOptimizer-Native-Beta\language.txt'
 $script:CWLanguageMode = 'auto'
@@ -1462,7 +1482,7 @@ function Set-CWLanguageFlag {
     } else {
         'Current language: English. Click to switch to Español.'
     }
-    $TargetButton.UpdateLayout()
+    # Let WPF lay out the replacement flag after the current input event returns.
 }
 
 function Update-CWClock {
@@ -1529,8 +1549,9 @@ function Set-CWLanguage {
     $reverseTranslations = @{}
     foreach ($translationKey in $translations.Keys) { $reverseTranslations[$translations[$translationKey]] = $translationKey }
     $languageControls=@(Get-CWVisualChildren -Parent $script:MainWindow) + @(Get-CWLogicalLanguageChildren $script:MainWindow)
+    $seenLanguageControls = New-Object 'System.Collections.Generic.HashSet[System.Windows.DependencyObject]'
     foreach ($control in $languageControls) {
-        if ($null -eq $control) { continue }
+        if ($null -eq $control -or -not $seenLanguageControls.Add($control)) { continue }
         # El boton de idioma se gestiona aparte: nunca traducir ni sobrescribir su Content.
         if ($script:LanguageToggle -and [object]::ReferenceEquals($control, $script:LanguageToggle)) { continue }
         if ($control -eq $script:CWDisksTab) { continue }
@@ -1577,24 +1598,24 @@ function Set-CWLanguage {
             $cb.ToolTip = $desc
         }
     }
-    if ($script:GamingControls -and $script:GamingControls['AppsList']) { Refresh-CWBackgroundApps }
+    if ($script:GamingControls -and $script:GamingControls['AppsList']) { try { Refresh-CWBackgroundApps } catch { Write-CWLanguageFailure $_ } }
 
     # Actualiza el icono vectorial de la bandera segun el idioma activo.
     if ($script:DiagAutoCombo) {
         $script:DiagAutoCombo.Items[0].Content = if ($Language -eq 'en') { 'Disabled' } else { 'Desactivado' }
     }
-    if ($script:CWOptimizedButton) { Update-CWOptimizedButton }
-    if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { Update-CWDebloatRows -UseCache }
+    if ($script:CWOptimizedButton) { try { Update-CWOptimizedButton } catch { Write-CWLanguageFailure $_ } }
+    if (Get-Command Update-CWDebloatRows -ErrorAction SilentlyContinue) { try { Update-CWDebloatRows -UseCache } catch { Write-CWLanguageFailure $_ } }
     if ($script:CWDisksTab -and (Get-Command Render-CWDisks -ErrorAction SilentlyContinue)) {
         try { Render-CWDisks -DiskLanguage $Language } catch { Write-Log ('SMART language: ' + $_.Exception.Message) 'Yellow' }
     }
-    if (Get-Command Update-CWPerfLanguage -ErrorAction SilentlyContinue) { Update-CWPerfLanguage }
+    if (Get-Command Update-CWPerfLanguage -ErrorAction SilentlyContinue) { try { Update-CWPerfLanguage } catch { Write-CWLanguageFailure $_ } }
     Set-CWLanguageFlag -Language $Language
     if ($script:CWDiagCachedGroups -and (Get-Command Render-CWDiagnostics -ErrorAction SilentlyContinue)) {
-        Render-CWDiagnostics $script:CWDiagCachedGroups
+        try { Render-CWDiagnostics $script:CWDiagCachedGroups } catch { Write-CWLanguageFailure $_ }
     }
-    Update-CWProgramsLanguage
-    Update-CWClock
+    try { Update-CWProgramsLanguage } catch { Write-CWLanguageFailure $_ }
+    try { Update-CWClock } catch { Write-CWLanguageFailure $_ }
 }
 
 function Set-CWGameMode {
@@ -7037,7 +7058,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW Native Beta v9.13.12'
+    $script:CWTray.Text = 'CW Native Beta v9.13.13'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
@@ -7112,7 +7133,7 @@ try {
 </Window.Resources>
 <Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
-<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.12" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.13" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
 <ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
