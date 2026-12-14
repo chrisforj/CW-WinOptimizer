@@ -1,3 +1,8 @@
+## v9.13.10 - Ventana de localización de aplicaciones
+- Abre detalles mediante doble clic en una fila; oculta el panel inferior y conserva selección múltiple con clic simple.
+- Ventana Black & Gold con rutas, apertura, copia, selección manual, cálculo y guardado. Validación WPF en Windows pendiente.
+- Commit: 59fe564ff8f3b60f344a7c7ef7a0fc69248d0085
+
 ## v9.13.10 - Localizador manual de aplicaciones
 
 ## v9.13.10 — Localizador de aplicaciones (2026-12-14)
