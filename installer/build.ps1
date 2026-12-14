@@ -27,6 +27,12 @@ $exe = Join-Path $build 'CW-WinOptimizer.exe'
 & $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$exe" "/win32icon:$iconPath" "/win32manifest:$(Join-Path $PSScriptRoot 'launcher.manifest')" /reference:System.Windows.Forms.dll "/reference:$([System.Management.Automation.PowerShell].Assembly.Location)" (Join-Path $PSScriptRoot 'Launcher.cs')
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $exe)) { throw 'Launcher compilation failed' }
 [CWInstallerIcon]::ValidateExecutable($exe)
+$updater = Join-Path $build 'CW-BetaUpdater.exe'
+& $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$updater" "/win32manifest:$(Join-Path $PSScriptRoot 'launcher.manifest')" /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll (Join-Path $PSScriptRoot 'BetaUpdater.cs')
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $updater)) { throw 'Beta updater compilation failed' }
+$test = Start-Process -FilePath $updater -ArgumentList '--self-test' -PassThru
+if (-not $test.WaitForExit(30000)) { $test.Kill(); throw 'Beta updater self-test timeout' }
+if ($test.ExitCode -ne 0) { throw 'Beta updater self-test failed' }
 $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
 if (-not $iscc) {
     $candidates = @((Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),(Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'))
