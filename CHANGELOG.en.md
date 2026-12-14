@@ -1,3 +1,8 @@
+## v9.13.10 - Taskbar Icon Fix (2026-12-14)
+- Distinct transparent ICO resource for installed shortcuts and window; native large and small window icon assignment.
+- Fixes Icon Clarity C# compilation error. New Setup required; interactive taskbar testing pending.
+- Commit: 75b90a2b34a02029872274ae1e081e9c0381e149
+
 ## v9.13.10 - Setup Icon Clarity (2026-12-14)
 - Regenerates icons from the highest-resolution source with proportional bicubic scaling and chroma transparency; preserves gold contrast on light and dark surfaces.
 - Adds previews of all seven sizes. No engine changes. Interactive language selector testing pending.
