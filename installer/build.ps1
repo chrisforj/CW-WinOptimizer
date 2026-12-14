@@ -16,7 +16,11 @@ $version = $versionMatch.Groups[1].Value
 $icon = [regex]::Match($source, '(?m)^\s*\$iconBase64\s*=\s*@''\r?\n([A-Za-z0-9+/=\r\n]+)\r?\n''@')
 if (-not $icon.Success) { throw 'Embedded CW icon not found' }
 $iconPath = Join-Path $build 'CW-WinOptimizer.ico'
-[IO.File]::WriteAllBytes($iconPath,[Convert]::FromBase64String($icon.Groups[1].Value))
+# Generate an alpha-transparent multi-resolution gold CW icon for Setup and launcher.
+Add-Type -AssemblyName System.Drawing
+Add-Type -Path (Join-Path $PSScriptRoot 'TransparentIcon.cs') -ReferencedAssemblies System.Drawing -ErrorAction Stop
+[CWInstallerIcon]::ConvertIcon([Convert]::FromBase64String($icon.Groups[1].Value),$iconPath)
+Write-Host 'Transparent CW icon generated and alpha-validated.'
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path -LiteralPath $csc)) { throw '.NET Framework C# compiler not found' }
 $exe = Join-Path $build 'CW-WinOptimizer.exe'

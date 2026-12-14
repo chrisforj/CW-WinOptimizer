@@ -13,3 +13,6 @@ Instalador de prueba para Windows 10/11 x64. Conserva el motor PowerShell origin
 - El motor instalado y los accesos directos comparten AppUserModelID `CWTech.CWWinOptimizer`; el icono de inicio de sesion tambien es CW.
 - Para renovar accesos directos de una instalacion anterior, cerrar CW-WinOptimizer y ejecutar el Setup nuevo. Desanclar el icono viejo de PowerShell si estaba anclado y anclar el acceso directo CW desde Inicio.
 - PowerShell sigue siendo el motor interno. La identidad de barra de tareas debe verificarse en una sesion de escritorio interactiva.
+
+## Icono transparente
+El build genera un ICO multirresolucion con transparencia real a partir del logo dorado original, valida que las esquinas sean transparentes y lo utiliza para Setup y lanzador. El motor y sus recursos internos no se modifican.
