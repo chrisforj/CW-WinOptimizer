@@ -1,4 +1,9 @@
 
+## v9.13.10 - Recuperacion de deteccion SMART
+- Restablece inicio del temporizador y comprobacion adaptativa de seleccion; no consulta discos fuera de su pestaña.
+- Pendiente comprobar deteccion en Windows.
+- Commit: 1c2ba9f7651332b086e75f1483c90087d34adf92
+
 ## v9.13.10 - Despedida transparente
 - Reutiliza logo con canal alfa, brillo dorado y texto final ES/EN.
 - Detiene temporizadores de monitoreo antes de despedida al cerrar; conserva animacion y limpieza existente.
