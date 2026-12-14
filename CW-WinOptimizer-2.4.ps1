@@ -4120,30 +4120,38 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                         $restartDeadline = [DateTime]::UtcNow.AddMinutes(5)
                         $oldWindow = $dialog.Owner
                         if (-not $oldWindow) { throw 'Previous window reference unavailable' }
+                        $restartTimer.Tag = @{Event=$readyEvent;File=$readyFile;Child=$child;Deadline=$restartDeadline;Dialog=$dialog;Owner=$oldWindow;Rows=$stageRows;Status=$status;Progress=$progress;English=$en}
                         $restartTimer.Add_Tick({
-                            $ready = $readyEvent.WaitOne(0) -or [IO.File]::Exists($readyFile)
-                            if (-not $ready -and -not $child.HasExited -and [DateTime]::UtcNow -lt $restartDeadline) { return }
-                            $restartTimer.Stop()
-                            $readyEvent.Dispose()
-                            Remove-Item -LiteralPath $readyFile -Force -ErrorAction SilentlyContinue
-                            $child.Dispose()
-                            if ($ready) {
-                                try { Set-CWUpdateStages $stageRows 4 } catch { Write-Warning $_.Exception.Message }
-                                # Mark the actual window, not the closure module's script scope.
-                                $oldWindow.Resources['CWRestartApproved'] = $true
-                                try { $dialog.Close() } finally {
-                                    # Bind the delegate directly to the actual window; no nested closure.
-                                    $oldWindow.Close()
+                            param($sender,$e)
+                            $ctx = $sender.Tag
+                            if (-not $ctx) { $sender.Stop(); return }
+                            try {
+                                $ready = [IO.File]::Exists($ctx.File) -or $ctx.Event.WaitOne(0)
+                                if (-not $ready -and -not $ctx.Child.HasExited -and [DateTime]::UtcNow -lt $ctx.Deadline) { return }
+                                $sender.Stop()
+                                if ($ready) {
+                                    Set-CWUpdateStages $ctx.Rows 4
+                                    $ctx.Owner.Resources['CWRestartApproved'] = $true
+                                    $ctx.Dialog.Resources['CWClosePreviousAfterModal'] = $true
+                                    $ctx.Dialog.Close()
+                                } else { throw 'New window not confirmed; previous instance kept open.' }
+                            } catch {
+                                $sender.Stop()
+                                $ctx.Status.Text = $_.Exception.Message
+                                $ctx.Dialog.FindName('CloseUpdate').Visibility = 'Visible'
+                                $ctx.Dialog.FindName('CloseUpdate').IsEnabled = $true
+                                $ctx.Dialog.FindName('UpdateX').IsEnabled = $true
+                                $ctx.Progress.Visibility = 'Collapsed'
+                                Write-Warning ('Update restart: ' + $_.ScriptStackTrace)
+                            } finally {
+                                if (-not $sender.IsEnabled) {
+                                    if ($ctx.Event) { $ctx.Event.Dispose() }
+                                    if ($ctx.Child) { $ctx.Child.Dispose() }
+                                    Remove-Item -LiteralPath $ctx.File -Force -ErrorAction SilentlyContinue
+                                    $sender.Tag = $null
                                 }
-                            } else {
-                                $status.Text = if ($en) { 'New window not confirmed. Previous instance kept open.' } else { 'No se confirmó la nueva ventana. Se conserva la instancia anterior.' }
-                                $dialog.FindName('UpdateState').Text = if ($en) { 'Status: Restart not confirmed' } else { 'Estado: Reinicio no confirmado' }
-                                $dialog.FindName('CloseUpdate').Visibility = 'Visible'
-                                $dialog.FindName('CloseUpdate').IsEnabled = $true
-                                $dialog.FindName('UpdateX').IsEnabled = $true
-                                $progress.Visibility = 'Collapsed'
                             }
-                        }.GetNewClosure())
+                        })
                         $restartTimer.Start()
                     } catch {
                         $status.Text = $_.Exception.Message
@@ -4165,6 +4173,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
             if (-not $offer) { $close.Background = '#D4AF37'; $close.Foreground = '#141414'; $close.FontWeight = 'SemiBold' }
             $close.Add_Click({ param($sender,$e) [System.Windows.Window]::GetWindow($sender).Close() })
             $dialog.ShowDialog() | Out-Null
+            if ($dialog.Resources['CWClosePreviousAfterModal'] -eq $true -and $dialog.Owner) { $dialog.Owner.Close() }
         })
     }
     $btnThemeToggle = $window.FindName('BtnThemeToggle')
