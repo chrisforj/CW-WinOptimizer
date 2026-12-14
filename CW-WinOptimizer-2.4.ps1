@@ -1531,6 +1531,12 @@ function Update-CWProgramsLanguage {
             default { if ($en) {'N/A'} else {'N/D'} }
         }
         if ($null -eq $row.SizeMB) { $row.SizeText=if ($en) {'N/A'} else {'N/D'} }
+        $row.DateOrigin=switch ($row.DateOrigin) {
+            {$_ -in @('Registro','Registry')} { if ($en) {'Registry'} else {'Registro'}; break }
+            {$_ -in @('Estimada','Estimated')} { if ($en) {'Estimated'} else {'Estimada'}; break }
+            default { if ($en) {'Unavailable'} else {'No disponible'} }
+        }
+        if ($row.DateSort -eq [datetime]::MinValue) { $row.Date=if ($en) {'N/A'} else {'N/D'} }
     }
     $grid.Items.Refresh()
     $script:MainWindow.FindName('CWSizeStatus').Text=if ($script:CWSizeWorker) {if ($en) {'Scanning...'} else {'Calculando...'}} else {if ($en) {'● READY'} else {'● LISTO'}}
@@ -1627,7 +1633,7 @@ function Start-CWSizeScan {
     param($OnlyRow)
 
     if ($script:CWSizeWorker) { return }
-    $pending=if ($OnlyRow) {@($OnlyRow)} else {@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB })}
+    $pending=if ($OnlyRow) {@($OnlyRow)} else {@($script:InstalledPrograms | Where-Object { $null -eq $_.SizeMB -or $_.DateSort -eq [datetime]::MinValue })}
     if (-not $pending.Count) { return }
     $script:MainWindow.FindName('BtnScanPrograms').IsEnabled=$false
     $script:MainWindow.FindName('CWSizeStatus').Text=if ($script:Language -eq 'en') {'Scanning...'} else {'Calculando...'}
@@ -1647,6 +1653,13 @@ function Start-CWSizeScan {
                         if ((Test-Path -LiteralPath $exe -PathType Leaf) -and $exe -notmatch '(?i)\\(msiexec|rundll32|cmd|powershell|Update)\.exe$') {
                             $candidates += [IO.Path]::GetDirectoryName($exe)
                         }
+                    }
+                }
+                if ($row.Name -eq 'Steam') {
+                    foreach ($key in @('HKCU:\Software\Valve\Steam','HKLM:\SOFTWARE\WOW6432Node\Valve\Steam','HKLM:\SOFTWARE\Valve\Steam')) {
+                        $steam=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+                        if ($steam.SteamPath) { $candidates += $steam.SteamPath.Replace('/','\') }
+                        if ($steam.InstallPath) { $candidates += $steam.InstallPath }
                     }
                 }
                 if ($row.Name -match '^Spotify') { $candidates += (Join-Path $env:APPDATA 'Spotify') }
@@ -1669,6 +1682,11 @@ function Start-CWSizeScan {
                     } catch {}
                 }
                 if (-not $p) { continue }
+                if ($row.DateSort -eq [datetime]::MinValue -and $row.InstallLocation -and $p -eq ([IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($row.InstallLocation.Trim('"'))).TrimEnd('\'))) {
+                    $created=(Get-Item -LiteralPath $p -ErrorAction Stop).CreationTime
+                    if ($created.Year -ge 1995 -and $created -le [datetime]::Now) { [pscustomobject]@{Key=$row.RegistryPath; DateEstimate=$created; MB=$null} }
+                }
+                if ($null -ne $row.SizeMB) { continue }
                 $stack=[Collections.Generic.Stack[string]]::new(); $stack.Push($p)
                 $bytes=0L; $count=0; $deadline=[datetime]::UtcNow.AddSeconds(12)
                 while($stack.Count) {
@@ -1696,6 +1714,12 @@ function Start-CWSizeScan {
             foreach($result in $script:CWSizeWorker.EndInvoke($script:CWSizeAsync)) {
                 $row=$script:InstalledPrograms | Where-Object RegistryPath -eq $result.Key | Select-Object -First 1
                 if ($row) {
+                    if ($result.DateEstimate -and $row.DateSort -eq [datetime]::MinValue) {
+                        $row.DateSort=$result.DateEstimate
+                        $row.Date=$result.DateEstimate.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture)
+                        $row.DateOrigin='Estimada'
+                    }
+                    if ($null -eq $result.MB) { continue }
                     $row.SizeMB=$result.MB
                     $row.SizeText=Format-CWProgramSize $result.MB
                     $row.SizeOrigin='Estimado / Estimated'
@@ -2289,7 +2313,7 @@ function Build-GUI {
                     </Style>
                   </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="Origen" Binding="{Binding SizeOrigin}" Width="100"/><DataGridTextColumn Header="Fecha" Binding="{Binding Date}" SortMemberPath="DateSort" Width="100"/>
+                <DataGridTextColumn Header="Origen" Binding="{Binding SizeOrigin}" Width="100"/><DataGridTemplateColumn Header="Fecha" SortMemberPath="DateSort" Width="125"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Margin="4,3"><TextBlock Text="{Binding Date}"/><TextBlock Text="{Binding DateOrigin}" FontSize="10" Opacity="0.72"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
               </DataGrid.Columns>
             </DataGrid>
             <StackPanel Grid.Row="3" Margin="0,8,0,0">
@@ -4294,14 +4318,14 @@ public static class CWNativeNvme {
     Update-CWProgramsLanguage
     $window.FindName('BtnScanPrograms').Add_Click({
         $paths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')
-        $script:InstalledPrograms = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object {
+        $script:InstalledPrograms = @(Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 } | ForEach-Object {
             $sizeMB = if ($_.EstimatedSize -gt 0) { [double]$_.EstimatedSize / 1024 } else { $null }
             $sizeText = if ($null -eq $sizeMB) { 'N/D' } else { Format-CWProgramSize $sizeMB }
             $dateValue = [datetime]::MinValue
             $dateText = if ([datetime]::TryParseExact([string]$_.InstallDate,'yyyyMMdd',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$dateValue)) { $dateValue.ToString('dd/MM/yyyy',[Globalization.CultureInfo]::InvariantCulture) } else { 'N/D' }
             $description = [string]$_.Comments
             if ([string]::IsNullOrWhiteSpace($description)) { $description = [string]$_.DisplayName }
-            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation; DisplayIcon=[string]$_.DisplayIcon}
+            [pscustomobject]@{Name=[string]$_.DisplayName; SizeText=$sizeText; SizeOrigin=if ($sizeMB -gt 0) {'Registro'} else {'N/D'}; Description=$description; DateSort=$dateValue; Version=[string]$_.DisplayVersion; Publisher=[string]$_.Publisher; SizeMB=if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024,1) } else { $null }; SizeColor=if (-not $_.EstimatedSize) { '#888888' } elseif ($_.EstimatedSize -lt 102400) { '#15803D' } elseif ($_.EstimatedSize -lt 512000) { '#65A30D' } elseif ($_.EstimatedSize -lt 1024000) { '#A16207' } else { '#DC2626' }; Date=$dateText; DateOrigin=if ($dateValue -eq [datetime]::MinValue) {'No disponible'} else {'Registro'}; Uninstall=[string]$_.UninstallString; NoRemove=$_.NoRemove; RegistryPath=[string]$_.PSPath; InstallLocation=[string]$_.InstallLocation; DisplayIcon=[string]$_.DisplayIcon}
         } | Sort-Object Name,Version,Publisher -Unique)
         foreach ($row in $script:InstalledPrograms) { if ($script:CWManualPaths.ContainsKey($row.RegistryPath)) { $row.InstallLocation=$script:CWManualPaths[$row.RegistryPath] } }
         $script:ProgramSearch.Text = ''
