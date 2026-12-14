@@ -20,8 +20,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("CW Native Engine 3.0 preview")]
 [assembly: AssemblyCompany("CW TECH")]
 [assembly: AssemblyProduct("CW-WinOptimizer")]
-[assembly: AssemblyVersion("9.13.10.0")]
-[assembly: AssemblyFileVersion("9.13.10.0")]
+[assembly: AssemblyVersion("9.13.13.0")]
+[assembly: AssemblyFileVersion("9.13.13.0")]
 
 internal sealed class CWHost : PSHost {
     private readonly Guid id = Guid.NewGuid();
