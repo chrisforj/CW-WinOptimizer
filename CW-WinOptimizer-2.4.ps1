@@ -1,6 +1,6 @@
 # =============================================================================
 #  CW-WINOPTIMIZER - Optimizador para Windows 11
-#  Version 9.11 | Control de altura de sensores
+#  Version 9.13.11 | CPU Sensor Compatibility
 #
 #  EJECUCION LOCAL (PowerShell normal - se auto-eleva a Admin):
 #     powershell -ExecutionPolicy Bypass -File .\CW-WinOptimizer-2.4.ps1
@@ -70,7 +70,7 @@ try {
     $sha = [Security.Cryptography.SHA1]::Create()
     try { $script:CWRunningBlob = [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix + $sourceBytes))).Replace('-','').ToLowerInvariant() } finally { $sha.Dispose() }
 } catch { Write-Warning ('Update fingerprint: ' + $_.Exception.Message) }
-$script:Version     = '9.13.10'
+$script:Version     = '9.13.11'
 # Update diagnostics contain only fixed startup phases, not account information.
 function script:Set-CWUpdateStartupPhase([string]$phase) {
     if ($env:CW_UPDATE_READY_FILE -and $phase -in @('starting','login','authenticated','building','rendering','ready','startup-failed','login-cancelled')) {
@@ -795,6 +795,40 @@ function script:Get-CWCpuTemperatureRow {
     }}, @{Expression='Temperature';Descending=$true} | Select-Object -First 1
 }
 
+function script:Get-CWPawnIoRegistryVersion {
+    foreach ($view in @([Microsoft.Win32.RegistryView]::Registry64,[Microsoft.Win32.RegistryView]::Registry32)) {
+        $base = $null; $key = $null
+        try {
+            $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine,$view)
+            $key = $base.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO')
+            if ($key) {
+                $v = $key.GetValue('DisplayVersion')
+                if ($v) { return [string]$v }
+            }
+        } catch {} finally {
+            if ($key) { $key.Dispose() }
+            if ($base) { $base.Dispose() }
+        }
+    }
+    return $null
+}
+
+function script:Show-CWPawnIoSetup {
+    $en = $script:Language -eq 'en'
+    $message = if ($en) { 'Install the official PawnIO hardware sensor driver? Windows may request administrator approval. Restart CW-WinOptimizer after installation. No security settings will be changed by CW-WinOptimizer.' } else { 'Instalar el controlador oficial PawnIO para sensores de hardware? Windows puede solicitar autorizacion de administrador. Reinicia CW-WinOptimizer al finalizar. CW-WinOptimizer no cambia las protecciones de Windows.' }
+    if ([Windows.MessageBox]::Show($message,'CW TECH - CPU sensors','YesNo','Question') -ne 'Yes') { return }
+    try {
+        $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+        if ($winget) {
+            Start-Process -FilePath $winget.Source -ArgumentList @('install','--id','namazso.PawnIO','--exact','--source','winget','--interactive') -ErrorAction Stop
+        } else {
+            Start-Process 'https://pawnio.eu/' -ErrorAction Stop
+        }
+    } catch {
+        Start-Process 'https://pawnio.eu/' -ErrorAction SilentlyContinue
+    }
+}
+
 function Initialize-HardwareSensors {
     if ($script:SensorComputer) { return $true }
     if ($script:CWSensorRetryAt -and [datetime]::UtcNow -lt $script:CWSensorRetryAt) { return $false }
@@ -818,6 +852,9 @@ function Initialize-HardwareSensors {
                 if ($pawnProperty) { $script:CWPawnIoInstalled = [bool]$pawnProperty.GetValue($null,$null) }
             }
         } catch { $script:CWPawnIoInstalled = $null }
+        if ($null -eq $script:CWPawnIoInstalled) {
+            $script:CWPawnIoInstalled = [bool](Get-CWPawnIoRegistryVersion)
+        }
         $computerType = $assembly.GetType('LibreHardwareMonitor.Hardware.Computer', $true)
         $computer = [Activator]::CreateInstance($computerType)
         $computer.IsCpuEnabled = $true
@@ -1105,10 +1142,15 @@ function Update-SystemDashboard {
         $cpuStatusControl = $script:DashboardControls['CpuSensorStatus']
         if ($cpuStatusControl) {
             $cpuStatusControl.ToolTip = if ($cpuSensorState -eq 'pawnio-missing') {
-                if ($script:Language -eq 'en') { 'Use the official LibreHardwareMonitor application to install its supported driver with consent, then restart CW-WinOptimizer.' } else { 'Usa LibreHardwareMonitor oficial para instalar su controlador con tu autorizacion y reinicia CW-WinOptimizer.' }
+                if ($script:Language -eq 'en') { 'Install PawnIO from the sensor button and restart CW-WinOptimizer.' } else { 'Instala PawnIO desde el boton de sensores y reinicia CW-WinOptimizer.' }
             } elseif ($cpuSensorState -eq 'no-reading') {
                 if ($script:Language -eq 'en') { 'CPU temperature was not exposed by the hardware monitor. Check hardware and driver compatibility.' } else { 'El monitor no expone temperatura de CPU. Comprueba compatibilidad de hardware y controlador.' }
             } else { $null }
+        }
+        $sensorSetupButton = $script:DashboardControls['CpuSensorSetup']
+        if ($sensorSetupButton) {
+            $sensorSetupButton.Visibility = if ($cpuSensorState -eq 'pawnio-missing' -or ($cpuSensorState -ne 'available' -and -not (Get-CWPawnIoRegistryVersion))) { 'Visible' } else { 'Collapsed' }
+            $sensorSetupButton.Content = if ($script:Language -eq 'en') { 'Install CPU sensor driver' } else { 'Instalar controlador CPU' }
         }
         if ($script:CWLastCpuSensorState -ne $cpuSensorState) {
             $script:CWLastCpuSensorState = $cpuSensorState
@@ -2485,7 +2527,7 @@ function Build-GUI {
                   <StackPanel><TextBlock Text="TARJETA GRAFICA" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="GpuName" Text="Leyendo..." Foreground="White" TextWrapping="Wrap" Margin="0,7,0,4"/><TextBlock Text="Temperatura GPU" Foreground="#AAAAAA"/><TextBlock x:Name="GpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="18" FontWeight="Bold"/></StackPanel>
                 </Border>
                 <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
-                  <StackPanel><TextBlock Text="TEMPERATURA CPU" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,7,0,4"/><TextBlock x:Name="CpuSensorStatus" Text="Requiere sensor compatible" Foreground="#AAAAAA"/></StackPanel>
+                  <StackPanel><TextBlock Text="TEMPERATURA CPU" Foreground="#D4AF37" FontWeight="Bold"/><TextBlock x:Name="CpuTemp" Text="Sensor no disponible" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,7,0,4"/><TextBlock x:Name="CpuSensorStatus" Text="Requiere sensor compatible" Foreground="#AAAAAA"/><Button x:Name="CpuSensorSetup" Content="Instalar controlador CPU" Visibility="Collapsed" Margin="0,5,0,0" Padding="6,3" HorizontalAlignment="Left" Background="#242424" Foreground="#D4AF37" BorderBrush="#80651D"/></StackPanel>
                 </Border>
               </UniformGrid>
               <Border Background="#202020" BorderBrush="#80651D" BorderThickness="1" CornerRadius="8" Padding="14" Margin="4">
@@ -2766,9 +2808,12 @@ function Build-GUI {
             $logoControl.Source = $bitmap
         } catch { Write-Log "No se pudo cargar el logo: $($_.Exception.Message)" 'Yellow' }
     }
-    foreach ($name in @('CpuName','CpuLoad','CpuLoadBar','RamInfo','RamInfoBar','GpuName','GpuTemp','CpuTemp','CpuSensorStatus','Motherboard','WindowsInfo','TempChart','TemperatureList')) {
+    foreach ($name in @('CpuName','CpuLoad','CpuLoadBar','RamInfo','RamInfoBar','GpuName','GpuTemp','CpuTemp','CpuSensorStatus','CpuSensorSetup','Motherboard','WindowsInfo','TempChart','TemperatureList')) {
         $script:DashboardControls[$name] = $window.FindName($name)
     }
+
+    $sensorSetupButton = $window.FindName('CpuSensorSetup')
+    if ($sensorSetupButton) { $sensorSetupButton.Add_Click({ Show-CWPawnIoSetup }) }
 
     $script:TemperatureResizeList = $window.FindName('TemperatureList')
     $window.FindName('TemperatureResize').Add_DragDelta({
@@ -6965,7 +7010,7 @@ try {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     $script:CWTray = [System.Windows.Forms.NotifyIcon]::new()
-    $script:CWTray.Text = 'CW Native Beta v9.13.10'
+    $script:CWTray.Text = 'CW Native Beta v9.13.11'
     $script:CWTrayIcon = $null
     try {
         if (-not ('CWTrayNative' -as [type])) { Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CWTrayNative { [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h); }' }
@@ -7040,7 +7085,7 @@ try {
 </Window.Resources>
 <Border x:Name="TrayRoot" Background="#151515" BorderBrush="#806735" BorderThickness="1" CornerRadius="12" Padding="11">
 <StackPanel>
-<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.10" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
+<DockPanel Margin="0,2,0,8"><TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE950;" Foreground="#D4AF37" FontSize="21" Margin="0,10,9,0"/><StackPanel><TextBlock Text="CW TECH" Foreground="#D4AF37" FontWeight="Bold" FontSize="14"/><TextBlock Text="CW-WinOptimizer v9.13.11" Foreground="#CCCCCC" FontSize="12" Margin="0,4,0,0"/><TextBlock x:Name="TrayRunning" Foreground="#4ADE80" FontSize="11"/></StackPanel></DockPanel>
 <Border Height="1" Background="#51462B" Margin="0,8"/>
 <ToggleButton x:Name="TrayThermalToggle" Cursor="Hand" Foreground="#EEEEEE" Margin="0,1,0,4">
 <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
