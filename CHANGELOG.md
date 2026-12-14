@@ -1,4 +1,9 @@
 
+## v9.13.10 - Discos LED LIVE
+- Tarjetas alineadas a izquierda, ancho 460 y resplandor verde pulsante en LIVE individual.
+- Pendiente prueba visual Windows.
+- Commit: 57d4b0dddd22a6cf66a376a03e83582a6096b46f
+
 ## v9.13.10 - Tarjetas de discos
 - Tipos WPF explicitos para margenes, padding y esquinas; capacidad visible y error de render inicial en panel.
 - Pendiente prueba Windows.
