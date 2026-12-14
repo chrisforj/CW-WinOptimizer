@@ -1,3 +1,8 @@
+## v9.13.10 - Transparent installer icon (2026-12-14)
+- Generates a gold ICO with alpha transparency at all original sizes for Setup and launcher; validates transparent corners and visible content.
+- Preserves engine, preferences and updates. Interactive language selector testing pending.
+- Commit: 4e8b80c3cdedc21264036317550611f522891b29
+
 ## v9.13.10 - CW Native Launcher 2.0 (2026-12-14)
 - Shares CWTech.CWWinOptimizer taskbar identity across installed engine, launcher and shortcuts; CW login icon.
 - Retains internal PowerShell engine, updater and data. Reinstall Setup to refresh shortcuts; interactive taskbar testing pending.
