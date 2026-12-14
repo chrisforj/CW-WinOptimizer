@@ -1,4 +1,8 @@
 
+## v9.13.10 - Tema de programas instalados
+- Paleta oscura para tabla, filas alternas, encabezados, buscador y botones; paleta clara al cambiar tema. Pendiente prueba Windows.
+- Commit: e50b09883c9d2f02bd177c4c3b2e243b07ad2625
+
 ## v9.13.10 - Spinner sin escalado de layout
 - Rotacion directa del trazado vectorial sobre lienzo fijo, radio 6 y centro (10,10). Pendiente prueba Windows.
 - Commit: 645b2d8d7937f8dda82e81752ebf3a4b32a02589
