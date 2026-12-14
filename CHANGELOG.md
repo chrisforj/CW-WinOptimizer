@@ -1,3 +1,9 @@
+## v9.13.17 - Native Beta Secure Connection Engine (2026-12-14)
+- Inicializa TLS 1.2 antes de validar el manifiesto en el host nativo, al iniciar el motor PowerShell y en el actualizador independiente. Mantiene validacion de certificados y HTTPS.
+- Reintenta la validacion del manifiesto ante errores transitorios de conexion, sin reintentar errores de confianza de certificados. Registra tipo de excepcion y estado WebException del host en Updates/restart-status.log, sin credenciales.
+- Conserva validacion de integridad y recuperacion anterior. El host antiguo puede requerir Setup nuevo; cambios al actualizador independiente llegan por Setup. Pruebas de compilacion y reinicio real pendientes; main intacto.
+- Commits: 0327f578e19320c2c25fcb39a877b15f29297373, 451f92605fe603985bb5943a2265fb21f7e734c8, fbdd62818afce52639230c57d2e0b3871e016cb0
+
 ## v9.13.16 - Native Beta Language Event Isolation (2026-12-14)
 - Solo Native Beta: difiere el cambio ES/EN al Dispatcher de WPF fuera del evento Click, evita solicitudes simultaneas y comprueba que el control siga cargado. Menu de idioma disponible con clic derecho.
 - Login: actualiza etiquetas de controles compatibles y texto CAPTCHA en reposo sin reiniciar la verificacion; conserva datos y sesion. Causa exacta del cierre y prueba interactiva en Windows pendientes.
