@@ -1,4 +1,8 @@
 
+## v9.13.10 - Giro antihorario de Actualizar
+- Icono antihorario con caja fija y altura de linea uniforme; pendiente prueba visual Windows.
+- Commit: 0b6cdfb003ded6c451070b0b7208fa584d2f9b3c
+
 ## v9.13.10 - Musica desactivada temporalmente
 - Oculta reproductor y omite inicializacion, descarga y reproduccion musical mediante interruptor interno.
 - Conserva codigo y recursos para reactivacion futura. Pendiente prueba Windows.
