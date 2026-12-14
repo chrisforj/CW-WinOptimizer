@@ -1,3 +1,7 @@
+## v9.13.10 - Global Gold Scrollbars 2.0 (2026-12-14)
+- Extiende recursos Gold LED a 17 puntos de creacion de ventanas y popups personalizados; dialogos nativos de Windows conservan su estilo. Prueba WPF pendiente.
+- Commit: f41094117822311d729a64dc282a9f3222b78d2f
+
 ## v9.13.10 - Global Gold Scrollbars (2026-12-14)
 - Reutiliza el estilo del Gestor de Apps en ventana principal y centro de actualizaciones: barras de 10 px, brillo dorado y estados hover/arrastre. Conserva visibilidad y orientacion existentes. Dialogos independientes no cubiertos; prueba WPF pendiente.
 - Commit: 29867e7306bcbcdfdddd17eb994825d504cc8143
