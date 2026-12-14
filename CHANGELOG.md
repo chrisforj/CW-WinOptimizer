@@ -1,3 +1,10 @@
+## v9.13.10 - Smart Changelog UI 2.0 (2026-12-14)
+- Incorporado formato visual de novedades con iconos y categorias de color.
+- Mejorado el historial desplegable con separadores y desplazamiento vertical.
+- Eliminadas las marcas Markdown basicas y las lineas de commit de la vista.
+- Clasificacion heuristica; fechas solo cuando figuran en el historial. Estilo de scrollbar y funcionamiento WPF pendientes de prueba.
+- Commit: 4ef68465eb3cff26b95e61f0481ed07d4b7c220a
+
 ## v9.13.10 - Smart Changelog Engine 1.0
 - Incorporado panel de novedades en Update Center, lectura de CHANGELOG.md en segundo plano y acceso al historial completo.
 - Interfaz ES/EN; notas conservan idioma original del archivo. Se muestra la primera seccion del historial, no un diferencial entre commits. Pruebas WPF pendientes.
