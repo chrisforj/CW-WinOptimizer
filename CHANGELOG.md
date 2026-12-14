@@ -1,3 +1,8 @@
+## v9.13.10 - Smart Update UI 2.0
+- Ventana Black & Gold sin marco nativo, esquinas redondeadas, encabezado desplazable, estados visuales, botones hover y barra de progreso indeterminada. Conserva motor y correccion UTF-8.
+- Progreso porcentual y descarga asincrona no implementados; validacion WPF pendiente.
+- Commit: 30cb899fa1781da6f47a5403a3382efb37804c79
+
 ## v9.13.10 - Smart Encoding Fix
 - Validacion del blob original, decodificacion UTF-8 estricta, analisis de sintaxis sobre texto Unicode y escritura de copia local UTF-8 con BOM para PowerShell 5.1. El archivo publicado no recibe BOM adicional.
 - Commit: c634b6977d6fe25a001a78341bf1708d0cbfccb6. Prueba de reinicio en Windows pendiente.
