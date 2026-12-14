@@ -20,6 +20,9 @@ jobs:
           $tokens = $null; $errors = $null
           [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'CW-WinOptimizer-2.4.ps1'), [ref]$tokens, [ref]$errors)
           if ($errors.Count) { $errors | ForEach-Object { Write-Host $_.Message }; throw 'Syntax validation failed' }
+          $validatorTokens = $null; $validatorErrors = $null
+          [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'installer\Test-CWSecurePackage.ps1'), [ref]$validatorTokens, [ref]$validatorErrors)
+          if ($validatorErrors.Count) { $validatorErrors | ForEach-Object { Write-Host $_.Message }; throw 'Validator syntax validation failed' }
           Write-Host 'PowerShell parse passed'
       - name: Compile and check component integrity and publisher
         env:
