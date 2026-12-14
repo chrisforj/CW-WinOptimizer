@@ -1,3 +1,7 @@
+## v9.13.10 - Smart Size Detection 2.0 (rutas)
+- Amplia deteccion mediante DisplayIcon, desinstalador y rutas AppData de Spotify/CapCut; aumenta limites de escaneo asincrono, evita solapamiento entre rutas estimadas y excluye steamapps/userdata del cliente Steam. Cache persistente pendiente. Validacion Windows pendiente.
+- Commit: 0909988d694fdf412872a2aadb22bfd91f862aae
+
 ## v9.13.10 - Tooltip Gestor de Apps
 - Limita el tooltip bilingue al encabezado lateral, evitando su aparicion en botones interiores. Validacion WPF en Windows pendiente.
 - Commit: 6f3c69893be7eabd9b1711b6fb2fe3afa1166c07
