@@ -727,6 +727,10 @@ function Add-TemperatureSensorsFromHardware {
 }
 
 function Get-HardwareTemperatures {
+    # Smart Performance Engine 2.0: coalesce overlapping requests without changing the live cadence.
+    if ($script:CWTrayThermalCache -and ([datetime]::UtcNow - $script:CWTrayThermalCache.ReadAt).TotalMilliseconds -lt 750) {
+        return $script:CWTrayThermalCache.Data
+    }
     $script:CurrentSensorRows = New-Object 'System.Collections.Generic.List[object]'
     $result = [ordered]@{ CPU = $null; GPU = $null; Sensors = @() }
     if (-not $script:SensorComputer) { [void](Initialize-HardwareSensors) }
@@ -856,7 +860,7 @@ function Get-SystemSnapshot {
             $script:CWDashIdentityExpires = [datetime]::UtcNow.AddMinutes(5)
         }
         foreach ($key in $script:CWDashIdentity.Keys) { $snapshot[$key] = $script:CWDashIdentity[$key] }
-        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+        $os = Get-CimInstance Win32_OperatingSystem -Property Caption,BuildNumber,TotalVisibleMemorySize,FreePhysicalMemory -ErrorAction Stop
         $snapshot.Windows = "$($os.Caption) (build $($os.BuildNumber))"
         $totalKB = [double]$os.TotalVisibleMemorySize
         $freeKB = [double]$os.FreePhysicalMemory
@@ -879,7 +883,9 @@ function Set-DashboardValue {
     $control = $script:DashboardControls[$Name]
     if ($control -and $control -is [System.Windows.Controls.TextBlock] -and $control.Text -ne $Value) { $control.Text = $Value }
     if ($Percent -ge 0 -and $script:DashboardControls["$Name`Bar"]) {
-        $script:DashboardControls["$Name`Bar"].Value = [math]::Min(100,[math]::Max(0,$Percent))
+        $bar = $script:DashboardControls["$Name`Bar"]
+        $target = [math]::Min(100,[math]::Max(0,$Percent))
+        if ($bar.Value -ne $target) { $bar.Value = $target }
     }
 }
 
@@ -894,7 +900,12 @@ function Update-TemperatureChart {
             $script:TemperatureHistory[$key] = @($script:TemperatureHistory[$key] | Select-Object -Last 30)
         }
     }
-    $canvas.Children.Clear()
+    if (-not $script:CWChartLines -or -not [object]::ReferenceEquals($script:CWChartCanvas,$canvas)) {
+        $script:CWChartCanvas = $canvas
+        $script:CWChartLines = @{}
+        $script:CWChartKeys = @{}
+        $canvas.Children.Clear()
+    }
     $width = [math]::Max(100, $canvas.ActualWidth)
     $height = [math]::Max(70, $canvas.ActualHeight)
     $series = @(
@@ -904,17 +915,25 @@ function Update-TemperatureChart {
     foreach ($item in $series) {
         $values = @($script:TemperatureHistory[$item.Key])
         if ($values.Count -lt 2) { continue }
+        $key = "$width|$height|" + ($values -join ',')
+        if ($script:CWChartKeys[$item.Key] -ceq $key) { continue }
         $points = New-Object System.Windows.Media.PointCollection
         for ($i = 0; $i -lt $values.Count; $i++) {
             $x = 8 + (($width - 16) * $i / [math]::Max(1, ($values.Count - 1)))
             $y = ($height - 8) - ([math]::Min(100, [math]::Max(0, $values[$i])) / 100 * ($height - 16))
             $points.Add(([System.Windows.Point]::new([double]$x, [double]$y)))
         }
-        $line = New-Object System.Windows.Shapes.Polyline
+        $line = $script:CWChartLines[$item.Key]
+        if (-not $line) {
+            $line = New-Object System.Windows.Shapes.Polyline
+            $line.Stroke = (New-Object System.Windows.Media.BrushConverter).ConvertFromString($item.Color)
+            $line.StrokeThickness = 2.5
+            $script:CWChartLines[$item.Key] = $line
+            [void]$canvas.Children.Add($line)
+        }
+        if ($points.CanFreeze) { $points.Freeze() }
         $line.Points = $points
-        $line.Stroke = (New-Object System.Windows.Media.BrushConverter).ConvertFromString($item.Color)
-        $line.StrokeThickness = 2.5
-        $canvas.Children.Add($line) | Out-Null
+        $script:CWChartKeys[$item.Key] = $key
     }
 }
 
@@ -932,9 +951,26 @@ function Update-SystemDashboard {
         Set-DashboardValue -Name 'CpuSensorStatus' -Value $(if ($null -ne $data.CpuTemp) { if ($script:Language -eq 'en') { 'Sensor detected' } else { 'Sensor detectado' } } else { if ($script:Language -eq 'en') { 'Compatible sensor required' } else { 'Requiere sensor compatible' } })
         $temperatureList = $script:DashboardControls['TemperatureList']
         if ($temperatureList) {
-            $temperatureList.Items.Clear()
-            foreach ($sensorRow in @($data.TemperatureSensors)) {
-                $temperatureList.Items.Add([PSCustomObject]@{ Hardware = $sensorRow.Hardware; Sensor = $sensorRow.Sensor; Temperature = $sensorRow.Value }) | Out-Null
+            $rows = @($data.TemperatureSensors)
+            $sameLayout = $temperatureList.Items.Count -eq $rows.Count
+            if ($sameLayout) {
+                for ($i=0; $i -lt $rows.Count; $i++) {
+                    $existing = $temperatureList.Items[$i]
+                    if ($existing.Hardware -cne $rows[$i].Hardware -or $existing.Sensor -cne $rows[$i].Sensor) { $sameLayout = $false; break }
+                }
+            }
+            if (-not $sameLayout) {
+                $temperatureList.Items.Clear()
+                foreach ($sensorRow in $rows) {
+                    [void]$temperatureList.Items.Add([PSCustomObject]@{ Hardware = $sensorRow.Hardware; Sensor = $sensorRow.Sensor; Temperature = $sensorRow.Value })
+                }
+            } else {
+                $changed = $false
+                for ($i=0; $i -lt $rows.Count; $i++) {
+                    $existing = $temperatureList.Items[$i]
+                    if ($existing.Temperature -cne $rows[$i].Value) { $existing.Temperature = $rows[$i].Value; $changed = $true }
+                }
+                if ($changed) { $temperatureList.Items.Refresh() }
             }
         }
         Update-TemperatureChart -CpuTemp $data.CpuTemp -GpuTemp $data.GpuTemp
@@ -1193,7 +1229,8 @@ function Update-CWClock {
     $script:ClockText.Text = $now.ToString('HH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture)
     $cultureName = if ($script:Language -eq 'en') { 'en-GB' } else { 'es-AR' }
     $culture = [System.Globalization.CultureInfo]::GetCultureInfo($cultureName)
-    $script:DateText.Text = $now.ToString('dddd, dd MMMM yyyy', $culture)
+    $date = $now.ToString('dddd, dd MMMM yyyy', $culture)
+    if ($script:DateText.Text -cne $date) { $script:DateText.Text = $date }
 }
 
 function Get-CWLogicalLanguageChildren {
@@ -3137,7 +3174,7 @@ Get-CWDiagnosticData'
         $script:DiagAutoTimer.Stop()
         $script:DiagAutoClock.Restart()
         Paint-CWDiagAuto
-        if ($script:MainTabsControl.SelectedIndex -eq 1 -and ([int]$script:DiagAutoCombo.SelectedItem.Tag -gt 0 -or [datetime]::UtcNow -lt $script:DiagAutoFlashUntil)) {
+        if ($script:MainWindow.WindowState -ne 'Minimized' -and $script:MainTabsControl.SelectedIndex -eq 1 -and ([int]$script:DiagAutoCombo.SelectedItem.Tag -gt 0 -or [datetime]::UtcNow -lt $script:DiagAutoFlashUntil)) {
             $script:DiagAutoTimer.Start()
         }
     }
@@ -3151,7 +3188,7 @@ Get-CWDiagnosticData'
         } finally { Sync-CWDiagAutoTimer }
     }
     $script:DiagAutoTimer.Add_Tick({
-        if ($script:MainTabsControl.SelectedIndex -ne 1) { $script:DiagAutoTimer.Stop(); return }
+        if ($script:MainWindow.WindowState -eq 'Minimized' -or $script:MainTabsControl.SelectedIndex -ne 1) { $script:DiagAutoTimer.Stop(); return }
         $seconds = [int]$script:DiagAutoCombo.SelectedItem.Tag
         if ($seconds -gt 0 -and $script:DiagAutoClock.Elapsed.TotalSeconds -ge $seconds) {
             Invoke-CWDiagRefresh
@@ -3523,6 +3560,7 @@ public static class CWNativeNvme {
     $script:CWDisksAuto.Start()
     $script:MainTabsControl.Add_SelectionChanged({
         param($sender,$e)
+        if ($e.Source -ne $sender) { return }
         if ($script:CWDisksTab.IsSelected -and -not $script:CWDisksWorker) {
             $script:CWRefreshAutomatic = $true; try { $script:CWDisksButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) } finally { $script:CWRefreshAutomatic = $false }
         }
@@ -3709,13 +3747,16 @@ public static class CWNativeNvme {
                     }
                 })
                 $script:CWUpdateJob = @{PS=$ps;Async=$ps.BeginInvoke()}
+                $script:CWUpdatePoll.Start()
             } catch { if ($ps) { $ps.Dispose() }; Set-CWUpdateLedState 'error' }
         }
         $script:CWUpdatePoll = New-Object Windows.Threading.DispatcherTimer
         $script:CWUpdatePoll.Interval = [TimeSpan]::FromMilliseconds(500)
         $script:CWUpdatePoll.Add_Tick({
             $job = $script:CWUpdateJob
-            if (-not $job -or -not $job.Async.IsCompleted) { return }
+            if (-not $job) { $script:CWUpdatePoll.Stop(); return }
+            if (-not $job.Async.IsCompleted) { return }
+            $script:CWUpdatePoll.Stop()
             try {
                 $result = @($job.PS.EndInvoke($job.Async))
                 $commit = [string]$result[0]
@@ -3782,7 +3823,7 @@ public static class CWNativeNvme {
         $script:CWUpdateTimer = New-Object Windows.Threading.DispatcherTimer
         $script:CWUpdateTimer.Interval = [TimeSpan]::FromSeconds(30)
         $script:CWUpdateTimer.Add_Tick({ Start-CWAutoUpdateCheck })
-        $window.Add_ContentRendered({ if (-not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); $script:CWUpdatePoll.Start(); Start-CWAutoUpdateCheck } })
+        $window.Add_ContentRendered({ if (-not $script:CWUpdateTimer.IsEnabled) { $script:CWUpdateTimer.Start(); Start-CWAutoUpdateCheck } })
         $window.Add_Closed({ $script:CWUpdateTimer.Stop(); $script:CWUpdatePoll.Stop(); $script:CWUpdateNoticeTimer.Stop(); if ($script:CWUpdateNotice) { $script:CWUpdateNotice.IsOpen = $false }; if ($script:CWUpdateJob) { $script:CWUpdateJob.PS.Dispose(); $script:CWUpdateJob = $null } })
         $btnCheckUpdates.Add_Click({
             $en = $script:Language -eq 'en'
@@ -4679,6 +4720,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
     $script:CWDebloatTimer = New-Object Windows.Threading.DispatcherTimer
     $script:CWDebloatTimer.Interval = [TimeSpan]::FromSeconds(1)
     $script:CWDebloatTimer.Add_Tick({
+        # Keep the queue and running operations responsive even if the window is minimized.
         $changed = $false
         $refreshOnly = $false
         foreach ($entry in $script:CWDebloatRows) {
@@ -5356,7 +5398,10 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
                 }
                 if ($changed) { ConvertTo-Json -InputObject @($history) -Depth 4 | Set-Content -LiteralPath $script:ProgramHistoryPath -Encoding UTF8 -ErrorAction Stop }
             }
-            ConvertTo-Json -InputObject @($current) -Depth 4 | Set-Content -LiteralPath $script:InventoryPath -Encoding UTF8 -ErrorAction Stop
+            $serialized = ConvertTo-Json -InputObject @($current) -Depth 4
+            if (-not (Test-Path -LiteralPath $script:InventoryPath) -or (Get-Content -LiteralPath $script:InventoryPath -Raw -ErrorAction Stop).TrimEnd() -cne $serialized.TrimEnd()) {
+                Set-Content -LiteralPath $script:InventoryPath -Value $serialized -Encoding UTF8 -ErrorAction Stop
+            }
         } catch { Write-Log "Inventory: $($_.Exception.Message)" 'Yellow' }
     }
     & $script:InventoryCheck
@@ -5399,6 +5444,7 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
     $pulse.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
     $pulse.EasingFunction = New-Object System.Windows.Media.Animation.SineEase
     $pulse.EasingFunction.EasingMode = 'EaseInOut'
+    $script:CWActivityPulse = $pulse
     $script:ActivityLed.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $pulse)
     $script:ActivityTimer = New-Object System.Windows.Threading.DispatcherTimer
     $script:ActivityTimer.Interval = [TimeSpan]::FromSeconds(1)
@@ -5475,9 +5521,12 @@ function global:Set-CWUpdateStages { param($stageRows,[int]$active) for ($i=0;$i
             $target.ToolTip = $tip
         }
     }
+    $script:CWActivityStatus = $window.FindName('ActivityStatus')
     $script:ActivityTimer.Add_Tick({
-        $status = $script:MainWindow.FindName('ActivityStatus')
-        if ($status) {
+        $status = $script:CWActivityStatus
+        $visualKey = "$($script:Language)|$($script:IsDarkTheme)|$($script:ActivityLastError)"
+        if ($status -and $script:CWActivityVisualKey -cne $visualKey) {
+            $script:CWActivityVisualKey = $visualKey
             if ($script:ActivityLastError) {
                 $detail = $script:ActivityLastError
                 $status.Text = if ($script:Language -eq 'en') { 'Error detected' } else { 'Error detectado' }
@@ -6539,6 +6588,55 @@ try {
     if ($script:CWTray) { $script:CWTray.Dispose() }
     Write-Warning ('System tray unavailable: ' + $_.Exception.Message)
 }
+# Smart Performance Engine 2.0: event-driven visual scheduling.
+# Never suspend update detection, inventory history, audio or active worker polling.
+function script:Set-CWVisualTimer($timer,[bool]$needed) {
+    if (-not $timer) { return }
+    if ($needed -and -not $timer.IsEnabled) { $timer.Start() }
+    elseif (-not $needed -and $timer.IsEnabled) { $timer.Stop() }
+}
+function script:Sync-CWPerformanceEngine {
+    $main = $script:MainWindow
+    if (-not $main -or $script:CWExitApproved) { return }
+    $visible = $main.IsVisible -and $main.WindowState -ne [Windows.WindowState]::Minimized
+    $dashboard = $visible -and $script:MainTabsControl.SelectedIndex -eq 0
+    $tray = $script:CWTrayThermalEnabled -and (($script:CWTrayPopup -and $script:CWTrayPopup.IsVisible) -or ($script:CWTrayMenu -and $script:CWTrayMenu.Visible))
+    Set-CWVisualTimer $script:DashboardTimer ($dashboard -or $tray)
+    Set-CWVisualTimer $script:CpuLoadTimer $dashboard
+    Set-CWVisualTimer $script:CWDisksAuto ($visible -and $script:CWDisksTab -and $script:CWDisksTab.IsSelected)
+    $perfVisible = $visible -and $script:CWPerfMetrics -and $script:CWPerfMetrics.IsVisible
+    if (-not $perfVisible) { $script:CWPerfLastCpu = $null }
+    Set-CWVisualTimer $script:CWPerfTimer $perfVisible
+    Set-CWVisualTimer $script:ClockTimer $visible
+    Set-CWVisualTimer $script:ActivityTimer $visible
+    if ($script:DiagAutoTimer) {
+        if (-not $visible) { $script:DiagAutoTimer.Stop() }
+        elseif ($script:MainTabsControl.SelectedIndex -eq 1 -and -not $script:DiagAutoTimer.IsEnabled) { Sync-CWDiagAutoTimer }
+    }
+    if ($visible -ne $script:CWPerformanceWasVisible) {
+        $script:CWPerformanceWasVisible = $visible
+        if ($visible) { Update-CWClock; $script:CWActivityVisualKey = $null }
+        if ($script:ActivityLed -and $script:CWActivityPulse) {
+            if ($visible) { $script:ActivityLed.BeginAnimation([Windows.UIElement]::OpacityProperty,$script:CWActivityPulse) }
+            else { $script:ActivityLed.BeginAnimation([Windows.UIElement]::OpacityProperty,$null); $script:ActivityLed.Opacity = 1 }
+        }
+    }
+}
+$window.Add_StateChanged({ Sync-CWPerformanceEngine })
+$window.Add_IsVisibleChanged({ Sync-CWPerformanceEngine })
+$window.Add_ContentRendered({ Sync-CWPerformanceEngine })
+$script:MainTabsControl.Add_SelectionChanged({ param($sender,$e) if ($e.Source -eq $sender) { Sync-CWPerformanceEngine } })
+if ($script:CWPerfMetrics) { $script:CWPerfMetrics.Add_IsVisibleChanged({ Sync-CWPerformanceEngine }) }
+if ($script:CWTrayPopup) {
+    $script:CWTrayPopup.Add_IsVisibleChanged({ Sync-CWPerformanceEngine })
+    $script:CWTrayPopup.FindName('TrayThermalToggle').Add_Click({ Sync-CWPerformanceEngine })
+}
+if ($script:CWTrayMenu) {
+    $script:CWTrayMenu.Add_Opened({ Sync-CWPerformanceEngine })
+    $script:CWTrayMenu.Add_Closed({ Sync-CWPerformanceEngine })
+}
+if ($script:CWTrayThermalNativeToggle) { $script:CWTrayThermalNativeToggle.Add_Click({ Sync-CWPerformanceEngine }) }
+
 $script:CWExitApproved = $false
 $window.Add_Closing({
     param($sender,$e)
