@@ -2918,20 +2918,26 @@ public static class CWNativeNvme {
                 $glow.BlurRadius = 16
                 $glow.ShadowDepth = 0
                 $glow.Opacity = 0.9
-                $liveBadge.Effect = $glow
+                $liveBadge.Effect = $null
+                $liveBadge.Background = [Windows.Media.Brushes]::Transparent
                 
                 $liveBadge.Tag = 'CWDebloatDynamic'
                 $liveGroup = New-Object Windows.Controls.StackPanel
                 $liveGroup.Orientation = 'Horizontal'
                 $liveDot = New-Object Windows.Controls.TextBlock
                 $liveDot.Text = [string][char]0x25CF
+                $liveDot.FontSize = 15
+                $liveDot.VerticalAlignment = 'Center'
+                $glow.BlurRadius = 7
+                $liveDot.Effect = $glow
+                $liveBadge.VerticalAlignment = 'Center'
                 $liveDot.Foreground = [Windows.Media.Brushes]::MediumSeaGreen
                 $liveDot.Margin = [Windows.Thickness]::new(0,0,5,0)
                 $liveDot.Tag = 'CWDebloatDynamic'
                 $dotPulse = New-Object Windows.Media.Animation.DoubleAnimation
-                $dotPulse.From = 0.25
+                $dotPulse.From = 0.05
                 $dotPulse.To = 1.0
-                $dotPulse.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(650))
+                $dotPulse.Duration = [Windows.Duration]::new([TimeSpan]::FromMilliseconds(500))
                 $dotPulse.AutoReverse = $true
                 $dotPulse.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
                 $liveDot.BeginAnimation([Windows.UIElement]::OpacityProperty,$dotPulse)
