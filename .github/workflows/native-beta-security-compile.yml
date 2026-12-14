@@ -21,7 +21,9 @@ jobs:
           [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'CW-WinOptimizer-2.4.ps1'), [ref]$tokens, [ref]$errors)
           if ($errors.Count) { $errors | ForEach-Object { Write-Host $_.Message }; throw 'Syntax validation failed' }
           Write-Host 'PowerShell parse passed'
-      - name: Compile native components without executing or publishing them
+      - name: Compile and check component integrity and publisher
+        env:
+          CW_EXPECTED_SIGNER: ${{ vars.CW_EXPECTED_SIGNER_THUMBPRINT }}
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -34,6 +36,24 @@ jobs:
             & $csc /nologo /target:winexe /platform:x64 "/out:$out\updater.exe" /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "$(Join-Path $PWD 'installer\BetaUpdater.cs')"
             if ($LASTEXITCODE -ne 0) { throw 'Updater compilation failed' }
             Write-Host 'Compile-only checks passed; no Setup created or published.'
+            $files = @((Join-Path $out 'launcher.exe'), (Join-Path $out 'updater.exe'), (Join-Path $PWD 'CW-WinOptimizer-2.4.ps1'))
+            foreach ($file in $files) {
+              $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
+              Write-Host ("SHA256 {0} {1}" -f (Split-Path -Leaf $file), $hash.Hash)
+            }
+            $pin = [string]$env:CW_EXPECTED_SIGNER
+            $blocked = $false
+            if ($pin -notmatch '^[a-fA-F0-9]{40}$') {
+              Write-Warning 'Trusted publisher certificate thumbprint is not configured.'
+              $blocked = $true
+            }
+            foreach ($file in $files) {
+              $signature = Get-AuthenticodeSignature -LiteralPath $file
+              Write-Host ("Signature {0}: {1}" -f (Split-Path -Leaf $file), $signature.Status)
+              if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -ne $pin) { $blocked = $true }
+            }
+            if ($blocked) { throw 'Security review blocked: unsigned or untrusted components. No distribution authorized.' }
+            Write-Host 'Component signature checks passed; package and runtime validation still required.'
           } finally {
             Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
           }
