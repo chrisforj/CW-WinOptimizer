@@ -1,8 +1,8 @@
 {
     "channel":  "native-beta",
-    "commit":  "90d289f0ce083e40884af97eaa9b22cfcaedfb51",
-    "blob":  "62dde3d98de7947d97adc64ee1b5e9538271dacf",
-    "size":  796447,
-    "version":  "9.13.15",
+    "commit":  "c4e56afdbca21701009bd0d0dfcd3f4298590f66",
+    "blob":  "16d559f316377ddcacd8df5077ecc30d8a699802",
+    "size":  797178,
+    "version":  "9.13.16",
     "minHost":  "9.13.15.0"
 }
